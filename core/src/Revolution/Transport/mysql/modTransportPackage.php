@@ -360,7 +360,7 @@ class modTransportPackage extends \MODX\Revolution\Transport\modTransportPackage
         ),
     );
 
-    public static function listPackages(modX &$modx, $workspace, $limit = 0, $offset = 0, $search = '')
+    public static function listPackages(modX &$modx, $workspace, $limit = 0, $offset = 0, $search = '', $filter = '')
     {
         $result = ['collection' => [], 'total' => 0];
         $c = $modx->newQuery(\MODX\Revolution\Transport\modTransportPackage::class);
@@ -381,6 +381,16 @@ class modTransportPackage extends \MODX\Revolution\Transport\modTransportPackage
                 `latestPackage`.`release_index` DESC
               LIMIT 1) = `modTransportPackage`.`signature`",
         ]);
+        if ($filter === 'uninstalled') {
+            /*
+             * Compare the zero date as a string: MySQL 8 runs in strict mode
+             * by default and rejects '0000-00-00 00:00:00' as a datetime
+             * literal, while legacy rows can still hold that value.
+             */
+            $uninstalled = "(`modTransportPackage`.`installed` IS NULL"
+                . " OR CAST(`modTransportPackage`.`installed` AS CHAR) = '0000-00-00 00:00:00')";
+            $c->where([$uninstalled]);
+        }
         if (!empty($search)) {
             $c->where([
                 'modTransportPackage.signature:LIKE' => '%' . $search . '%',

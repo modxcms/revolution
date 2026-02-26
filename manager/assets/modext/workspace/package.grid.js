@@ -144,6 +144,16 @@ MODx.grid.Package = function(config = {}) {
                 text: _('packages_purge'),
                 handler: this.purgePackages
             },
+            {
+                text: _('package_install_all'),
+                handler: this.installAll,
+                scope: this
+            },
+            {
+                text: _('package_update_all'),
+                handler: this.updateAll,
+                scope: this
+            },
             '->',
             this.getQueryFilterField(),
             this.getClearFiltersButton()
@@ -531,6 +541,305 @@ Ext.extend(MODx.grid.Package, MODx.grid.Grid, {
 
     getConsole: function() {
         return this.console;
+    },
+
+    parseGetListResponse: function(response) {
+        const results = (response && response.results) || (response && response.object && response.object.results);
+        return (results || []).slice();
+    },
+
+    getConnectorErrorMessage: function(response, fallback) {
+        if (response && response.message) {
+            return response.message;
+        }
+        return fallback || _('error');
+    },
+
+    /**
+     * Send a connector request for the batch queues without the global error
+     * dialog; failures are collected and summarized when the queue finishes.
+     *
+     * @param {Object} params
+     * @param {Function} onSuccess
+     * @param {Function} onFailure
+     */
+    requestPackage: function(params, onSuccess, onFailure) {
+        Ext.Ajax.request({
+            url: this.config.url,
+            params: params,
+            scope: this,
+            success: function(xhr) {
+                const response = Ext.decode(xhr.responseText, true);
+                if (response && response.success) {
+                    onSuccess.call(this, response);
+                    return;
+                }
+                onFailure.call(this, response || { message: xhr.responseText });
+            },
+            failure: function(xhr) {
+                const response = Ext.decode(xhr.responseText, true);
+                onFailure.call(this, response || { message: xhr.statusText || _('failed') });
+            }
+        });
+    },
+
+    /**
+     * Point the running console at the topic of the package being processed
+     * and resume its polling, which the previous package's log ended.
+     *
+     * @param {String} topic
+     * @param {String} header
+     */
+    setConsoleTopic: function(topic, header) {
+        const pkgConsole = this.console;
+        if (!pkgConsole || pkgConsole.isDestroyed || !pkgConsole.provider) {
+            return;
+        }
+        pkgConsole.provider.baseParams.topic = topic;
+        if (!pkgConsole.provider.isConnected()) {
+            pkgConsole.provider.connect();
+        }
+        if (header) {
+            const headerPanel = pkgConsole.getComponent('header');
+            if (headerPanel && headerPanel.body) {
+                headerPanel.body.update(header);
+            }
+        }
+    },
+
+    getBatchTopic: function(signature) {
+        return `/workspace/package/${this.batchState.mode}-all/${signature}/`;
+    },
+
+    getBatchProgress: function() {
+        const
+            s = this.batchState,
+            key = s.mode === 'install' ? 'package_install_all_progress' : 'package_update_all_progress'
+        ;
+        return _(key, { current: s.index + 1, total: s.total });
+    },
+
+    installAll: function() {
+        if (this.batchState) {
+            return;
+        }
+        Ext.Msg.confirm(_('package_install_all'), _('package_install_all_confirm'), function(btn) {
+            if (btn === 'yes') {
+                this.fetchUninstalledPackages();
+            }
+        }, this);
+    },
+
+    fetchUninstalledPackages: function() {
+        this.requestPackage({
+            action: 'Workspace/Packages/GetList',
+            filter: 'uninstalled',
+            limit: 0,
+            start: 0
+        }, function(response) {
+            const packages = this.parseGetListResponse(response);
+            if (packages.length === 0) {
+                MODx.msg.alert(_('package_install_all'), _('package_install_all_none'));
+                return;
+            }
+            this.runInstallQueue(packages);
+        }, function(response) {
+            MODx.msg.alert(_('failed'), this.getConnectorErrorMessage(response));
+        });
+    },
+
+    runInstallQueue: function(packages) {
+        this.loadConsole(Ext.getBody(), '/workspace/package/install-all/');
+        this.batchState = {
+            packages: packages,
+            index: 0,
+            failed: [],
+            successCount: 0,
+            total: packages.length,
+            mode: 'install'
+        };
+        this.processNextInstall();
+    },
+
+    processNextInstall: function() {
+        const s = this.batchState;
+        if (!s || s.index >= s.packages.length) {
+            this.onBatchComplete();
+            return;
+        }
+        const
+            pkg = s.packages[s.index],
+            topic = this.getBatchTopic(pkg.signature)
+        ;
+        this.setConsoleTopic(topic, this.getBatchProgress());
+        this.requestPackage({
+            action: 'Workspace/Packages/Install',
+            signature: pkg.signature,
+            register: 'mgr',
+            topic: topic
+        }, function() {
+            s.successCount += 1;
+            s.index += 1;
+            this.processNextInstall();
+        }, function(response) {
+            s.failed.push({
+                signature: pkg.signature,
+                message: this.getConnectorErrorMessage(response, _('failed'))
+            });
+            s.index += 1;
+            this.processNextInstall();
+        });
+    },
+
+    updateAll: function() {
+        if (this.batchState) {
+            return;
+        }
+        Ext.Msg.confirm(_('package_update_all'), _('package_update_all_confirm'), function(btn) {
+            if (btn === 'yes') {
+                this.fetchInstalledPackages();
+            }
+        }, this);
+    },
+
+    fetchInstalledPackages: function() {
+        this.requestPackage({
+            action: 'Workspace/Packages/GetList',
+            limit: 0,
+            start: 0
+        }, function(response) {
+            const packages = this.parseGetListResponse(response).filter(function(pkg) {
+                return pkg.isInstalled && pkg.provider > 0;
+            });
+            if (packages.length === 0) {
+                MODx.msg.alert(_('package_update_all'), _('package_update_all_none'));
+                return;
+            }
+            this.runUpdateQueue(packages);
+        }, function(response) {
+            MODx.msg.alert(_('failed'), this.getConnectorErrorMessage(response));
+        });
+    },
+
+    runUpdateQueue: function(packages) {
+        this.loadConsole(Ext.getBody(), '/workspace/package/update-all/');
+        this.batchState = {
+            packages: packages,
+            index: 0,
+            failed: [],
+            successCount: 0,
+            total: packages.length,
+            mode: 'update'
+        };
+        this.processNextUpdate();
+    },
+
+    processNextUpdate: function() {
+        const s = this.batchState;
+        if (!s || s.index >= s.packages.length) {
+            this.onBatchComplete();
+            return;
+        }
+        const
+            pkg = s.packages[s.index],
+            topic = this.getBatchTopic(pkg.signature)
+        ;
+        this.setConsoleTopic(topic, this.getBatchProgress());
+        this.requestPackage({
+            action: 'Workspace/Packages/CheckForUpdates',
+            signature: pkg.signature,
+            register: 'mgr',
+            topic: topic
+        }, function(response) {
+            const versions = response.object || [];
+            if (!versions.length) {
+                s.index += 1;
+                this.processNextUpdate();
+                return;
+            }
+            this.doUpdateDownload(s, pkg, versions[0]);
+        }, function(response) {
+            /* CheckForUpdates reports an up-to-date package as a failure */
+            if (response.message === _('package_err_uptodate', { signature: pkg.signature })) {
+                s.index += 1;
+                this.processNextUpdate();
+                return;
+            }
+            s.failed.push({
+                signature: pkg.signature,
+                message: this.getConnectorErrorMessage(response, _('failed'))
+            });
+            s.index += 1;
+            this.processNextUpdate();
+        });
+    },
+
+    doUpdateDownload: function(s, pkg, version) {
+        this.requestPackage({
+            action: 'Workspace/Packages/Rest/Download',
+            info: version.info,
+            provider: pkg.provider,
+            register: 'mgr',
+            topic: this.getBatchTopic(pkg.signature)
+        }, function(response) {
+            const newPackage = response.object || {};
+            this.doUpdateInstall(s, pkg, newPackage.signature || version.signature);
+        }, function(response) {
+            s.failed.push({
+                signature: pkg.signature,
+                message: this.getConnectorErrorMessage(response, _('failed'))
+            });
+            s.index += 1;
+            this.processNextUpdate();
+        });
+    },
+
+    doUpdateInstall: function(s, pkg, signature) {
+        this.requestPackage({
+            action: 'Workspace/Packages/Install',
+            signature: signature,
+            register: 'mgr',
+            topic: this.getBatchTopic(pkg.signature)
+        }, function() {
+            s.successCount += 1;
+            s.index += 1;
+            this.processNextUpdate();
+        }, function(response) {
+            s.failed.push({
+                signature: pkg.signature,
+                message: this.getConnectorErrorMessage(response, _('failed'))
+            });
+            s.index += 1;
+            this.processNextUpdate();
+        });
+    },
+
+    onBatchComplete: function() {
+        const s = this.batchState;
+        if (!s) {
+            return;
+        }
+        const
+            failedCount = (s.failed && s.failed.length) || 0,
+            key = s.mode === 'install' ? 'package_install_all_complete' : 'package_update_all_complete'
+        ;
+        let msg = _(key, { success: s.successCount, total: s.total, failed: failedCount });
+        if (failedCount) {
+            msg += `<br><br>${s.failed.map(function(failure) {
+                return `<b>${Ext.util.Format.htmlEncode(failure.signature)}</b>: ${Ext.util.Format.htmlEncode(failure.message)}`;
+            }).join('<br>')}`;
+        }
+        const pkgConsole = this.console;
+        if (pkgConsole && !pkgConsole.isDestroyed) {
+            pkgConsole.fireEvent('complete');
+        }
+        this.refresh();
+        const layout = Ext.getCmp('modx-layout');
+        if (layout && layout.refreshTrees) {
+            layout.refreshTrees();
+        }
+        MODx.msg.alert(s.mode === 'install' ? _('package_install_all') : _('package_update_all'), msg);
+        this.batchState = null;
     }
 });
 Ext.reg('modx-grid-package', MODx.grid.Package);
