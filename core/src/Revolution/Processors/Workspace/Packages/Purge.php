@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of MODX Revolution.
  *
@@ -22,6 +23,8 @@ use xPDO\xPDO;
  */
 class Purge extends Processor
 {
+    use TransportPackageFilesystemTrait;
+
     /** @var modTransportPackage[] $package */
     public $packages;
 
@@ -110,32 +113,40 @@ class Purge extends Processor
     }
 
     /**
-     * Remove the package
-     * @param modTransportPackage $package
-     * @return void
+     * Remove the package (DB row via remove(), then delete transport files on disk).
+     *
+     * Uses workspace-relative paths like modTransportPackage::getTransport.
+     *
+     * If both archive and unpacked dir exist but remove() cannot drop the DB row, filesystem
+     * cleanup is skipped (same as legacy purge) and OnPackageRemove is not fired.
      */
     public function removePackage($package)
     {
-        $this->modx->log(xPDO::LOG_LEVEL_INFO,
-            $this->modx->lexicon('packages_purge_info_gpurge', ['signature' => $package->signature]));
+        $this->modx->log(
+            xPDO::LOG_LEVEL_INFO,
+            $this->modx->lexicon('packages_purge_info_gpurge', ['signature' => $package->get('signature')])
+        );
 
-        $transportZip = $this->modx->getOption('core_path') . 'packages/' . $package->signature . '.transport.zip';
-        $transportDir = $this->modx->getOption('core_path') . 'packages/' . $package->signature . '/';
-        if (file_exists($transportZip) && file_exists($transportDir)) {
-            /* remove transport package */
-            if ($package->remove() === false) {
-                $this->modx->log(xPDO::LOG_LEVEL_ERROR,
-                    $this->modx->lexicon('package_err_remove', ['signature' => $package->getPrimaryKey()]));
-                $this->failure($this->modx->lexicon('package_err_remove', ['signature' => $package->getPrimaryKey()]));
-                return;
-            }
-        } else {
-            /* for some reason the files were removed, so just remove the DB object instead */
-            $package->remove();
+        $pathsList = $this->resolveTransportPaths($package);
+        $zipExists = false;
+        $dirExists = false;
+        foreach ($pathsList as $paths) {
+            $zipExists = $zipExists || file_exists($paths['transportZip']);
+            $dirExists = $dirExists || is_dir($paths['transportDir']);
         }
 
-        $this->removeTransportZip($transportZip);
-        $this->removeTransportDirectory($transportDir);
+        if (!$this->removePackageRow($package, $zipExists, $dirExists)) {
+            return;
+        }
+
+        foreach ($pathsList as $paths) {
+            if (file_exists($paths['transportZip'])) {
+                $this->removeTransportZip($paths['transportZip']);
+            }
+            if (is_dir($paths['transportDir'])) {
+                $this->removeTransportDirectory($paths['transportDir']);
+            }
+        }
 
         $this->modx->invokeEvent('OnPackageRemove', [
             'package' => $package,
@@ -143,37 +154,30 @@ class Purge extends Processor
     }
 
     /**
-     * Remove the transport package archive
-     * @param string $transportZip
-     * @return void
+     * Drops the package row from the database.
+     *
+     * When both artifacts exist and the row cannot be removed, filesystem cleanup is skipped
+     * (legacy purge behaviour). When either artifact is missing, disk cleanup still runs so
+     * orphan transport files are removed even if the row remains.
+     *
+     * @return bool True when filesystem cleanup should run.
      */
-    public function removeTransportZip($transportZip)
+    private function removePackageRow(modTransportPackage $package, bool $zipExists, bool $dirExists): bool
     {
-        $this->modx->log(xPDO::LOG_LEVEL_INFO, $this->modx->lexicon('package_remove_info_tzip_start'));
-        if (!file_exists($transportZip)) {
-            $this->modx->log(xPDO::LOG_LEVEL_ERROR, $this->modx->lexicon('package_remove_err_tzip_nf'));
-        } else if (!@unlink($transportZip)) {
-            $this->modx->log(xPDO::LOG_LEVEL_ERROR, $this->modx->lexicon('package_remove_err_tzip'));
-        } else {
-            $this->modx->log(xPDO::LOG_LEVEL_INFO, $this->modx->lexicon('package_remove_info_tzip'));
+        if ($package->remove() !== false) {
+            return true;
         }
+        $this->logPackageRemoveError($package);
+
+        return !($zipExists && $dirExists);
     }
 
-    /**
-     * Remove the transport package directory
-     * @param string $transportDir
-     * @return void
-     */
-    public function removeTransportDirectory($transportDir)
+    private function logPackageRemoveError(modTransportPackage $package): void
     {
-        $this->modx->log(xPDO::LOG_LEVEL_INFO, $this->modx->lexicon('package_remove_info_tdir_start'));
-        if (!file_exists($transportDir)) {
-            $this->modx->log(xPDO::LOG_LEVEL_ERROR, $this->modx->lexicon('package_remove_err_tdir_nf'));
-        } else if (!$this->modx->cacheManager->deleteTree($transportDir, true, false, [])) {
-            $this->modx->log(xPDO::LOG_LEVEL_ERROR, $this->modx->lexicon('package_remove_err_tdir'));
-        } else {
-            $this->modx->log(xPDO::LOG_LEVEL_INFO, $this->modx->lexicon('package_remove_info_tdir'));
-        }
+        $this->modx->log(
+            xPDO::LOG_LEVEL_ERROR,
+            $this->modx->lexicon('package_err_remove', ['signature' => $package->getPrimaryKey()])
+        );
     }
 
     /**
