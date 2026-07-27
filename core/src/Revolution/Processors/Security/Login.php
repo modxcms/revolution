@@ -180,12 +180,14 @@ class Login extends Processor
         }
 
         if ($profile->get('blocked')) {
-            if ($profile->get('blockeduntil') > time()) {
+            if ((int)$profile->get('blockeduntil') > time()) {
                 return $this->modx->lexicon('login_blocked_error');
-            } elseif ($profile->get('blockeduntil') != 0) {
+            } elseif ((int)$profile->get('blockeduntil') !== 0) {
                 $profile->set('failedlogincount', 0);
                 $profile->set('blocked', 0);
+                $profile->set('blockeduntil', 0);
                 $profile->save();
+                return false;
             }
 
             return $this->modx->lexicon('login_blocked_admin');
