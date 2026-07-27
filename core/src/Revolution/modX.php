@@ -1640,7 +1640,7 @@ class modX extends xPDO {
             } elseif (strpos(strtolower($src), "<script") !== false) {
                 $this->sjscripts[count($this->sjscripts)]= $src;
             } else {
-                $this->sjscripts[count($this->sjscripts)] = '<script src="' . $src . '"></script>';
+                $this->sjscripts[count($this->sjscripts)]= '<script src="' . $src . '"></script>';
             }
         }
     }
@@ -1663,7 +1663,7 @@ class modX extends xPDO {
         } elseif (strpos(strtolower($src), "<script") !== false) {
             $this->jscripts[count($this->jscripts)]= $src;
         } else {
-            $this->jscripts[count($this->jscripts)] = '<script src="' . $src . '"></script>';
+            $this->jscripts[count($this->jscripts)]= '<script src="' . $src . '"></script>';
         }
     }
 
@@ -2686,7 +2686,6 @@ class modX extends xPDO {
                     $this->context =& $this->contexts[$oldContext];
                 } else {
                     $this->log(modX::LOG_LEVEL_ERROR, 'Could not load context: ' . $contextKey);
-                    $this->context = null;
                 }
             }
         }
