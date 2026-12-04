@@ -518,17 +518,8 @@ class SecurityLoginManagerController extends modManagerController
             // Then restore previous placeholders to prevent any breakage
             $this->modx->placeholders = $ph;
 
-            $this->modx->smarty->assign('config', $this->modx->config);
-            $this->modx->smarty->assign('content', $message);
-            $message = $this->modx->smarty->fetch('email/default.tpl');
-            if (trim($message) === '') {
-                // The email template could not be rendered, don't report it as a mail server error
-                $this->modx->log(
-                    modX::LOG_LEVEL_ERROR,
-                    'The forgot password email was not sent, because the email template email/default.tpl '
-                        . 'could not be rendered.'
-                );
-                $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
+            $message = $this->renderEmail($message, 'forgot password');
+            if ($message === null) {
                 return;
             }
             $sent = $user->sendEmail($message, [
@@ -551,6 +542,38 @@ class SecurityLoginManagerController extends modManagerController
         }
     }
 
+
+    /**
+     * Renders the content of an email with the email template. Sets the error message if the template could not be
+     * rendered.
+     *
+     * @param string $content The content of the email
+     * @param string $type The type of the email, used in the log message
+     *
+     * @return string|null The rendered email or null if the template could not be rendered
+     */
+    private function renderEmail($content, $type)
+    {
+        $this->modx->smarty->assign('config', $this->modx->config);
+        $this->modx->smarty->assign('content', $content);
+        $message = $this->modx->smarty->fetch('email/default.tpl');
+        if (trim($message) !== '') {
+            return $message;
+        }
+
+        // The email template could not be rendered, don't report it as a mail server error
+        $reason = $this->modx->smarty->templateExists('email/default.tpl')
+            ? 'it failed with a Smarty error (see the previous log entry) or returned no content'
+            : 'it was not found in the manager theme or in the default theme';
+        $this->modx->log(
+            modX::LOG_LEVEL_ERROR,
+            "The {$type} email was not sent, because the email template email/default.tpl could not be rendered: "
+                . "{$reason}."
+        );
+        $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
+
+        return null;
+    }
 
     /**
      * Creates, sets and returns activation/magic-login hash for a user.
@@ -619,17 +642,8 @@ class SecurityLoginManagerController extends modManagerController
             // Then restore previous placeholders to prevent any breakage
             $this->modx->placeholders = $ph;
 
-            $this->modx->smarty->assign('config', $this->modx->config);
-            $this->modx->smarty->assign('content', $message);
-            $message = $this->modx->smarty->fetch('email/default.tpl');
-            if (trim($message) === '') {
-                // The email template could not be rendered, don't report it as a mail server error
-                $this->modx->log(
-                    modX::LOG_LEVEL_ERROR,
-                    'The login link email was not sent, because the email template email/default.tpl '
-                        . 'could not be rendered.'
-                );
-                $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
+            $message = $this->renderEmail($message, 'login link');
+            if ($message === null) {
                 return;
             }
             $sent = $user->sendEmail($message, [
