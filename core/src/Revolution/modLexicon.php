@@ -33,7 +33,7 @@ class modLexicon
      * Reference to the MODX instance.
      *
      * @var modX $modx
-     * @access protected
+     * @access public
      */
     public $modx = null;
 
@@ -740,7 +740,7 @@ class modLexicon
             return $str;
         }
 
-        $params = $this->_flatten($params);
+        $params = $this->flatten($params);
         foreach ($params as $k => $v) {
             $str = str_replace('[[+' . $k . ']]', $v, $str);
         }
@@ -755,7 +755,8 @@ class modLexicon
      * @param array $array The array to flatten
      * @return array The processed array
      */
-    private function _flatten($array) {
+    private function flatten($array)
+    {
         $result = [];
 
         if (is_array($array)) {

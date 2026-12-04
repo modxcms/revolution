@@ -527,7 +527,7 @@ class modParser
     }
 
     /**
-     * Get a modElement instance taking advantage of the modX::$sourceCache.
+     * Get a modElement instance taking advantage of the $modx->sourceCache.
      *
      * @param string $class The modElement derivative class to load.
      * @param string $name An element name or raw tagName to identify the modElement instance.
@@ -612,7 +612,7 @@ class modParser
     /**
      * Loads output cached by complete tag signature from the elementCache.
      *
-     * @uses modX::$_elementCache Stores all cacheable content from processed
+     * @uses modX::$elementCache Stores all cacheable content from processed
      * elements.
      * @param string $tag The tag signature representing the element instance.
      * @return string The cached output from the element instance.

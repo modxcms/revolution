@@ -45,7 +45,7 @@ class modRegistry
      * An array of global options applied to the registry.
      *
      * @var array
-     * @access protected
+     * @access public
      */
     public $_options = [];
     /**
@@ -61,7 +61,7 @@ class modRegistry
      * An array of MODX registers managed by the registry.
      *
      * @var array
-     * @access private
+     * @access protected
      */
     protected $_registers = [];
     /**

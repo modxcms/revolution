@@ -23,7 +23,7 @@ class modConnectorResponse extends modResponse
      * The base location of the processors called by the connectors.
      *
      * @var string
-     * @access private
+     * @access protected
      */
     protected $_directory;
 
