@@ -357,7 +357,8 @@ class Update extends UpdateProcessor {
             /* the default theme is the fallback for templates that don't exist in the manager theme */
             $this->modx->getService('smarty', 'smarty.modSmarty', '', [
                 'template_dir' => array_unique([
-                    $this->modx->getOption('manager_path') . 'templates/' . $this->modx->getOption('manager_theme', null, 'default') . '/',
+                    $this->modx->getOption('manager_path') . 'templates/'
+                        . $this->modx->getOption('manager_theme', null, 'default') . '/',
                     $this->modx->getOption('manager_path') . 'templates/default/',
                 ]),
             ]);

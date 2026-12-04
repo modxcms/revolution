@@ -388,7 +388,8 @@ class modTemplateVar extends modElement
             /* the default theme is the fallback for templates that don't exist in the manager theme */
             $this->xpdo->getService('smarty', modSmarty::class, '', [
                 'template_dir' => array_unique([
-                    $this->xpdo->getOption('manager_path') . 'templates/' . $this->xpdo->getOption('manager_theme', null, 'default') . '/',
+                    $this->xpdo->getOption('manager_path') . 'templates/'
+                        . $this->xpdo->getOption('manager_theme', null, 'default') . '/',
                     $this->xpdo->getOption('manager_path') . 'templates/default/',
                 ]),
             ]);

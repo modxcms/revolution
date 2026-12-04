@@ -91,7 +91,8 @@ class SecurityLoginManagerController extends modManagerController
         }
         $this->setPlaceholder('background', $background);
 
-        $logo = $this->modx->getOption('login_logo', null, $this->getManagerThemeImageUrl('images/modx-logo-color.svg'), true);
+        $defaultLogo = $this->getManagerThemeImageUrl('images/modx-logo-color.svg');
+        $logo = $this->modx->getOption('login_logo', null, $defaultLogo, true);
         $this->setPlaceholder('logo', $logo);
 
         $this->setPlaceholder('siteUrl', $this->modx->getOption('site_url'));
@@ -522,7 +523,11 @@ class SecurityLoginManagerController extends modManagerController
             $message = $this->modx->smarty->fetch('email/default.tpl');
             if (trim($message) === '') {
                 // The email template could not be rendered, don't report it as a mail server error
-                $this->modx->log(modX::LOG_LEVEL_ERROR, 'The forgot password email was not sent, because the email template email/default.tpl could not be rendered.');
+                $this->modx->log(
+                    modX::LOG_LEVEL_ERROR,
+                    'The forgot password email was not sent, because the email template email/default.tpl '
+                        . 'could not be rendered.'
+                );
                 $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
                 return;
             }
@@ -619,7 +624,11 @@ class SecurityLoginManagerController extends modManagerController
             $message = $this->modx->smarty->fetch('email/default.tpl');
             if (trim($message) === '') {
                 // The email template could not be rendered, don't report it as a mail server error
-                $this->modx->log(modX::LOG_LEVEL_ERROR, 'The login link email was not sent, because the email template email/default.tpl could not be rendered.');
+                $this->modx->log(
+                    modX::LOG_LEVEL_ERROR,
+                    'The login link email was not sent, because the email template email/default.tpl '
+                        . 'could not be rendered.'
+                );
                 $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
                 return;
             }
