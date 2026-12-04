@@ -33,7 +33,7 @@ class modLexicon
      * Reference to the MODX instance.
      *
      * @var modX $modx
-     * @access protected
+     * @access public
      */
     public $modx = null;
 
