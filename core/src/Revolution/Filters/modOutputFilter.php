@@ -448,15 +448,15 @@ class modOutputFilter
 
                         case 'strftime':
                         case 'date':
-                            /* See PHP's strftime - http://www.php.net/manual/en/function.strftime.php */
+                            /* Accept both PHP date() formats and legacy strftime() formats. */
                             if (empty($m_val)) {
-                                $m_val = "%A, %d %B %Y %H:%M:%S";
+                                $m_val = 'l, d F Y H:i:s';
                                 /* @todo this should be modx default date/time format? Lexicon? */
                             }
                             if (($value = filter_var($output, FILTER_VALIDATE_INT)) === false) {
                                 $value = strtotime($output);
                             }
-                            $output = ($value !== false) ? strftime($m_val, $value) : '';
+                            $output = ($value !== false) ? self::formatDate($m_val, $value) : '';
                             break;
 
                         case 'strtotime':
@@ -478,13 +478,13 @@ class modOutputFilter
                             }
                             if (!empty($output)) {
                                 $time = strtotime($output);
+                                $timeString = self::formatDate('%I:%M %p', $time);
                                 if ($time >= strtotime('today')) {
-                                    $output = $this->modx->lexicon('today_at', ['time' => strftime('%I:%M %p', $time)]);
+                                    $output = $this->modx->lexicon('today_at', ['time' => $timeString]);
                                 } elseif ($time >= strtotime('yesterday')) {
-                                    $output = $this->modx->lexicon('yesterday_at',
-                                        ['time' => strftime('%I:%M %p', $time)]);
+                                    $output = $this->modx->lexicon('yesterday_at', ['time' => $timeString]);
                                 } else {
-                                    $output = strftime($m_val, $time);
+                                    $output = self::formatDate($m_val, $time);
                                 }
                             } else {
                                 $output = '&mdash;';
@@ -856,6 +856,140 @@ class modOutputFilter
         // If we got here, it means we found no incorrect or unexpected values in the array, the conditions should be
         // legal.
         return true;
+    }
+
+    /**
+     * Formats a timestamp, accepting both date() and legacy strftime() formats.
+     *
+     * PHP date() has no 1-based day-of-year, century or space-padded day
+     * specifiers, so those strftime tokens are replaced by placeholders and
+     * filled in after formatting.
+     *
+     * @param string $format The format supplied to the date filter.
+     * @param int $timestamp The timestamp to format.
+     *
+     * @return string The formatted date.
+     */
+    private static function formatDate($format, $timestamp)
+    {
+        $converted = self::convertDateFormat($format);
+        $output = date($converted, $timestamp);
+
+        $replacements = [];
+        if (strpos($converted, "\x01") !== false) {
+            $replacements["\x01"] = sprintf('%03d', date('z', $timestamp) + 1);
+        }
+        if (strpos($converted, "\x02") !== false) {
+            $replacements["\x02"] = sprintf('%02d', floor(date('Y', $timestamp) / 100));
+        }
+        if (strpos($converted, "\x03") !== false) {
+            $replacements["\x03"] = sprintf('%2d', date('j', $timestamp));
+        }
+        if (empty($replacements)) {
+            return $output;
+        }
+
+        return str_replace(array_keys($replacements), $replacements, $output);
+    }
+
+    /**
+     * Converts a legacy strftime() format to a PHP date() format.
+     *
+     * date() formats are returned unchanged so a system setting such as
+     * manager_date_format can be passed directly to the filter. Literal text
+     * in strftime() formats is escaped, because date() treats many plain
+     * letters as specifiers.
+     *
+     * Tokens without an exact date() equivalent (%U, %W, %g, %G) are
+     * approximated with ISO week / calendar year. Locale-specific names and
+     * representations (%A, %b, %c, %x, %X) follow the C locale, since date()
+     * does not honour setlocale(). Mixing date() escape sequences with
+     * strftime tokens in one format is not supported.
+     *
+     * @param string $format The format supplied to the date filter.
+     *
+     * @return string A date() compatible format string.
+     */
+    private static function convertDateFormat($format)
+    {
+        $tokens = [
+            'a' => 'D',
+            'A' => 'l',
+            'b' => 'M',
+            'B' => 'F',
+            'c' => 'D M d H:i:s Y',
+            'C' => "\x02",
+            'd' => 'd',
+            'D' => 'm/d/y',
+            'e' => "\x03",
+            'F' => 'Y-m-d',
+            'g' => 'y',
+            'G' => 'Y',
+            'h' => 'M',
+            'H' => 'H',
+            'I' => 'h',
+            'j' => "\x01",
+            'l' => 'g',
+            'm' => 'm',
+            'M' => 'i',
+            'n' => "\n",
+            'p' => 'A',
+            'P' => 'a',
+            'r' => 'h:i:s A',
+            'R' => 'H:i',
+            's' => 'U',
+            'S' => 's',
+            't' => "\t",
+            'T' => 'H:i:s',
+            'u' => 'N',
+            'U' => 'W',
+            'V' => 'W',
+            'w' => 'w',
+            'W' => 'W',
+            'x' => 'm/d/y',
+            'X' => 'H:i:s',
+            'y' => 'y',
+            'Y' => 'Y',
+            'z' => 'O',
+            'Z' => 'T',
+        ];
+
+        if (strpos($format, '%') === false) {
+            return $format;
+        }
+
+        /* Characters date() interprets as specifiers, plus its escape character. */
+        $dateChars = 'dDjlNSwzWFmMntLoYyaAgGhHisuveIOPTZcrUBXpx\\';
+        $length = strlen($format);
+        $converted = '';
+        for ($i = 0; $i < $length; $i++) {
+            $char = $format[$i];
+
+            if ($char === '%' && $i + 1 < $length) {
+                $next = $format[$i + 1];
+                $i++;
+                if ($next === '%') {
+                    $converted .= '\\%';
+                } elseif (isset($tokens[$next])) {
+                    $converted .= $tokens[$next];
+                } else {
+                    /* An unsupported token is literal text. */
+                    $converted .= '\\%';
+                    if (strpos($dateChars, $next) !== false) {
+                        $converted .= '\\';
+                    }
+                    $converted .= $next;
+                }
+                continue;
+            }
+
+            if ($char === '%' || strpos($dateChars, $char) !== false) {
+                $converted .= '\\';
+            }
+            $converted .= $char;
+        }
+
+        return $converted;
     }
 
     /**
