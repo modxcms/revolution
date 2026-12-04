@@ -59,6 +59,7 @@ $_lang['prop_file.imageExtensions_desc'] = 'A comma-separated list of file exten
 $_lang['skipFiles'] = 'skipFiles';
 $_lang['prop_file.skipFiles_desc'] = 'A comma-separated list. MODX will skip over and hide files and folders that match any of these.';
 $_lang['skipExtensions'] = 'skipExtensions';
+$_lang['prop_file.skipExtensions_desc'] = 'A comma-separated list of extensions. MODX will not show files that match any of these.';
 $_lang['thumbnailQuality'] = 'thumbnailQuality';
 $_lang['prop_file.thumbnailQuality_desc'] = 'The quality of the rendered thumbnails, in a scale from 0-100.';
 $_lang['thumbnailType'] = 'thumbnailType';
