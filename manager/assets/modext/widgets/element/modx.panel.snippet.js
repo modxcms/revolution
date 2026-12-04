@@ -272,7 +272,7 @@ MODx.panel.Snippet = function(config = {}) {
                     // row 4
                     xtype: 'fieldset',
                     layout: 'form',
-                    title: 'Static File Options',
+                    title: _('static_file_options'),
                     autoHeight: true,
                     cls: 'form-row-wrapper',
                     id: 'element-static-options-fs',
