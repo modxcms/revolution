@@ -241,14 +241,12 @@ class Create extends CreateProcessor
         $responseData = ['id' => $this->object->get('id')];
         /*
             Unusual, but an editor could potentially create a resource with the deleted property
-            set to true, so ensure such a scenario updates the trash counter. Note that this may ultimately
-            be unnecessary due to the fact that after the first save of a Resource it is automatically
-            reloaded in update mode, at which point the trash counter is re-rendered. It may, however,
-            be needed when quick create is used.
+            set to true, so ensure such a scenario updates the trash counter. Note that this will
+            typically only be needed when quick create is used, since it bypasses the reload that
+            occurs after the first save when using the standard form panel.
         */
         if ($this->object->get('deleted')) {
-            $this->setDeletedResourceCount();
-            $responseData['deletedCount'] = $this->object->get('deletedCount');
+            $this->updateDeletedResourceCount($responseData);
         }
         return $this->success('', $responseData);
     }

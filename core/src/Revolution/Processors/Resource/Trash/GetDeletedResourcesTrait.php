@@ -148,14 +148,6 @@ trait GetDeletedResourcesTrait
     }
 
     /**
-     * Sets the deleted resource count on the processor's object.
-     */
-    protected function setDeletedResourceCount(): void
-    {
-        $this->object->set('deletedCount', $this->getDeletedResourcesCount());
-    }
-
-    /**
      * Updates the deleted resource count in the output/response data array.
      *
      * @param array $dataArray The output array to update

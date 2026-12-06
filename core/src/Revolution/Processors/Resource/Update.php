@@ -681,9 +681,6 @@ class Update extends UpdateProcessor
         $this->checkContextOfChildren();
         $this->fireUnDeleteEvent();
         $this->fireDeleteEvent();
-        if (!empty($this->resourceUnDeleted) || !empty($this->resourceDeleted)) {
-            $this->setDeletedResourceCount();
-        }
         return parent::afterSave();
     }
 
@@ -940,6 +937,10 @@ class Update extends UpdateProcessor
         }
 
         $returnArray['preview_url'] = $this->object->getPreviewUrl();
+
+        if (!empty($this->resourceUnDeleted) || !empty($this->resourceDeleted)) {
+            $this->updateDeletedResourceCount($returnArray);
+        }
 
         return $this->success('', $returnArray);
     }
