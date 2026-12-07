@@ -573,6 +573,35 @@ goes here'
     }
 
     /**
+     * Tests that locale-dependent strftime tokens use the MODX locale.
+     */
+    public function testDateUsesSiteLocaleForStrftimeNames()
+    {
+        if (!class_exists(\IntlDateFormatter::class)) {
+            $this->markTestSkipped('intl extension is required for localized strftime output.');
+        }
+
+        $previousLocale = $this->modx->getOption('locale');
+        $this->modx->setOption('locale', 'ru_RU.UTF-8');
+
+        try {
+            $this->modx->setPlaceholder('utp', '2026-12-04 10:30:00');
+            $this->tag->set('name', 'utp:date=`%A, %d %B %Y`');
+            $output = $this->tag->process();
+
+            $timestamp = strtotime('2026-12-04 10:30:00');
+            $timezone = date_default_timezone_get();
+            $day = (new \IntlDateFormatter('ru_RU', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'EEEE'))->format($timestamp);
+            $month = (new \IntlDateFormatter('ru_RU', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'MMMM'))->format($timestamp);
+            $expected = $day . ', 04 ' . $month . ' 2026';
+
+            $this->assertEquals($expected, $output);
+        } finally {
+            $this->modx->setOption('locale', $previousLocale);
+        }
+    }
+
+    /**
      * Tests the :default filter
      *
      * @param string $value
