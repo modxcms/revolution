@@ -84,17 +84,15 @@ class SecurityLoginManagerController extends modManagerController
         }
         $this->setPlaceholder('greeting', $greeting);
 
-        $managerUrl = $this->modx->getOption('manager_url');
-
         // Define background
-        $managerTheme = $this->modx->getOption('manager_theme', null, 'default');
         $background = $this->modx->getOption('login_background_image');
         if (empty($background)) {
-            $background = $managerUrl . 'templates/' . $managerTheme . '/images/login/default-background.jpg';
+            $background = $this->getManagerThemeImageUrl('images/login/default-background.jpg');
         }
         $this->setPlaceholder('background', $background);
 
-        $logo = $this->modx->getOption('login_logo', null, $managerUrl . 'templates/' . $managerTheme . '/images/modx-logo-color.svg', true);
+        $defaultLogo = $this->getManagerThemeImageUrl('images/modx-logo-color.svg');
+        $logo = $this->modx->getOption('login_logo', null, $defaultLogo, true);
         $this->setPlaceholder('logo', $logo);
 
         $this->setPlaceholder('siteUrl', $this->modx->getOption('site_url'));
@@ -188,6 +186,24 @@ class SecurityLoginManagerController extends modManagerController
         }
         $output = implode(', ', $ago);
         return $output;
+    }
+
+    /**
+     * Get the URL of an image in the manager theme, the default theme is the fallback for images that don't exist in
+     * the manager theme
+     *
+     * @param string $image The path of the image relative to the theme folder
+     *
+     * @return string
+     */
+    public function getManagerThemeImageUrl($image)
+    {
+        $managerTheme = $this->modx->getOption('manager_theme', null, 'default');
+        if (!file_exists($this->modx->getOption('manager_path') . 'templates/' . $managerTheme . '/' . $image)) {
+            $managerTheme = 'default';
+        }
+
+        return $this->modx->getOption('manager_url') . 'templates/' . $managerTheme . '/' . $image;
     }
 
     /**
@@ -502,9 +518,10 @@ class SecurityLoginManagerController extends modManagerController
             // Then restore previous placeholders to prevent any breakage
             $this->modx->placeholders = $ph;
 
-            $this->modx->smarty->assign('config', $this->modx->config);
-            $this->modx->smarty->assign('content', $message);
-            $message = $this->modx->smarty->fetch('email/default.tpl');
+            $message = $this->renderEmail($message, 'forgot password');
+            if ($message === null) {
+                return;
+            }
             $sent = $user->sendEmail($message, [
                 'from' => $this->modx->getOption('emailsender'),
                 'fromName' => $this->modx->getOption('site_name'),
@@ -525,6 +542,38 @@ class SecurityLoginManagerController extends modManagerController
         }
     }
 
+
+    /**
+     * Renders the content of an email with the email template. Sets the error message if the template could not be
+     * rendered.
+     *
+     * @param string $content The content of the email
+     * @param string $type The type of the email, used in the log message
+     *
+     * @return string|null The rendered email or null if the template could not be rendered
+     */
+    private function renderEmail($content, $type)
+    {
+        $this->modx->smarty->assign('config', $this->modx->config);
+        $this->modx->smarty->assign('content', $content);
+        $message = $this->modx->smarty->fetch('email/default.tpl');
+        if (trim($message) !== '') {
+            return $message;
+        }
+
+        // The email template could not be rendered, don't report it as a mail server error
+        $reason = $this->modx->smarty->templateExists('email/default.tpl')
+            ? 'it failed with a Smarty error (see the previous log entry) or returned no content'
+            : 'it was not found in the manager theme or in the default theme';
+        $this->modx->log(
+            modX::LOG_LEVEL_ERROR,
+            "The {$type} email was not sent, because the email template email/default.tpl could not be rendered: "
+                . "{$reason}."
+        );
+        $this->setPlaceholder('error_message', $this->modx->lexicon('login_email_err_template'));
+
+        return null;
+    }
 
     /**
      * Creates, sets and returns activation/magic-login hash for a user.
@@ -593,9 +642,10 @@ class SecurityLoginManagerController extends modManagerController
             // Then restore previous placeholders to prevent any breakage
             $this->modx->placeholders = $ph;
 
-            $this->modx->smarty->assign('config', $this->modx->config);
-            $this->modx->smarty->assign('content', $message);
-            $message = $this->modx->smarty->fetch('email/default.tpl');
+            $message = $this->renderEmail($message, 'login link');
+            if ($message === null) {
+                return;
+            }
             $sent = $user->sendEmail($message, [
                 'from' => $this->modx->getOption('emailsender'),
                 'fromName' => $this->modx->getOption('site_name'),
