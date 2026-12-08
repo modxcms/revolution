@@ -28,6 +28,7 @@ $_lang['quick_update_tv'] = 'Quick Edit TV';
 $_lang['property_preprocess'] = 'Pre-process tags in Property Values';
 $_lang['property_preprocess_msg'] = 'If enabled, tags in Default Property/Property Set values will be processed before they are used for Element processing.';
 $_lang['static_file'] = 'Static File';
+$_lang['static_file_options'] = 'Static File Options';
 $_lang['static_file_desc'] = 'The external file location where the source code for this element is stored.';
 $_lang['static_source'] = 'Media Source';
 $_lang['static_source_desc'] = 'Sets the basePath for the Static File to the one specified in the chosen Media Source. Choose “None” when specifying an absolute or other custom path to the file.';
