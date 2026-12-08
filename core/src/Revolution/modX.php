@@ -1117,7 +1117,7 @@ class modX extends xPDO {
                 }
             }
 
-            if (!empty($url) && $this->getOption('xhtml_urls', $options, false)) {
+            if (!empty($url) && $this->getOption('xhtml_urls', $options, true)) {
                 $url= preg_replace("/&(?!amp;)/","&amp;", $url);
             }
         } else {
@@ -1142,7 +1142,7 @@ class modX extends xPDO {
         $resourceId = false;
         if (empty($context) && isset($this->context)) $context = $this->context->get('key');
         if (!empty($context) && (!empty($uri) || $uri === '0')) {
-            $useAliasMap = (bool) $this->getOption('cache_alias_map', null, false);
+            $useAliasMap = (bool) $this->getOption('cache_alias_map', null, true);
             if ($useAliasMap) {
                 if (isset($this->context) && $this->context->get('key') === $context && is_array($this->aliasMap) && array_key_exists($uri, $this->aliasMap)) {
                     $resourceId = (int) $this->aliasMap[$uri];
@@ -2923,7 +2923,7 @@ class modX extends xPDO {
             $cookiePath = $this->getOption('base_url', $options, MODX_BASE_URL);
         }
         $cookieSamesite = $this->getOption('session_cookie_samesite', $options, '');
-        $cookieLifetime = (int) $this->getOption('session_cookie_lifetime', $options, 0);
+        $cookieLifetime = (int) $this->getOption('session_cookie_lifetime', $options, 604800);
         $gcMaxlifetime = (int) $this->getOption('session_gc_maxlifetime', $options, $cookieLifetime);
         if ($gcMaxlifetime > 0) {
             ini_set('session.gc_maxlifetime', $gcMaxlifetime);
