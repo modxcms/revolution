@@ -949,8 +949,10 @@ class modUser extends modPrincipal
             $this->xpdo->getOption('fromName', $options, $this->xpdo->getOption('site_name')));
         $mail->set(modMail::MAIL_SENDER,
             $this->xpdo->getOption('sender', $options, $this->xpdo->getOption('emailsender')));
-        $mail->set(modMail::MAIL_SUBJECT,
-            $this->xpdo->getOption('subject', $options, $this->xpdo->getOption('site_name')));
+        $mail->set(
+            modMail::MAIL_SUBJECT,
+            $this->xpdo->getOption('subject', $options, $this->xpdo->getOption('site_name'))
+        );
         $mail->address('to', $profile->get('email'), $profile->get('fullname'));
         $mail->address('reply-to', $this->xpdo->getOption('sender', $options, $this->xpdo->getOption('emailsender')));
         $mail->setHTML($this->xpdo->getOption('html', $options, true));
