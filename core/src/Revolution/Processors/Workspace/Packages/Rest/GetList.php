@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of MODX Revolution.
  *
@@ -12,6 +13,7 @@ namespace MODX\Revolution\Processors\Workspace\Packages\Rest;
 
 use MODX\Revolution\Processors\Processor;
 use MODX\Revolution\Transport\modTransportProvider;
+use Parsedown;
 
 /**
  * @package MODX\Revolution\Processors\Workspace\Packages\Rest
@@ -73,16 +75,23 @@ class GetList extends Processor
     {
         $data = $this->provider->find($this->getProperties());
 
-        if (is_string($data)){
+        if (is_string($data)) {
             return $this->failure($data);
         } elseif (!(is_array($data) && count($data) === 2)) {
             return $this->failure($this->modx->lexicon('provider_err_connect'));
         }
 
         $list = [];
+        $parsedown = new Parsedown();
         foreach ($data[1] as $package) {
             if ((string)$package['name'] === '') {
                 continue;
+            }
+            /* provider payloads carry Markdown in these fields; HTML is passed through as before */
+            foreach (['description', 'instructions', 'changelog'] as $field) {
+                if (isset($package[$field]) && is_string($package[$field])) {
+                    $package[$field] = $parsedown->text($package[$field]);
+                }
             }
             $list[] = $package;
         }
