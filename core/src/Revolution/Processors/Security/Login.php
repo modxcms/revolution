@@ -55,7 +55,7 @@ class Login extends Processor
         $this->rememberme = (bool)$this->getProperty('rememberme', false) === true;
         $this->lifetime = (int)$this->getProperty(
             'lifetime',
-            $this->modx->getOption('session_cookie_lifetime', null, 0)
+            $this->modx->getOption('session_cookie_lifetime', null, 604800)
         );
         $this->loginContext = $this->getProperty('login_context', $this->modx->context->get('key'));
         $this->addContexts = $this->getProperty('add_contexts', []);

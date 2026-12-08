@@ -86,7 +86,7 @@ class MakeUrlTest extends MODxTestCase {
         $this->modx->setOption('friendly_urls', true);
         $this->modx->setOption('automatic_alias', true);
         $this->modx->setOption('use_alias_path', true);
-        $this->modx->setOption('cache_alias_map', false);
+        $this->modx->setOption('cache_alias_map', '0');
         //$this->modx->context->prepare(true);
         $this->modx->context->aliasMap = null;
     }
@@ -137,7 +137,7 @@ class MakeUrlTest extends MODxTestCase {
      * @depends testSingleParameter
      */
     public function testArguments($id,array $arguments,$expected,$xhtmlUrls = false) {
-        $this->modx->setOption('xhtml_urls',$xhtmlUrls);
+        $this->modx->setOption('xhtml_urls', $xhtmlUrls ? '1' : '0');
         $url = $this->modx->makeUrl($id,'',$arguments);
         $this->assertEquals($expected,$url);
     }

@@ -105,7 +105,7 @@ class modCacheManager extends xPDOCacheManager
                 /* generate the aliasMap and resourceMap */
                 $collResources = $obj->getResourceCacheMap();
                 $friendlyUrls = $this->getOption('friendly_urls', $contextConfig, false);
-                $cacheAliasMap = $this->getOption('cache_alias_map', $options, false);
+                $cacheAliasMap = $this->getOption('cache_alias_map', $options, true);
                 if ($friendlyUrls && $cacheAliasMap) {
                     $results['aliasMap'] = [];
                 }
