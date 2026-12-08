@@ -84,7 +84,9 @@ class modPHPMailer extends modMail
                 $this->mailer->setLanguage($this->attributes[$key]);
                 break;
             case modMail::MAIL_PRIORITY :
-                $this->mailer->Priority = $this->attributes[$key];
+                /* PHPMailer 7.4+ discards any Priority that is not an int from 1 to 5 */
+                $priority = $this->attributes[$key];
+                $this->mailer->Priority = is_numeric($priority) ? (int)$priority : $priority;
                 break;
             case modMail::MAIL_READ_TO :
                 $this->mailer->ConfirmReadingTo = $this->attributes[$key];
