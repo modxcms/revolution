@@ -776,8 +776,11 @@ class modX extends xPDO {
     /**
      * Get an extended xPDOCacheManager instance responsible for MODX caching.
      *
-     * @param string $class The class name of the cache manager to load
-     * @param array $options An array of options to send to the cache manager instance
+     * The class is taken from the modCacheManager.class setting and the instance
+     * is created once per modX instance.
+     *
+     * @param string $class Ignored. Kept for compatibility with xPDO::getCacheManager().
+     * @param array $options Ignored. Kept for compatibility with xPDO::getCacheManager().
      * @return modCacheManager A modCacheManager instance registered for this modX instance.
      */
     public function getCacheManager($class= 'xPDO\\Cache\\xPDOCacheManager', $options = ['path' => XPDO_CORE_PATH, 'ignorePkg' => true]
@@ -1557,10 +1560,10 @@ class modX extends xPDO {
      * Attempt to load the request handler class, if not already loaded.
      *
      * @access public
-     * @param string $class The class name of the response class to load. Defaults to
+     * @param string $class The class name of the request handler to load. Defaults to
      * modRequest; is ignored if the Setting "modRequest.class" is set.
-     * @param string $path The absolute path by which to load the response class from.
-     * Defaults to the current MODX model path.
+     * @param string $path Ignored. Kept for backward compatibility; the class is
+     * resolved through the autoloader.
      * @return boolean Returns true if a valid request handler object was
      * loaded on this or any previous call to the function, false otherwise.
      */
@@ -1579,8 +1582,8 @@ class modX extends xPDO {
      * @access public
      * @param string $class The class name of the response class to load. Defaults to
      * modResponse; is ignored if the Setting "modResponse.class" is set.
-     * @param string $path The absolute path by which to load the response class from.
-     * Defaults to the current MODX model path.
+     * @param string $path Ignored. Kept for backward compatibility; the class is
+     * resolved through the autoloader.
      * @return boolean Returns true if a valid response handler object was
      * loaded on this or any previous call to the function, false otherwise.
      */
@@ -1635,7 +1638,7 @@ class modX extends xPDO {
             } elseif (strpos(strtolower($src), "<script") !== false) {
                 $this->sjscripts[count($this->sjscripts)]= $src;
             } else {
-                $this->sjscripts[count($this->sjscripts)]= '<script src="' . $src . '"></script>';
+                $this->sjscripts[count($this->sjscripts)] = '<script src="' . $src . '"></script>';
             }
         }
     }
@@ -1658,7 +1661,7 @@ class modX extends xPDO {
         } elseif (strpos(strtolower($src), "<script") !== false) {
             $this->jscripts[count($this->jscripts)]= $src;
         } else {
-            $this->jscripts[count($this->jscripts)]= '<script src="' . $src . '"></script>';
+            $this->jscripts[count($this->jscripts)] = '<script src="' . $src . '"></script>';
         }
     }
 
@@ -2027,7 +2030,7 @@ class modX extends xPDO {
      * @see modX::$sanitizePatterns
      * @param string $html The string to strip
      * @param string $allowed An array of allowed HTML tags
-     * @param array $patterns An array of patterns to sanitize with; otherwise will use modX::$sanitizePatterns
+     * @param array $patterns An array of patterns to sanitize with; otherwise will use $modx->sanitizePatterns
      * @param int $depth The depth in which the parser will strip given the patterns specified
      * @return boolean True if anything was stripped
      */
@@ -2172,13 +2175,13 @@ class modX extends xPDO {
      * Retrieve a context by name without initializing it.
      *
      * Within a request, contexts retrieved using this function will cache the
-     * context data into the modX::$contexts array to avoid loading the same
-     * context multiple times.
+     * context data into the $modx->contexts array, so existing contexts are not
+     * loaded multiple times.
      *
      * @access public
      * @param string $contextKey The context to retrieve.
-     * @return modContext A modContext object retrieved from cache or
-     * database.
+     * @return modContext|null A modContext object retrieved from cache or
+     * database, or null if no context with the specified key exists.
      */
     public function getContext($contextKey) {
         if (!isset($this->contexts[$contextKey])) {
@@ -2627,7 +2630,7 @@ class modX extends xPDO {
     /**
      * Loads a specified Context.
      *
-     * Merges any context settings with the modX::$config, and performs any
+     * Merges any context settings with the $modx->config, and performs any
      * other context specific initialization tasks.
      *
      * @access protected
@@ -3181,7 +3184,10 @@ class modX extends xPDO {
     /**
      * Executed after the response is sent and execution is completed.
      *
-     * @access protected
+     * Called by modResponse as a shutdown callback, so it must remain public.
+     *
+     * @access public
+     * @return void
      */
     public function _postProcess() {
         if ($this->resourceGenerated && $this->getOption('cache_resource', null, true)) {
