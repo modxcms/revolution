@@ -460,7 +460,7 @@ goes here'
      * Tests the :divide filter
      *
      * @param string $value
-     * @param int $divider
+     * @param mixed $divider
      * @param string $expected
      * @dataProvider providerDivide
      */
@@ -478,6 +478,10 @@ goes here'
             [1,0,.5],
             [0,0,0],
             [10,5,2],
+            [10,'abc',5],
+            [10,'0.0',5],
+            [10,'0e0',5],
+            [10,2.5,4],
         ];
     }
 
@@ -485,7 +489,7 @@ goes here'
      * Tests the :divide filter
      *
      * @param string $value
-     * @param int $modulus
+     * @param mixed $modulus
      * @param string $expected
      * @dataProvider providerModulus
      */
@@ -505,6 +509,13 @@ goes here'
             [0,0,0],
             [4,3,1],
             [10,4,2],
+            [11,'abc',1],
+            [11,'0.0',1],
+            [11,'0e0',1],
+            [11,'+0',1],
+            [11,' 0 ',1],
+            [11,0.5,1],
+            [11,2.5,1],
         ];
     }
 
@@ -754,7 +765,7 @@ goes here'
         $this->tag->set('name','utp:jsToBottom=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->jscripts);
         unset($this->modx->jscripts[$value]);
@@ -783,7 +794,7 @@ goes here'
         $this->tag->set('name','utp:jsToHead=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->sjscripts);
         unset($this->modx->sjscripts[$value]);
