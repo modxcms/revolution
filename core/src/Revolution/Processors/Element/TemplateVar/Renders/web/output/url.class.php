@@ -53,14 +53,14 @@ class modTemplateVarOutputRenderUrl extends modTemplateVarOutputRender {
                 $attr = [
                     'href' => $url,
                     'title' => !empty($params['title']) ? htmlspecialchars($params['title']) : $name,
-                    'id' => !empty($params['id']) ? $params['id'] : null,
+                    'id' => !empty($params['id']) ? htmlspecialchars($params['id'], ENT_QUOTES) : null,
                     'class' => !empty($params['class']) ? $params['class'] : null,
                     'style' => !empty($params['style']) ? $params['style'] : null,
                     'target' => !empty($params['target']) ? $params['target'] : null,
                 ];
                 foreach ($attr as $k => $v) $attributes .= ($v ? ' '.$k.'="'.$v.'"' : '');
-                if (!empty($params['attrib'])) {
-                    $attributes .= ' '.$params['attrib']; /* add extra */
+                if (!empty($params['attributes'])) {
+                    $attributes .= ' ' . $params['attributes']; /* add extra */
                 }
 
                 /* Output the link */
