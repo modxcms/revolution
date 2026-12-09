@@ -97,10 +97,10 @@ class modConnectorResponse extends modResponse {
         $target = preg_replace('/[\.]{2,}/', '', htmlspecialchars($options['action']));
 
         $siteId = $this->modx->user->getUserToken($this->modx->context->get('key'));
-        $isLogin = $target == 'login' || $target == 'security/login';
+        $isLogin = in_array(strtolower($target), array('login', 'security/login'), true);
 
         /* Block the user if there's no user token for the current context, and permissions are in fact required */
-        if (empty($siteId) && (!defined('MODX_REQP') || MODX_REQP === TRUE)) {
+        if (!$isLogin && empty($siteId) && (!defined('MODX_REQP') || MODX_REQP === TRUE)) {
             $this->responseCode = 401;
             $this->body = $modx->error->failure($modx->lexicon('access_denied'),array('code' => 401));
         }

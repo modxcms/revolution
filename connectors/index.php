@@ -14,17 +14,18 @@
  */
 $included = defined('MODX_CONNECTOR_INCLUDED') || defined('MODX_CORE_PATH');
 
+/* anonymous access for security/login action, only when not included by another connector */
+$anonymousLogin = !$included
+    && isset($_REQUEST['action'])
+    && is_string($_REQUEST['action'])
+    && strtolower($_REQUEST['action']) === 'security/login';
+
 /* retrieve or define MODX_CORE_PATH */
 if (!defined('MODX_CORE_PATH')) {
     if (file_exists(dirname(__FILE__) . '/config.core.php')) {
         include dirname(__FILE__) . '/config.core.php';
     } else {
         define('MODX_CORE_PATH', dirname(__DIR__) . '/core/');
-    }
-
-    /* anonymous access for security/login action */
-    if (isset($_REQUEST['action']) && $_REQUEST['action'] == 'security/login') {
-        define('MODX_REQP', false);
     }
 }
 
@@ -47,7 +48,7 @@ $ctx = isset($_REQUEST['ctx']) && !empty($_REQUEST['ctx']) && is_string($_REQUES
 $modx->initialize($ctx);
 
 /* check for anonymous access or for a context access policy - return error on failure */
-if (defined('MODX_REQP') && MODX_REQP === false) {
+if ($anonymousLogin || (defined('MODX_REQP') && MODX_REQP === false)) {
 } else if (!is_object($modx->context) || !$modx->context->checkPolicy('load')) {
     header("Content-Type: application/json; charset=UTF-8");
     header($_SERVER['SERVER_PROTOCOL'] . ' 401 Not Authorized');

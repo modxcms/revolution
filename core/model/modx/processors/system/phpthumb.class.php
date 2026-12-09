@@ -23,6 +23,25 @@ class modSystemPhpThumbProcessor extends modProcessor {
     /** @var modMediaSource|modFileMediaSource $source */
     public $source;
 
+    /**
+     * Thumbnails may only be generated for users authenticated in the current context.
+     *
+     * @return bool
+     */
+    public function checkPermissions() {
+        $contextKey = $this->modx->context->get('key');
+
+        return !empty($this->modx->user->getUserToken($contextKey))
+            && $this->modx->user->isAuthenticated($contextKey);
+    }
+
+    /**
+     * @return array
+     */
+    public function getLanguageTopics() {
+        return array('source');
+    }
+
     public function initialize() {
         $this->setDefaultProperties(array(
             'wctx' => $this->modx->context->get('key'),
@@ -48,8 +67,12 @@ class modSystemPhpThumbProcessor extends modProcessor {
         if (empty($src)) return $this->failure();
         $this->unsetProperty('src');
 
-        $this->getSource($this->getProperty('source'));
-        if (empty($this->source)) $this->failure($this->modx->lexicon('source_err_nf'));
+        if (!$this->getSource($this->getProperty('source'))) {
+            return $this->failure($this->modx->lexicon('source_err_nf'));
+        }
+        if (!$this->source->checkPolicy('view')) {
+            return $this->failure($this->modx->lexicon('permission_denied'));
+        }
         $this->unsetProperty('source');
 
         $src = $this->source->prepareSrcForThumb($src);
