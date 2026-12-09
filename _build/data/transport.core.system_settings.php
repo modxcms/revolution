@@ -1699,6 +1699,15 @@ $settings['show_tv_categories_header']->fromArray([
   'area' => 'manager',
   'editedon' => null,
 ], '', true, true);
+$settings['signupemail_message'] = $xpdo->newObject(modSystemSetting::class);
+$settings['signupemail_message']->fromArray([
+  'key' => 'signupemail_message',
+  'value' => '',
+  'xtype' => 'textarea',
+  'namespace' => 'core',
+  'area' => 'authentication',
+  'editedon' => null,
+], '', true, true);
 $settings['site_name'] = $xpdo->newObject(modSystemSetting::class);
 $settings['site_name']->fromArray([
   'key' => 'site_name',
