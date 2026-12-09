@@ -1,5 +1,6 @@
 <?php
-/*
+
+/**
  * This file is part of the MODX Revolution package.
  *
  * Copyright (c) MODX, LLC
@@ -74,6 +75,7 @@ use MODX\Revolution\modX;
 class Create extends CreateProcessor
 {
     use ActionAccessTrait;
+    use Trash\GetDeletedResourcesTrait;
 
     public $classKey = modResource::class;
     public $languageTopics = ['resource'];
@@ -117,7 +119,7 @@ class Create extends CreateProcessor
     public function checkPermissions(): bool
     {
         // Get and normalise the class key to avoid bypassing checks with different capitalization
-        $classKey = $this->getProperty('class_key',modDocument::class);
+        $classKey = $this->getProperty('class_key', modDocument::class);
         $object = $this->modx->newObject($classKey);
         $classKey = $object ? $object->get('class_key') : $classKey;
 
@@ -134,8 +136,12 @@ class Create extends CreateProcessor
         $classKey = $this->getProperty('class_key', modDocument::class);
         $this->classKey = !empty($classKey) ? $classKey : modDocument::class;
         $initialized = parent::initialize();
-        if (!$initialized) return $this->modx->lexicon('resource_err_create');
-        if (!$this->object instanceof $this->classKey) return $this->modx->lexicon('resource_err_class', ['class' => $this->classKey]);
+        if (!$initialized) {
+            return $this->modx->lexicon('resource_err_create');
+        }
+        if (!$this->object instanceof $this->classKey) {
+            return $this->modx->lexicon('resource_err_class', ['class' => $this->classKey]);
+        }
 
         return $initialized;
     }
@@ -155,7 +161,9 @@ class Create extends CreateProcessor
             return $this->modx->lexicon('permission_denied');
         }
         $set = $this->checkParentPermissions();
-        if ($set !== true) return $set;
+        if ($set !== true) {
+            return $set;
+        }
 
         if ($this->classKey === modSymLink::class) {
             $this->checkSymLinkTarget();
@@ -170,7 +178,9 @@ class Create extends CreateProcessor
         }
 
         $set = $this->setFieldDefaults();
-        if ($set !== true) return $set;
+        if ($set !== true) {
+            return $set;
+        }
 
         $this->preparePageTitle();
         $this->prepareAlias();
@@ -237,7 +247,17 @@ class Create extends CreateProcessor
     {
         $this->object->removeLock();
         $this->clearCache();
-        return $this->success('', ['id' => $this->object->get('id')]);
+        $responseData = ['id' => $this->object->get('id')];
+        /*
+            Unusual, but an editor could potentially create a resource with the deleted property
+            set to true, so ensure such a scenario updates the trash counter. Note that this will
+            typically only be needed when quick create is used, since it bypasses the reload that
+            occurs after the first save when using the standard form panel.
+        */
+        if ($this->object->get('deleted')) {
+            $this->updateDeletedResourceCount($responseData);
+        }
+        return $this->success('', $responseData);
     }
 
     /**
@@ -276,8 +296,12 @@ class Create extends CreateProcessor
                 $scriptProperties['pub_date'] = 0;
             } else {
                 $scriptProperties['pub_date'] = strtotime($scriptProperties['pub_date']);
-                if ($scriptProperties['pub_date'] <= $now) $scriptProperties['published'] = 1;
-                if ($scriptProperties['pub_date'] > $now) $scriptProperties['published'] = 0;
+                if ($scriptProperties['pub_date'] <= $now) {
+                    $scriptProperties['published'] = 1;
+                }
+                if ($scriptProperties['pub_date'] > $now) {
+                    $scriptProperties['published'] = 0;
+                }
             }
         }
 
@@ -286,12 +310,16 @@ class Create extends CreateProcessor
                 $scriptProperties['unpub_date'] = 0;
             } else {
                 $scriptProperties['unpub_date'] = strtotime($scriptProperties['unpub_date']);
-                if ($scriptProperties['unpub_date'] < $now) $scriptProperties['published'] = 0;
+                if ($scriptProperties['unpub_date'] < $now) {
+                    $scriptProperties['published'] = 0;
+                }
             }
         }
 
         /* modDocument content is posted as ta */
-        if (isset($scriptProperties['ta'])) $scriptProperties['content'] = $scriptProperties['ta'];
+        if (isset($scriptProperties['ta'])) {
+            $scriptProperties['content'] = $scriptProperties['ta'];
+        }
 
         /* deny publishing if not permitted */
         if (!$this->modx->hasPermission('publish_document')) {
@@ -439,8 +467,8 @@ class Create extends CreateProcessor
                 if ($this->getProperty('uri_override', 0) !== 1) {
                     $this->addFieldError('alias', $err);
                 }
-            } // If friendly urls is not enabled, and we automatically generated the alias, then we just unset it
-            elseif ($autoGenerated) {
+            } elseif ($autoGenerated) {
+                // If friendly urls is not enabled, and we automatically generated the alias, then we just unset it
                 $alias = '';
             }
         }
@@ -607,7 +635,9 @@ class Create extends CreateProcessor
                 foreach ($resourceGroups as $id => $resourceGroupAccess) {
                     /* prevent adding records for non-existing groups */
                     $resourceGroup = $this->modx->getObject(modResourceGroup::class, $resourceGroupAccess['id']);
-                    if (empty($resourceGroup)) continue;
+                    if (empty($resourceGroup)) {
+                        continue;
+                    }
 
                     /* if assigning to group */
                     if (!empty($resourceGroupAccess['access'])) {
