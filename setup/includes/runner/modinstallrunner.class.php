@@ -159,15 +159,6 @@ abstract class modInstallRunner {
         $configTpl = MODX_CORE_PATH . 'docs/config.inc.tpl';
         $configFile = MODX_CORE_PATH . 'config/' . MODX_CONFIG_KEY . '.inc.php';
 
-        /**
-         * Sanitize MySQL Password before writing to config, escaping '
-         * I'm sure there's a better way to do this, but this works for now.
-         * Otherwise, we risk fatal PHP errors if the entered Password
-         * contains any single quotes as they would escape the string.
-         * See GitHub issue 12502 for more information. https://github.com/modxcms/revolution/issues/12502
-         */
-        $this->install->settings->settings['database_password'] = addslashes($this->install->settings->settings['database_password']);
-
         $settings = $this->install->settings->fetch();
         $settings['last_install_time'] = time();
         $settings['site_id'] = uniqid('modx',true);
@@ -184,8 +175,11 @@ abstract class modInstallRunner {
                 if ($content) {
                     $replace = array ();
                     foreach ($settings as $key => $value) {
+                        /* Every scalar token in config.inc.tpl sits inside a single-quoted
+                         * PHP string, so each value must be escaped for that context to prevent
+                         * breaking out of the string (https://github.com/modxcms/revolution/issues/12502). */
                         if (is_scalar($value)) {
-                            $replace['{' . $key . '}'] = "{$value}";
+                            $replace['{' . $key . '}'] = self::escapeConfigValue($value);
                         } elseif (is_array($value)) {
                             $replace['{' . $key . '}'] = var_export($value, true);
                         }
@@ -212,6 +206,19 @@ abstract class modInstallRunner {
             $this->addResult(modInstallRunner::RESULT_WARNING,'<p>'.$this->install->lexicon('config_file_perms_notset').'</p>');
         }
         return $written;
+    }
+
+    /**
+     * Escape a value for safe substitution into a single-quoted PHP string in config.inc.tpl.
+     *
+     * Backslashes are escaped before single quotes so that the backslash added while
+     * escaping a quote is not itself doubled.
+     *
+     * @param string $value The raw value to escape.
+     * @return string The value, safe to embed inside single quotes.
+     */
+    public static function escapeConfigValue($value) {
+        return str_replace(array('\\', "'"), array('\\\\', "\\'"), (string) $value);
     }
 
 

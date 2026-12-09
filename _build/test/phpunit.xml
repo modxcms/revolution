@@ -20,6 +20,7 @@
     <testsuites>
         <testsuite name="Setup">
             <file>Tests/modXSetupTest.php</file>
+            <file>Tests/Setup/modInstallRunnerConfigEscapeTest.php</file>
         </testsuite>
         <testsuite name="Model">
             <file>Tests/Model/modXTest.php</file>
