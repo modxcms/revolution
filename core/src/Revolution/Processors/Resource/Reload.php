@@ -66,8 +66,7 @@ class Reload extends Processor
                         case 'url':
                             $prefix = $this->getProperty($key . '_prefix', '');
                             if ($prefix != '--') {
-                                $value = str_replace(['ftp://', 'http://'], '', $value);
-                                $value = $prefix . $value;
+                                $value = $prefix . modTemplateVar::stripUrlPrefix($value);
                             }
                             break;
                         case 'date':

@@ -517,9 +517,9 @@ class Create extends CreateProcessor
                         }
                         break;
                     case 'url':
-                        if ($this->getProperty($tvKey . '_prefix', '--') != '--') {
-                            $value = str_replace(['ftp://', 'http://'], '', $value);
-                            $value = $this->getProperty($tvKey . '_prefix', '') . $value;
+                        $prefix = $this->getProperty($tvKey . '_prefix', '--');
+                        if ($prefix != '--') {
+                            $value = $prefix . modTemplateVar::stripUrlPrefix($value);
                         }
                         break;
                     default:

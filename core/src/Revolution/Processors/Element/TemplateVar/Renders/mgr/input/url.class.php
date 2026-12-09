@@ -8,6 +8,7 @@
  * files found in the top-level directory of this distribution.
  */
 
+use MODX\Revolution\modTemplateVar;
 use MODX\Revolution\modTemplateVarInputRender;
 
 /**
@@ -19,7 +20,7 @@ class modTemplateVarInputRenderUrl extends modTemplateVarInputRender {
         return 'element/tv/renders/input/url.tpl';
     }
     public function process($value,array $params = []) {
-        $urls= [''=>'--', 'http://'=>'http://', 'https://'=>'https://', 'ftp://'=>'ftp://', 'mailto:'=>'mailto:'];
+        $urls = modTemplateVar::URL_PREFIXES;
         $this->setPlaceholder('urls',$urls);
         foreach ($urls as $k => $v) {
             $test = $this->modx->getOption('use_multibyte',null,false) ? mb_strpos($value,$v,null,$this->modx->getOption('modx_charset',null,'UTF-8')) : strpos($value,$v);
