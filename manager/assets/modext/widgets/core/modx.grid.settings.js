@@ -216,6 +216,11 @@ MODx.grid.SettingsGrid = function(config = {}) {
                     }
                 }
                 var o = MODx.load(xt);
+                if (o instanceof Ext.form.ComboBox) {
+                    // Keep the value if the text doesn't match a label on blur (remote store not loaded yet,
+                    // or label cleared when the editor opens) instead of clearing the setting
+                    o.assertValue = MODx.grid.SettingsGrid.prototype.keepValueOnBlur;
+                }
                 return new Ext.grid.GridEditor(o);
             }
             return Ext.grid.ColumnModel.prototype.getCellEditor.call(this, colIndex, rowIndex);
@@ -422,6 +427,27 @@ Ext.extend(MODx.grid.SettingsGrid,MODx.grid.Grid,{
             }
         }
         return combo;
+    }
+
+    /**
+     * assertValue replacement for the combo boxes used as cell editors (called in the scope of the combo box).
+     * Keeps the current value when the text doesn't match a label on blur, e.g. because the remote store isn't
+     * loaded yet or the label was cleared when the editor opened, instead of clearing the setting.
+     */
+    ,keepValueOnBlur: function() {
+        var v = this.value;
+        if (this.forceSelection && v !== undefined && v !== null && v !== ''
+            && !this.findRecord(this.displayField, this.getRawValue())) {
+            var rec = this.findRecord(this.valueField, v);
+            if (rec) {
+                this.setRawValue(rec.get(this.displayField));
+                return;
+            }
+            if (this.mode == 'remote' && !this.store.getCount()) {
+                return;
+            }
+        }
+        return Ext.form.ComboBox.prototype.assertValue.apply(this, arguments);
     }
 
     /**
