@@ -50,15 +50,13 @@
         "policy": {
             "advisories": {
                 "ignore-id": {
-                    "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release.",
-                    "PKSA-5rsx-p2fk-h2gr": "Temporary: Packagist incorrectly blocks patched Smarty 4 releases (fixed in 4.5.3). Remove once https://github.com/smarty-php/smarty/issues/1226 is resolved."
+                    "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release."
                 }
             }
         },
         "audit": {
             "ignore": {
-                "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release.",
-                "PKSA-5rsx-p2fk-h2gr": "Temporary: Packagist incorrectly blocks patched Smarty 4 releases (fixed in 4.5.3). Remove once https://github.com/smarty-php/smarty/issues/1226 is resolved."
+                "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release."
             }
         }
     },
