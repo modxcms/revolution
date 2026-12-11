@@ -46,12 +46,24 @@
         }
     ],
     "config": {
-        "vendor-dir": "core/vendor"
+        "vendor-dir": "core/vendor",
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release."
+                }
+            }
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-w9tt-7782-78jx": "Low severity (CVE-2026-102601). Flysystem 2.x will not get a fix; MODX 3.3.0 resolves it by moving to Flysystem 3, which is not a safe change for a 3.2.x patch release."
+            }
+        }
     },
     "require": {
         "php": ">=8.1",
         "xpdo/xpdo": "~3.1.0",
-        "league/flysystem": "^2.0",
+        "league/flysystem": "^2.1.1",
         "league/flysystem-aws-s3-v3": "^2.0",
         "league/flysystem-ftp": "^2.0",
         "phpmailer/phpmailer": "^7.4",
