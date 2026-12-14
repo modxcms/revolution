@@ -31,6 +31,16 @@ use MODX\Revolution\Registry\modRegistry;
 class Console extends Processor
 {
     /**
+     * Only authenticated manager users may access the registry.
+     *
+     * @return bool
+     */
+    public function checkPermissions()
+    {
+        return $this->modx->user !== null && $this->modx->user->isAuthenticated('mgr');
+    }
+
+    /**
      * @return bool
      */
     public function initialize()
