@@ -48,6 +48,13 @@ class modUser extends modPrincipal
     public $sessionContexts = [];
 
     /**
+     * Session key holding the session token for each authenticated context, keyed by context key.
+     *
+     * @see modUser::getSessionToken()
+     */
+    public const SESSION_TOKENS_KEY = 'modx.user.sessionTokens';
+
+    /**
      * The modUser password field is hashed automatically, and prevent sudo from being set via mass-assignment
      *
      * {@inheritdoc}
@@ -86,6 +93,65 @@ class modUser extends modPrincipal
     }
 
     /**
+     * Get the session token that binds an authenticated session to this user's current credentials.
+     *
+     * The token is derived from the stored password hash, salt, and user id, so any
+     * password change produces a new token and invalidates sessions that carry the old one.
+     *
+     * @return string
+     */
+    public function getSessionToken()
+    {
+        $key = $this->get('password') . '|' . $this->get('salt') . '|' . $this->get('id');
+
+        return hash_hmac('sha256', 'modx.session', $key);
+    }
+
+    /**
+     * Update the session token for every context in the current session that is authenticated as this user.
+     *
+     * Called after this user's password changes, so that the session making the change stays logged in.
+     *
+     * @return void
+     */
+    public function refreshSessionTokens()
+    {
+        if (!isset($_SESSION['modx.user.contextTokens']) || !is_array($_SESSION['modx.user.contextTokens'])) {
+            return;
+        }
+        $token = $this->getSessionToken();
+        foreach ($_SESSION['modx.user.contextTokens'] as $context => $userId) {
+            if ((int)$userId === (int)$this->get('id')) {
+                $_SESSION[self::SESSION_TOKENS_KEY][$context] = $token;
+            }
+        }
+    }
+
+    /**
+     * Whether the session token stored for one context matches this user.
+     *
+     * Each authenticated context carries its own copy. A missing token in that
+     * context is not valid, so sessions created before this check existed
+     * require a new login.
+     *
+     * @param string $context The context key to test.
+     *
+     * @return bool
+     */
+    public function isSessionTokenValid($context)
+    {
+        if (!is_string($context) || $context === '') {
+            return false;
+        }
+        $presented = null;
+        if (isset($_SESSION[self::SESSION_TOKENS_KEY]) && is_array($_SESSION[self::SESSION_TOKENS_KEY])) {
+            $presented = $_SESSION[self::SESSION_TOKENS_KEY][$context] ?? null;
+        }
+
+        return is_string($presented) && $presented !== '' && hash_equals($this->getSessionToken(), $presented);
+    }
+
+    /**
      * Overrides xPDOObject::save to fire modX-specific events
      *
      * {@inheritDoc}
@@ -93,6 +159,7 @@ class modUser extends modPrincipal
     public function save($cacheFlag = false)
     {
         $isNew = $this->isNew();
+        $passwordChanged = !$isNew && $this->isDirty('password');
         if ($isNew && ($this->get('createdon') < 1)) {
             $this->set('createdon', time());
         }
@@ -106,6 +173,10 @@ class modUser extends modPrincipal
         }
 
         $saved = parent:: save($cacheFlag);
+
+        if ($saved && $passwordChanged) {
+            $this->refreshSessionTokens();
+        }
 
         if ($saved && $this->xpdo instanceof modX) {
             $this->xpdo->invokeEvent('OnUserSave', [
@@ -410,6 +481,10 @@ class modUser extends modPrincipal
             if (!isset($_SESSION["modx.{$context}.user.token"]) || empty($_SESSION["modx.{$context}.user.token"])) {
                 $_SESSION["modx.{$context}.user.token"] = $this->generateToken($context);
             }
+            if (!isset($_SESSION[self::SESSION_TOKENS_KEY]) || !is_array($_SESSION[self::SESSION_TOKENS_KEY])) {
+                $_SESSION[self::SESSION_TOKENS_KEY] = [];
+            }
+            $_SESSION[self::SESSION_TOKENS_KEY][$context] = $this->getSessionToken();
         } else {
             $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, "Attempt to login to a context with an empty key", '', __METHOD__, __FILE__, __LINE__);
         }
@@ -485,6 +560,12 @@ class modUser extends modPrincipal
             unset($_SESSION["modx.{$context}.user.token"]);
             unset($_SESSION["modx.{$context}.user.config"]);
             unset($_SESSION["modx.{$context}.session.cookie.lifetime"]);
+            if (isset($_SESSION[self::SESSION_TOKENS_KEY]) && is_array($_SESSION[self::SESSION_TOKENS_KEY])) {
+                unset($_SESSION[self::SESSION_TOKENS_KEY][$context]);
+                if (empty($_SESSION[self::SESSION_TOKENS_KEY])) {
+                    unset($_SESSION[self::SESSION_TOKENS_KEY]);
+                }
+            }
         }
     }
 
