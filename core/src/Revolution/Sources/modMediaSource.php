@@ -70,6 +70,14 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
     /** @var  Filesystem */
     protected $filesystem;
 
+    /**
+     * Properties that locate the files a source serves. They come only from the source configuration; a request
+     * may not set them, even when the source does not declare them.
+     *
+     * @var string[]
+     */
+    protected $configurationOnlyProperties = ['url', 'basePath', 'basePathRelative', 'baseUrl', 'baseUrlRelative'];
+
     public const SOURCE_FILESYSTEM = 'Filesystem';
 
     /**
@@ -165,6 +173,7 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
         if (empty($this->properties)) {
             $this->properties = [];
         }
+        $scriptProperties = array_diff_key($scriptProperties, array_flip($this->configurationOnlyProperties));
         $this->properties = array_merge($this->getPropertyList(), $this->properties, $scriptProperties);
 
         return $this->properties;
