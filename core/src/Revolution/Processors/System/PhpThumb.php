@@ -31,6 +31,27 @@ class PhpThumb extends Processor
     public $source;
 
     /**
+     * Thumbnails may only be generated for users authenticated in the current context.
+     *
+     * @return bool
+     */
+    public function checkPermissions()
+    {
+        $contextKey = $this->modx->context->get('key');
+
+        return !empty($this->modx->user->getUserToken($contextKey))
+            && $this->modx->user->isAuthenticated($contextKey);
+    }
+
+    /**
+     * @return array
+     */
+    public function getLanguageTopics()
+    {
+        return ['source'];
+    }
+
+    /**
      * @return bool
      */
     public function initialize()
@@ -61,9 +82,11 @@ class PhpThumb extends Processor
         }
         $this->unsetProperty('src');
 
-        $this->getSource($this->getProperty('source'));
-        if ($this->source === null) {
-            $this->failure($this->modx->lexicon('source_err_nf'));
+        if (!$this->getSource($this->getProperty('source'))) {
+            return $this->failure($this->modx->lexicon('source_err_nf'));
+        }
+        if (!$this->source->checkPolicy('view')) {
+            return $this->failure($this->modx->lexicon('permission_denied'));
         }
         $this->unsetProperty('source');
 
