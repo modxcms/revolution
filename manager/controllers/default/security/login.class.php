@@ -263,14 +263,15 @@ class SecurityLoginManagerController extends modManagerController
         // Handle new password form
         if (!empty($_GET['modhash'])) {
             $hash = $this->modx->sanitizeString($_GET['modhash']);
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', modRegistry::class)
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
-            $registry->subscribe('/pwd/change/' . $hash);
+            $registry->subscribe('/pwd/change/' . $key);
             $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
             $value = !empty($record) ? reset($record) : null;
-            if ($value !== null && PasswordResetToken::verify($this->modx, '/pwd/change/', $hash, $value) !== null) {
+            if ($value !== null && PasswordResetToken::verify($this->modx, '/pwd/change/', $key, $value) !== null) {
                 $this->scriptProperties['modhash'] = $this->modx->sanitizeString($hash);
                 // Reassign lexicons to smarty so we could use system setting here
                 $this->placeholders['_lang']['login_new_password_note'] = $this->modx->lexicon('login_new_password_note', [
@@ -293,17 +294,18 @@ class SecurityLoginManagerController extends modManagerController
 
         if (!empty($_GET['magiclink'])) {
             $hash = $this->modx->sanitizeString($_GET['magiclink']);
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', 'registry.modRegistry')
                 ->getRegister('user', 'registry.modDbRegister');
             $registry->connect();
-            $registry->subscribe('/pwd/magiclink/' . $hash);
+            $registry->subscribe('/pwd/magiclink/' . $key);
 
             $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
             $value = !empty($record) ? reset($record) : null;
 
             /** @var modUser $user */
-            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/magiclink/', $hash, $value)) {
+            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/magiclink/', $key, $value)) {
                 $this->modx->smarty->assign('error_message', $this->modx->lexicon('login_magiclink_err'));
 
                 return;
@@ -414,15 +416,16 @@ class SecurityLoginManagerController extends modManagerController
     {
         $hash = $this->modx->sanitizeString($this->scriptProperties['modhash']);
         if (!empty($hash)) {
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', modRegistry::class)
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
-            $registry->subscribe('/pwd/change/' . $hash);
+            $registry->subscribe('/pwd/change/' . $key);
             $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
             $value = !empty($record) ? reset($record) : null;
             /** @var modUser $user */
-            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/change/', $hash, $value)) {
+            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/change/', $key, $value)) {
                 $this->modx->smarty->assign('error_message', $this->modx->lexicon('login_activation_key_err'));
 
                 return;
@@ -544,8 +547,9 @@ class SecurityLoginManagerController extends modManagerController
         $register->connect();
         $register->subscribe($topic);
 
+        $key = PasswordResetToken::storageKey($hash);
         $register->send($topic, [
-            $hash => PasswordResetToken::sign($user, $topic, $hash)
+            $key => PasswordResetToken::sign($user, $topic, $key)
         ], [
             'ttl' => $ttl
         ]);
