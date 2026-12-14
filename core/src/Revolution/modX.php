@@ -1437,8 +1437,13 @@ class modX extends xPDO {
         }
         if ($contextKey && isset ($_SESSION['modx.user.contextTokens'][$contextKey])) {
             /** @var modUser $user */
-            $user= $this->getObject(modUser::class, intval($_SESSION['modx.user.contextTokens'][$contextKey]), true);
+            // Skip the object cache so a password change is visible on the next request.
+            $user = $this->getObject(modUser::class, intval($_SESSION['modx.user.contextTokens'][$contextKey]), false);
             if ($user) {
+                if (!$user->isSessionTokenValid($contextKey)) {
+                    $user->removeSessionContext($contextKey);
+                    return null;
+                }
                 $user->getSessionContexts();
             }
         }
