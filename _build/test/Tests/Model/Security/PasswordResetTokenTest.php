@@ -13,6 +13,10 @@ namespace MODX\Revolution\Tests\Model\Security;
 
 use MODX\Revolution\modUser;
 use MODX\Revolution\MODxTestCase;
+use MODX\Revolution\Processors\ProcessorResponse;
+use MODX\Revolution\Processors\System\Registry\Register\Read;
+use MODX\Revolution\Registry\modDbRegister;
+use MODX\Revolution\Registry\modRegistry;
 use MODX\Revolution\Security\PasswordResetToken;
 
 /**
@@ -69,6 +73,126 @@ class PasswordResetTokenTest extends MODxTestCase
         if ($existing) {
             $existing->remove();
         }
+        $register = $this->getUserRegister();
+        $register->subscribe('/pwd/change/' . PasswordResetToken::storageKey(self::HASH));
+        $register->read(['poll_limit' => 1, 'remove_read' => true]);
+    }
+
+    /**
+     * The database register that holds reset and magic-login tokens.
+     *
+     * @return modDbRegister
+     */
+    protected function getUserRegister()
+    {
+        /** @var modDbRegister $register */
+        $register = $this->modx->getService('registry', modRegistry::class)
+            ->getRegister('user', modDbRegister::class);
+        $register->connect();
+
+        return $register;
+    }
+
+    /**
+     * Store a token the way the login controller and user processors do.
+     *
+     * @param string $token
+     */
+    protected function storeToken($token)
+    {
+        $key = PasswordResetToken::storageKey($token);
+        $register = $this->getUserRegister();
+        $register->subscribe('/pwd/change/');
+        $register->send(
+            '/pwd/change/',
+            [$key => PasswordResetToken::sign($this->user, '/pwd/change/', $key)],
+            ['ttl' => 300]
+        );
+    }
+
+    /**
+     * Look a submitted token up the way the login controller does.
+     *
+     * @param string $token
+     *
+     * @return modUser|null
+     */
+    protected function lookupToken($token)
+    {
+        $key = PasswordResetToken::storageKey($token);
+        $register = $this->getUserRegister();
+        $register->subscribe('/pwd/change/' . $key);
+        $record = $register->read(['poll_limit' => 1, 'remove_read' => false]);
+        $value = !empty($record) ? reset($record) : null;
+
+        return $value === null ? null : PasswordResetToken::verify($this->modx, '/pwd/change/', $key, $value);
+    }
+
+    /**
+     * The storage key is a fixed-length hash that differs from the token.
+     */
+    public function testStorageKeyIsHashOfToken()
+    {
+        $key = PasswordResetToken::storageKey(self::HASH);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $key);
+        $this->assertNotSame(self::HASH, $key);
+        $this->assertSame($key, PasswordResetToken::storageKey(self::HASH));
+        $this->assertNotSame($key, PasswordResetToken::storageKey('a-different-hash'));
+    }
+
+    /**
+     * A stored token can be looked up with the token sent to the user.
+     */
+    public function testStoredTokenIsFoundByToken()
+    {
+        $this->storeToken(self::HASH);
+
+        $user = $this->lookupToken(self::HASH);
+        $this->assertInstanceOf(modUser::class, $user);
+        $this->assertSame(self::USERNAME, $user->get('username'));
+    }
+
+    /**
+     * Reading the register back through the registry Read processor exposes
+     * neither the token nor a key that works in its place.
+     */
+    public function testTokenReadBackFromRegisterIsUnusable()
+    {
+        $this->storeToken(self::HASH);
+
+        /* Read as a logged-in manager user, which is what the attack requires. */
+        $originalUser = $this->modx->user;
+        $originalTokens = $_SESSION['modx.user.contextTokens'] ?? null;
+        $_SESSION['modx.user.contextTokens'] = ['mgr' => $this->user->get('id')];
+        $this->modx->user = $this->user;
+        try {
+            /** @var ProcessorResponse $response */
+            $response = $this->modx->runProcessor(Read::class, [
+                'register' => 'user',
+                'register_class' => modDbRegister::class,
+                'topic' => '/pwd/change/',
+                'include_keys' => true,
+                'remove_read' => false,
+                'poll_limit' => 1,
+                'time_limit' => 1,
+            ]);
+        } finally {
+            $this->modx->user = $originalUser;
+            if ($originalTokens === null) {
+                unset($_SESSION['modx.user.contextTokens']);
+            } else {
+                $_SESSION['modx.user.contextTokens'] = $originalTokens;
+            }
+        }
+        $messages = json_decode((string)$response->getMessage(), true);
+        $this->assertIsArray($messages);
+        $this->assertArrayNotHasKey(self::HASH, $messages);
+        $this->assertArrayHasKey(PasswordResetToken::storageKey(self::HASH), $messages);
+
+        foreach (array_keys($messages) as $readBack) {
+            $this->assertNull($this->lookupToken((string)$readBack));
+        }
+        $this->assertInstanceOf(modUser::class, $this->lookupToken(self::HASH));
     }
 
     /**

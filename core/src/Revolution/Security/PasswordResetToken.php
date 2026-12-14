@@ -27,16 +27,36 @@ use MODX\Revolution\modX;
  * attacker. The token is verified against the same key on consumption; a forged
  * or legacy (bare-string) value fails verification.
  *
+ * The register can also be read, so the token itself is never stored: the
+ * message key is a hash of the token (storageKey()), and only the token sent
+ * to the user works in a reset or login link.
+ *
  * @package MODX\Revolution\Security
  */
 final class PasswordResetToken
 {
     /**
+     * Derive the register message key for a token.
+     *
+     * Only a hash of the token is stored, so a key read back from the register
+     * cannot be used as a reset or login link. Use the returned key for both
+     * storing and looking up the token, and for sign() and verify().
+     *
+     * @param string $token The token sent to the user in the reset or login link.
+     *
+     * @return string
+     */
+    public static function storageKey(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
      * Build the signed value to store as the register message for a token.
      *
      * @param modUser $user  The user the token authorizes.
      * @param string  $topic The register topic the token is issued for.
-     * @param string  $hash  The token hash (the register message key).
+     * @param string  $hash  The register message key, from storageKey().
      *
      * @return array The value to store, as [$hash => self::sign(...)].
      */
@@ -55,7 +75,7 @@ final class PasswordResetToken
      *
      * @param modX   $modx
      * @param string $topic The register topic the token is being consumed for.
-     * @param string $hash  The token hash submitted by the client.
+     * @param string $hash  The register message key, from storageKey() of the submitted token.
      * @param mixed  $value The value read from the register (reset($record)).
      *
      * @return modUser|null

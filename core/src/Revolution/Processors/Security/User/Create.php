@@ -257,9 +257,10 @@ class Create extends CreateProcessor {
             $register = $registry->getRegister('user', 'registry.modDbRegister');
             $register->connect();
             $register->subscribe('/pwd/change/');
+            $activationKey = PasswordResetToken::storageKey($activationHash);
             $register->send(
                 '/pwd/change/',
-                [$activationHash => PasswordResetToken::sign($this->object, '/pwd/change/', $activationHash)],
+                [$activationKey => PasswordResetToken::sign($this->object, '/pwd/change/', $activationKey)],
                 ['ttl' => 86400]
             );
 
