@@ -2,6 +2,19 @@
 This file shows the changes in recent releases of MODX. The most current release is usually the
 development release, and is only shown to give an idea of what's currently in the pipeline.
 
+MODX Revolution 3.2.5-pl (December 17, 2026)
+====================================
+- Accept only installed languages as the requested cultureKey
+- PHP 8.6 compatibility (#17167)
+- Store only a hash of password reset and magic login tokens
+- Invalidate other sessions when a user's password changes
+- Restrict registry access to manager users and prevent topic path traversal
+- Keep media source location properties out of request input
+- Tighten authentication on the phpthumb connector
+- Use CSPRNG for passwordless and reset token hashes (#17166)
+- Allow Composer to resolve Flysystem 2 despite advisory blocks (#17165)
+- Require PHPMailer ^7.4 to resolve security advisories (#17156)
+
 MODX Revolution 3.2.4-pl (August 26, 2026)
 ====================================
 - Escape all scalar values written to the setup config file
