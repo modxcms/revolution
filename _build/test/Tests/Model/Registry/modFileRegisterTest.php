@@ -232,4 +232,120 @@ class modFileRegisterTest extends MODxTestCase {
             ],
         ];
     }
+
+    /**
+     * Test modFileRegister->sanitizePath() removes traversal segments.
+     *
+     * @dataProvider providerSanitizePath
+     * @param string $expected
+     * @param string $path
+     */
+    public function testSanitizePath($expected, $path) {
+        $method = new \ReflectionMethod($this->modx->registry->register, 'sanitizePath');
+        $this->assertSame($expected, $method->invoke($this->modx->registry->register, $path));
+    }
+    public function providerSanitizePath() {
+        return [
+            ['/', '/'],
+            ['', ''],
+            ['/food/', '/food/'],
+            ['/food/beer', '/food/beer'],
+            ['food/beer/', 'food//beer/'],
+            ['/', '/..'],
+            ['/', '/../'],
+            ['/escape/', '/../../escape/'],
+            ['/a/b/', '/a/./../b/'],
+            ['/a/b', '\\a\\..\\b'],
+            ['/a/b/', '/a/.../b/'],
+            ['/v1.0/x/', '/v1.0/x/'],
+        ];
+    }
+
+    /**
+     * Test that a topic containing traversal segments cannot write outside
+     * the register directory.
+     *
+     * @dataProvider providerTraversalTopic
+     * @param string $topic
+     * @param string $expectedDir Directory, relative to the register, where the message must land.
+     */
+    public function testSendTraversalTopicStaysInRegister($topic, $expectedDir) {
+        $cachePath = $this->modx->getCachePath();
+        $registerPath = $cachePath . 'registry/register/';
+        $outsidePaths = [
+            $cachePath . 'registry/traversalcheck.msg.php',
+            $cachePath . 'traversalcheck.msg.php',
+            $cachePath . 'escape/traversalcheck.msg.php',
+        ];
+        $cleanup = function () use ($registerPath, $expectedDir, $outsidePaths) {
+            foreach (array_merge([$registerPath . $expectedDir . 'traversalcheck.msg.php'], $outsidePaths) as $file) {
+                if (file_exists($file)) {
+                    unlink($file);
+                }
+            }
+        };
+        $cleanup();
+        try {
+            $register = $this->modx->registry->register;
+            $register->subscribe($topic);
+            $sent = $register->send($topic, ['traversalcheck' => 'x']);
+            $register->unsubscribe($topic);
+
+            $this->assertTrue($sent);
+            $this->assertFileExists($registerPath . $expectedDir . 'traversalcheck.msg.php');
+            foreach ($outsidePaths as $file) {
+                $this->assertFileDoesNotExist($file);
+            }
+        } finally {
+            $cleanup();
+        }
+    }
+    public function providerTraversalTopic() {
+        return [
+            ['/..', ''],
+            ['/../', ''],
+            ['/../../escape/', 'escape/'],
+        ];
+    }
+
+    /**
+     * Test that read() cannot consume messages outside the register directory.
+     */
+    public function testReadTraversalTopicStaysInRegister() {
+        $outside = $this->modx->getCachePath() . 'registry/outside/';
+        $this->modx->cacheManager->writeFile($outside . 'outside.msg.php', "<?php\nreturn 'outside';\n");
+        try {
+            $register = $this->modx->registry->register;
+            $register->subscribe('/../outside/');
+            $messages = $register->read(['poll_limit' => 1]);
+            $register->unsubscribe('/../outside/');
+
+            $this->assertNotContains('outside', $messages);
+            $this->assertFileExists($outside . 'outside.msg.php');
+        } finally {
+            $this->modx->cacheManager->deleteTree($outside, ['deleteTop' => true, 'skipDirs' => false, 'extensions' => '']);
+        }
+    }
+
+    /**
+     * Test that message keys containing traversal segments are rejected.
+     *
+     * @dataProvider providerTraversalMessageKey
+     * @param string $key
+     */
+    public function testSendRejectsTraversalMessageKey($key) {
+        $register = $this->modx->registry->register;
+        $register->subscribe('/topic6/');
+        $sent = $register->send('/topic6/', [$key => 'invalid']);
+        $register->unsubscribe('/topic6/');
+        $this->assertFalse($sent);
+    }
+    public function providerTraversalMessageKey() {
+        return [
+            ['../escape'],
+            ['..\\escape'],
+            ['a/../../escape'],
+            ['..'],
+        ];
+    }
 }

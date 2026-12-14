@@ -39,6 +39,16 @@ class Send extends Processor
     public $message;
 
     /**
+     * Only authenticated manager users may access the registry.
+     *
+     * @return bool
+     */
+    public function checkPermissions()
+    {
+        return $this->modx->user !== null && $this->modx->user->isAuthenticated('mgr');
+    }
+
+    /**
      * {@inheritdoc}
      * @return bool|null|string
      */

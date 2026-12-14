@@ -153,6 +153,10 @@ class modManagerRequest extends modRequest
     public function loadErrorHandler($class = modError::class)
     {
         parent:: loadErrorHandler($class);
+        $user = $this->modx->getUser();
+        if ($user === null || !$user->isAuthenticated('mgr')) {
+            return;
+        }
         $data = array_merge($_POST, [
             'register_class' => modFileRegister::class,
         ]);
