@@ -12,6 +12,7 @@
 namespace MODX\Revolution\Tests\Model;
 
 use MODX\Revolution\modCacheManager;
+use MODX\Revolution\modLexiconEntry;
 use MODX\Revolution\modParser;
 use MODX\Revolution\modX;
 use MODX\Revolution\MODxTestCase;
@@ -179,6 +180,92 @@ class modXTest extends MODxTestCase
             /* a caller-supplied default is honored on invalid input */
             ['fr', '[[bad]]', 'fr'],
         ];
+    }
+
+    /**
+     * Run _initCulture() with the given request cultureKey and return the
+     * resulting cultureKey, restoring the original state afterwards.
+     *
+     * @param mixed $requested The request cultureKey, or null for none.
+     * @param array $options Options passed to _initCulture().
+     * @return string
+     */
+    private function initCultureWith($requested, array $options = [])
+    {
+        $originalRequest = $_REQUEST['cultureKey'] ?? null;
+        $originalSession = $_SESSION['cultureKey'] ?? null;
+        $originalKey = $this->modx->cultureKey;
+        $originalOption = $this->modx->getOption('cultureKey');
+        unset($_SESSION['cultureKey']);
+        if ($requested === null) {
+            unset($_REQUEST['cultureKey']);
+        } else {
+            $_REQUEST['cultureKey'] = $requested;
+        }
+        try {
+            $method = new \ReflectionMethod($this->modx, '_initCulture');
+            $method->invoke($this->modx, array_merge(['setlocale' => false], $options));
+            return $this->modx->cultureKey;
+        } finally {
+            $this->modx->cultureKey = $originalKey;
+            $this->modx->setOption('cultureKey', $originalOption);
+            if ($originalRequest === null) {
+                unset($_REQUEST['cultureKey']);
+            } else {
+                $_REQUEST['cultureKey'] = $originalRequest;
+            }
+            if ($originalSession !== null) {
+                $_SESSION['cultureKey'] = $originalSession;
+            }
+        }
+    }
+
+    /**
+     * A requested cultureKey is used only if that language is installed.
+     */
+    public function testInitCultureAcceptsInstalledLanguage()
+    {
+        $this->assertSame('de', $this->initCultureWith('de', ['cultureKey' => 'en']));
+    }
+
+    /**
+     * A well-formed but unknown cultureKey falls back to the default.
+     */
+    public function testInitCultureRejectsUnknownLanguage()
+    {
+        $this->assertSame('en', $this->initCultureWith('zzunknown', ['cultureKey' => 'en']));
+        $this->assertSame('fr', $this->initCultureWith('zzunknown', ['cultureKey' => 'fr']));
+        $this->assertSame('en', $this->initCultureWith('[[bad]]', ['cultureKey' => 'en']));
+    }
+
+    /**
+     * The configured default is always used, even if no lexicon exists for it.
+     */
+    public function testInitCultureKeepsConfiguredDefault()
+    {
+        $this->assertSame('zzdefault', $this->initCultureWith(null, ['cultureKey' => 'zzdefault']));
+        $this->assertSame('zzdefault', $this->initCultureWith('zzdefault', ['cultureKey' => 'zzdefault']));
+    }
+
+    /**
+     * A language that exists only as lexicon entries in the database is accepted.
+     */
+    public function testInitCultureAcceptsDatabaseOnlyLanguage()
+    {
+        $entry = $this->modx->newObject(modLexiconEntry::class);
+        $entry->fromArray([
+            'name' => 'unit_test_culture_entry',
+            'value' => 'Test',
+            'topic' => 'default',
+            'namespace' => 'core',
+            'language' => 'zzdbonly',
+        ]);
+        $this->assertTrue($entry->save());
+        try {
+            $this->assertSame('zzdbonly', $this->initCultureWith('zzdbonly', ['cultureKey' => 'en']));
+        } finally {
+            $entry->remove();
+        }
     }
 
     /**
