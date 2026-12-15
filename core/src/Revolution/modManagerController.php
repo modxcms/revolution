@@ -254,14 +254,12 @@ abstract class modManagerController
      */
     protected function resolveManagerThemeMode(): string
     {
-        $allowed = ['light', 'dark', 'system'];
-        $mode = $this->modx->getOption(
-            'manager_dark_mode',
-            null,
+        $default = modX::normalizeManagerThemeMode(
             $this->modx->getOption('manager_dark_mode_default', null, 'light')
         );
+        $mode = $this->modx->getOption('manager_dark_mode', null, $default);
 
-        return in_array($mode, $allowed, true) ? $mode : 'light';
+        return modX::normalizeManagerThemeMode($mode, $default);
     }
 
     /**
@@ -1071,43 +1069,44 @@ abstract class modManagerController
         $index = false;
         $login = false;
         $dark = false;
+        $cssFiles = [];
 
         if ($this->theme != 'default') {
             if (file_exists($managerPath . 'templates/' . $this->theme . '/css/index.css')) {
                 $this->setPlaceholder('indexCss', $managerUrl . 'templates/' . $this->theme . '/css/index.css');
                 $index = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/index.css';
             }
 
             if (file_exists($managerPath . 'templates/' . $this->theme . '/css/login.css')) {
                 $this->setPlaceholder('loginCss', $managerUrl . 'templates/' . $this->theme . '/css/login.css');
                 $login = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/login.css';
             }
 
             if (file_exists($managerPath . 'templates/' . $this->theme . '/css/dark.css')) {
                 $this->setPlaceholder('darkCss', $managerUrl . 'templates/' . $this->theme . '/css/dark.css');
                 $dark = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/dark.css';
             }
         }
 
         if (!$index) {
             $this->setPlaceholder('indexCss', $managerUrl . 'templates/default/css/index.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/index.css';
         }
 
         if (!$login) {
             $this->setPlaceholder('loginCss', $managerUrl . 'templates/default/css/login.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/login.css';
         }
 
         if (!$dark) {
             /* custom themes without their own dark.css fall back to the default
                theme's stylesheet, same as index.css/login.css above */
             $this->setPlaceholder('darkCss', $managerUrl . 'templates/default/css/dark.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/dark.css';
         }
-
-        $cssFiles = [
-            $managerPath . 'templates/default/css/index.css',
-            $managerPath . 'templates/default/css/dark.css',
-            $managerPath . 'templates/default/css/login.css',
-        ];
         $cssMtime = '';
         foreach ($cssFiles as $cssFile) {
             if (file_exists($cssFile)) {

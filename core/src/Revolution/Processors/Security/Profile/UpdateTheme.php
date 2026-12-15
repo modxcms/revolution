@@ -12,6 +12,7 @@
 namespace MODX\Revolution\Processors\Security\Profile;
 
 use MODX\Revolution\modUserSetting;
+use MODX\Revolution\modX;
 use MODX\Revolution\Processors\Processor;
 
 /**
@@ -22,7 +23,6 @@ use MODX\Revolution\Processors\Processor;
 class UpdateTheme extends Processor
 {
     private const KEY = 'manager_dark_mode';
-    private const ALLOWED = ['light', 'dark', 'system'];
 
     public $permission = 'change_profile';
 
@@ -47,9 +47,10 @@ class UpdateTheme extends Processor
      */
     public function process()
     {
-        $value = trim((string) $this->getProperty('value', ''));
+        $rawValue = $this->getProperty('value', '');
+        $value = is_scalar($rawValue) ? trim((string) $rawValue) : '';
 
-        if (!in_array($value, self::ALLOWED, true)) {
+        if (!in_array($value, modX::MANAGER_THEME_MODES, true)) {
             return $this->failure($this->modx->lexicon('theme_err_invalid_value'));
         }
 
@@ -73,7 +74,7 @@ class UpdateTheme extends Processor
             return $this->failure($this->modx->lexicon('user_setting_err_save'));
         }
 
-        $this->modx->invalidateUserConfigCache($this->modx->context->get('key'));
+        $this->modx->invalidateUserConfigCache();
 
         return $this->success('', ['value' => $value]);
     }

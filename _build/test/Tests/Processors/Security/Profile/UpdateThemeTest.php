@@ -29,7 +29,7 @@ use MODX\Revolution\Processors\Security\Profile\UpdateTheme;
  * @group Profile
  * @group UpdateTheme
  */
-class UpdateThemeProcessorTest extends MODxTestCase
+class UpdateThemeTest extends MODxTestCase
 {
     /**
      * Setup fixtures before each test.
@@ -164,15 +164,118 @@ class UpdateThemeProcessorTest extends MODxTestCase
     }
 
     /**
-     * UpdateTheme must declare the change_profile permission for Processor::run().
-     * Full ACL denial is not reliable in the PHPUnit harness (empty context policies
-     * make checkPolicy allow by default); see testCannotOverwriteOtherUserSettingViaProperty
-     * for the IDOR regression coverage.
+     * UpdateTheme must declare the change_profile permission for Processor::run()
+     * (so a user without it cannot save a theme — PR #16863 test step 4), and
+     * checkPermissions() must actually deny a user who lacks it.
+     *
+     * The suite runs as a sudo admin, so the functional half swaps in a
+     * freshly created user with no ACL group memberships. Where the harness
+     * has no context policies loaded checkPolicy() falls back to allow
+     * (see modAccessibleObject::checkPolicy()), in which case the functional
+     * half is skipped explicitly instead of silently passing on the
+     * property assertion alone — the structural assertion always runs.
      */
-    public function testDeclaresChangeProfilePermission()
+    public function testUserWithoutChangeProfilePermissionIsDenied()
     {
-        $processor = new UpdateTheme($this->modx);
-        $this->assertSame('change_profile', $processor->permission);
+        $defaults = (new \ReflectionClass(UpdateTheme::class))->getDefaultProperties();
+        $this->assertSame('change_profile', $defaults['permission'] ?? null);
+
+        $other = $this->modx->newObject(modUser::class);
+        $other->fromArray([
+            'username' => 'theme_noperm_' . uniqid(),
+            'password' => md5('x'),
+            'active' => true,
+            'sudo' => false,
+        ]);
+        $other->save();
+
+        $originalUser = $this->modx->user;
+        try {
+            $this->modx->user = $other;
+            $processor = new UpdateTheme($this->modx, ['value' => 'dark']);
+            if ($processor->checkPermissions()) {
+                $this->markTestSkipped(
+                    'checkPolicy() allows by default in this harness (no context policies loaded); '
+                    . 'functional ACL denial cannot be observed here.'
+                );
+            }
+            $this->assertFalse($processor->checkPermissions());
+
+            $result = $this->modx->runProcessor(UpdateTheme::class, ['value' => 'dark']);
+            $this->assertFalse(
+                $this->checkForSuccess($result),
+                'Processor must refuse to save a theme without change_profile.'
+            );
+            $count = $this->modx->getCount(modUserSetting::class, [
+                'key' => 'manager_dark_mode',
+                'user' => $other->get('id'),
+            ]);
+            $this->assertEquals(0, $count);
+        } finally {
+            $this->modx->user = $originalUser;
+            $other->remove();
+        }
+    }
+
+    /**
+     * A non-scalar value (e.g. a crafted `value[]=` POST field) must be
+     * rejected cleanly instead of raising an "Array to string" warning.
+     */
+    public function testArrayValueIsRejected()
+    {
+        $result = $this->modx->runProcessor(UpdateTheme::class, ['value' => ['dark']]);
+        $this->assertNotEmpty($result);
+        $this->assertFalse(
+            $this->checkForSuccess($result),
+            'Processor succeeded for an array value.'
+        );
+
+        $count = $this->modx->getCount(modUserSetting::class, [
+            'key' => 'manager_dark_mode',
+            'user' => $this->modx->user->get('id'),
+        ]);
+        $this->assertEquals(0, $count, 'An array value should not be persisted.');
+    }
+
+    /**
+     * Saving must invalidate the cached user config (biz87 review on
+     * PR #16863): a stale session copy must not survive the save, and the
+     * in-request config must reflect the new value immediately.
+     */
+    public function testProcessorInvalidatesCachedUserConfig()
+    {
+        $sessionKey = 'modx.mgr.user.config';
+        $originalSession = $_SESSION[$sessionKey] ?? null;
+        $originalUserConfig = $this->modx->_userConfig;
+
+        $_SESSION[$sessionKey] = ['manager_dark_mode' => 'light'];
+        $this->modx->_userConfig['manager_dark_mode'] = 'light';
+        $this->modx->config['manager_dark_mode'] = 'light';
+
+        try {
+            $result = $this->modx->runProcessor(UpdateTheme::class, ['value' => 'dark']);
+            $this->assertTrue($this->checkForSuccess($result), $result->getMessage());
+
+            $cached = $_SESSION[$sessionKey]['manager_dark_mode'] ?? null;
+            $this->assertNotSame(
+                'light',
+                $cached,
+                'Stale cached user config survived the save (session was not invalidated).'
+            );
+            $this->assertSame(
+                'dark',
+                $this->modx->getOption('manager_dark_mode', null, null),
+                'In-request config still holds the previous theme after save.'
+            );
+        } finally {
+            if ($originalSession === null) {
+                unset($_SESSION[$sessionKey]);
+            } else {
+                $_SESSION[$sessionKey] = $originalSession;
+            }
+            $this->modx->_userConfig = $originalUserConfig;
+            unset($this->modx->config['manager_dark_mode']);
+        }
     }
 
     /**

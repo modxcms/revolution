@@ -3,21 +3,17 @@
     <head>
         <script>
         (function () {
-            /* No theme switcher on the login page: it always follows the
-               manager-wide default (light/dark/system) plus the OS
-               preference, resolved before any stylesheet loads. */
+            /* Resolve the effective theme before any stylesheet is requested so the
+               manager never flashes the wrong theme (e.g. "system" + dark OS). Keep
+               this snippet in sync with header.tpl. The login page has no switcher:
+               it follows the manager-wide default resolved by the server. */
             const root = document.documentElement;
             let mode = root.getAttribute('data-theme-mode');
-            if (mode !== 'light' && mode !== 'dark' && mode !== 'system') {
-                mode = 'light';
-            }
+            if (mode !== 'light' && mode !== 'dark' && mode !== 'system') { mode = 'light'; }
             let theme = mode;
             if (mode === 'system') {
-                try {
-                    theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-                } catch (e) {
-                    theme = 'light';
-                }
+                try { theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+                catch (e) { theme = 'light'; }
             }
             root.setAttribute('data-theme', theme);
         })();

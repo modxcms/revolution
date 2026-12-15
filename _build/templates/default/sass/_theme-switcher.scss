@@ -10,6 +10,20 @@
   position: relative;
   overflow: visible;
 
+  /* Trigger icon follows the resolved theme purely via CSS, so it is
+     correct on first paint (index.css loads before the body) without JS. */
+  [data-theme-icon="dark"] {
+    display: none;
+  }
+
+  [data-theme="dark"] & [data-theme-icon="dark"] {
+    display: inline-block;
+  }
+
+  [data-theme="dark"] & [data-theme-icon="light"] {
+    display: none;
+  }
+
   .modx-theme-toggle__trigger {
     padding: 12px 0;
     border-radius: 4px;
@@ -21,11 +35,11 @@
 
     &[aria-expanded="true"] {
       opacity: 1;
-      background-color: rgba(255, 255, 255, .12);
+      background-color: var(--modx-mgr-color-nav-control-hover);
     }
 
     &:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, .6);
+      outline: 2px solid var(--modx-mgr-color-nav-focus-outline);
       outline-offset: 2px;
     }
   }

@@ -9,11 +9,11 @@
  * Security/Profile/UpdateTheme processor.
  */
 (function () {
-    const STORAGE_KEY = 'modx_manager_theme_mode';
     const ALLOWED = ['light', 'dark', 'system'];
     const ROOT_SELECTOR = '#modx-theme-toggle';
 
     let systemChangeHandler = null;
+    let systemQuery = null;
     let saveInFlight = false;
     let pendingMode = null;
     /** Last mode confirmed saved (or bootstrapped from server). */
@@ -51,29 +51,10 @@
             root.setAttribute('data-theme-mode', normalized);
         }
 
-        try {
-            window.localStorage.setItem(STORAGE_KEY, normalized);
-        } catch (e) {
-            /* localStorage unavailable (private mode, quota) - not fatal */
-        }
-
+        /* The trigger icon (sun/moon) is switched purely by CSS from
+           [data-theme] — see _theme-switcher.scss — so no JS icon sync. */
         updateMenuState(normalized);
-        updateTriggerIcon(resolved);
         watchSystemPreference(normalized);
-    }
-
-    function updateTriggerIcon(resolvedTheme) {
-        const root = getRoot();
-        if (!root) {
-            return;
-        }
-        const sunIcon = root.querySelector('[data-theme-icon="light"]');
-        const moonIcon = root.querySelector('[data-theme-icon="dark"]');
-        if (sunIcon && moonIcon) {
-            const showMoon = resolvedTheme === 'dark';
-            moonIcon.style.display = showMoon ? '' : 'none';
-            sunIcon.style.display = showMoon ? 'none' : '';
-        }
     }
 
     function updateMenuState(mode) {
@@ -85,6 +66,9 @@
         items.forEach((item) => {
             const isSelected = item.getAttribute('data-theme-option') === mode;
             item.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+            /* Roving tabindex (APG menu pattern): only the selected item is
+               in the tab order; arrows move focus between items. */
+            item.setAttribute('tabindex', isSelected ? '0' : '-1');
             item.classList.toggle('is-selected', isSelected);
         });
     }
@@ -93,7 +77,13 @@
         if (!window.matchMedia) {
             return;
         }
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        /* Cache a single MediaQueryList: every matchMedia() call returns a new
+           event target, so removing a listener from a fresh instance would
+           never detach the handler registered on the previous one. */
+        if (!systemQuery) {
+            systemQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        }
+        const mq = systemQuery;
 
         if (systemChangeHandler) {
             if (mq.removeEventListener) {
@@ -222,9 +212,14 @@
             saveInFlight = false;
 
             if (!ok) {
-                applyTheme(previousMode);
                 lastSavedMode = previousMode;
-                notifyError();
+                /* A newer selection is queued (pendingMode): it will be saved
+                   next, so don't roll back or toast for this intermediate
+                   failure — the queued attempt reports its own outcome. */
+                if (pendingMode === null) {
+                    applyTheme(previousMode);
+                    notifyError();
+                }
             } else {
                 lastSavedMode = normalized;
             }
@@ -300,13 +295,23 @@
                 closeMenu(true);
                 break;
             case 'ArrowDown':
+            case 'ArrowUp': {
                 e.preventDefault();
-                items[(activeIndex + 1 + items.length) % items.length].focus();
+                let nextIndex;
+                if (activeIndex === -1) {
+                    /* Focus is not on an item (e.g. back on the trigger):
+                       Down lands on the first item, Up on the last. */
+                    nextIndex = e.key === 'ArrowDown' ? 0 : items.length - 1;
+                } else if (e.key === 'ArrowDown') {
+                    nextIndex = (activeIndex + 1) % items.length;
+                } else {
+                    nextIndex = (activeIndex - 1 + items.length) % items.length;
+                }
+                items.forEach((item) => item.setAttribute('tabindex', '-1'));
+                items[nextIndex].setAttribute('tabindex', '0');
+                items[nextIndex].focus();
                 break;
-            case 'ArrowUp':
-                e.preventDefault();
-                items[(activeIndex - 1 + items.length) % items.length].focus();
-                break;
+            }
             case 'Tab':
                 closeMenu();
                 break;
@@ -356,7 +361,6 @@
 
         const initialMode = normalizeMode(root.getAttribute('data-theme-mode'));
         updateMenuState(initialMode);
-        updateTriggerIcon(document.documentElement.getAttribute('data-theme') || resolveTheme(initialMode));
         watchSystemPreference(initialMode);
         bindMenu();
     }

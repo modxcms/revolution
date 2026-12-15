@@ -22,14 +22,19 @@
   --modx-mgr-color-canvas-overlay: #22272e;
   --modx-mgr-color-canvas-inset: #0d1117;
 
+  /* fg-muted/fg-subtle are brightened one step vs Primer's dark defaults
+     (#8b949e/#6e7681): ExtJS renders descriptions/labels at 11-13px, where
+     4.5:1 (WCAG AA for normal text) is required — #6e7681 was ~3.8:1 on the
+     muted canvas. Result: muted #9aa4ae (~6.8:1) and subtle #8b949e
+     (~5.6:1 on canvas-muted, ~4.9:1 on canvas-overlay). */
   --modx-mgr-color-fg-default: #e6edf3;
-  --modx-mgr-color-fg-muted: #8b949e;
-  --modx-mgr-color-fg-subtle: #6e7681;
+  --modx-mgr-color-fg-muted: #9aa4ae;
+  --modx-mgr-color-fg-subtle: #8b949e;
   --modx-mgr-color-fg-on-emphasis: #ffffff;
 
-  --modx-mgr-color-border-default: #30363d;
+  --modx-mgr-color-border-default: #363e47;
   --modx-mgr-color-border-muted: #21262d;
-  --modx-mgr-color-border-control: #3d444d;
+  --modx-mgr-color-border-control: #454e59;
 
   --modx-mgr-color-accent-fg: #58a6ff;
   --modx-mgr-color-accent-emphasis: #388bfd;
@@ -49,6 +54,10 @@
   --modx-mgr-color-danger-fg: #f85149;
   --modx-mgr-color-danger-emphasis: #da3633;
   --modx-mgr-color-danger-muted: rgba(248, 81, 73, 0.4);
+
+  /* Navbar keeps its dark navy in both themes; mirrors _theme-tokens.scss. */
+  --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+  --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
 
   --modx-mgr-color-focus-outline: #6cb24a;
   --modx-mgr-shadow-color: rgba(1, 4, 9, 0.3);

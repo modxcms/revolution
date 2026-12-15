@@ -1,3 +1,20 @@
+/*
+* 
+* Copyright (C) 2026 MODX LLC
+* 
+* This file is part of MODX Revolution and was compiled using Grunt.
+* 
+* MODX Revolution is free software: you can redistribute it and/or modify it under the terms of the
+* GNU General Public License as published by the Free Software Foundation, either version 2 of the
+* License, or (at your option) any later version.
+* 
+* MODX Revolution is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+* without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+* 
+* See the GNU General Public License for more details. You should have received a copy of the GNU
+* General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
+* 
+*/
 @charset "UTF-8";
 /* Dark theme overrides — compiled to manager/templates/default/css/dark.css */
 /*
@@ -21,13 +38,18 @@
     --modx-mgr-color-canvas-subtle: #1c2128;
     --modx-mgr-color-canvas-overlay: #22272e;
     --modx-mgr-color-canvas-inset: #0d1117;
+    /* fg-muted/fg-subtle are brightened one step vs Primer's dark defaults
+       (#8b949e/#6e7681): ExtJS renders descriptions/labels at 11-13px, where
+       4.5:1 (WCAG AA for normal text) is required — #6e7681 was ~3.8:1 on the
+       muted canvas. Result: muted #9aa4ae (~6.8:1) and subtle #8b949e
+       (~5.6:1 on canvas-muted, ~4.9:1 on canvas-overlay). */
     --modx-mgr-color-fg-default: #e6edf3;
-    --modx-mgr-color-fg-muted: #8b949e;
-    --modx-mgr-color-fg-subtle: #6e7681;
+    --modx-mgr-color-fg-muted: #9aa4ae;
+    --modx-mgr-color-fg-subtle: #8b949e;
     --modx-mgr-color-fg-on-emphasis: #ffffff;
-    --modx-mgr-color-border-default: #30363d;
+    --modx-mgr-color-border-default: #363e47;
     --modx-mgr-color-border-muted: #21262d;
-    --modx-mgr-color-border-control: #3d444d;
+    --modx-mgr-color-border-control: #454e59;
     --modx-mgr-color-accent-fg: #58a6ff;
     --modx-mgr-color-accent-emphasis: #388bfd;
     --modx-mgr-color-accent-muted: rgba(56, 139, 253, 0.25);
@@ -42,6 +64,9 @@
     --modx-mgr-color-danger-fg: #f85149;
     --modx-mgr-color-danger-emphasis: #da3633;
     --modx-mgr-color-danger-muted: rgba(248, 81, 73, 0.4);
+    /* Navbar keeps its dark navy in both themes; mirrors _theme-tokens.scss. */
+    --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+    --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
     --modx-mgr-color-focus-outline: #6cb24a;
     --modx-mgr-shadow-color: rgba(1, 4, 9, 0.3);
     --modx-mgr-shadow-color-strong: rgba(1, 4, 9, 0.6);
@@ -136,7 +161,7 @@
 }
 
 [data-theme=dark] #modx-theme-toggle .modx-theme-menu__check {
-    color: var(--modx-mgr-color-accent-fg) !important;
+    color: var(--modx-mgr-color-success-fg) !important;
 }
 
 [data-theme=dark] .modx-header-breadcrumbs,
@@ -1540,61 +1565,6 @@
 [data-theme=dark] #helpBanner h3,
 [data-theme=dark] #contactus h3 {
     color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] #modx-page-help-content h2 {
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] #managerbuttons ul li a {
-    background-color: var(--modx-mgr-color-canvas-subtle) !important;
-    border-color: var(--modx-mgr-color-border-control) !important;
-    box-shadow: none !important;
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] #managerbuttons ul li a span.subline {
-    color: var(--modx-mgr-color-fg-muted) !important;
-}
-
-[data-theme=dark] #managerbuttons ul li a:hover,
-[data-theme=dark] #managerbuttons ul li a:hover span.icon {
-    color: var(--modx-mgr-color-link-fg) !important;
-    background-color: var(--modx-mgr-color-canvas-overlay) !important;
-}
-
-[data-theme=dark] #aboutMODX {
-    background-color: var(--modx-mgr-color-canvas-muted) !important;
-    border: 1px solid var(--modx-mgr-color-border-default) !important;
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] .supportTicket {
-    background-color: var(--modx-mgr-color-canvas-subtle) !important;
-    border: 1px solid var(--modx-mgr-color-border-control) !important;
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] .supportTicket:hover {
-    background-color: var(--modx-mgr-color-canvas-overlay) !important;
-    color: var(--modx-mgr-color-link-fg) !important;
-}
-
-[data-theme=dark] .supportTicket .headline {
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
-[data-theme=dark] .supportTicket .subline {
-    color: var(--modx-mgr-color-fg-muted) !important;
-}
-
-[data-theme=dark] #aboutMODX a:not(.supportTicket) {
-    color: var(--modx-mgr-color-link-fg) !important;
-}
-
-[data-theme=dark] #aboutMODX a:not(.supportTicket):hover {
-    background-color: var(--modx-mgr-color-accent-emphasis) !important;
-    color: var(--modx-mgr-color-fg-on-emphasis) !important;
 }
 
 [data-theme=dark] #contactus p {

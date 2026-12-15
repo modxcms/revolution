@@ -1,3 +1,20 @@
+/*
+* 
+* Copyright (C) 2026 MODX LLC
+* 
+* This file is part of MODX Revolution and was compiled using Grunt.
+* 
+* MODX Revolution is free software: you can redistribute it and/or modify it under the terms of the
+* GNU General Public License as published by the Free Software Foundation, either version 2 of the
+* License, or (at your option) any later version.
+* 
+* MODX Revolution is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+* without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+* 
+* See the GNU General Public License for more details. You should have received a copy of the GNU
+* General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
+* 
+*/
 /*! normalize-scss | MIT/GPLv2 License | bit.ly/normalize-scss */
 /* Document
    ========================================================================== */
@@ -18244,6 +18261,7 @@ readers do not read off random characters that represent icons */
 :root {
     --modx-mgr-color-canvas-default: #FFF;
     --modx-mgr-color-canvas-muted: #F4F4F4;
+    --modx-mgr-color-canvas-subtle: #EEEEEE;
     --modx-mgr-color-canvas-inset: #FFF;
     --modx-mgr-color-canvas-overlay: #FFF;
     --modx-mgr-color-fg-default: #515151;
@@ -18256,6 +18274,8 @@ readers do not read off random characters that represent icons */
     --modx-mgr-color-accent-fg: #234368;
     --modx-mgr-color-accent-emphasis: #234368;
     --modx-mgr-color-accent-muted: #a8c3e2;
+    --modx-mgr-color-link-fg: #234368;
+    --modx-mgr-color-link-hover: #09121c;
     --modx-mgr-color-success-fg: #568e3b;
     --modx-mgr-color-success-emphasis: #6CB24A;
     --modx-mgr-color-success-muted: #fdfefd;
@@ -18265,6 +18285,11 @@ readers do not read off random characters that represent icons */
     --modx-mgr-color-danger-fg: #CF1124;
     --modx-mgr-color-danger-emphasis: #CF1124;
     --modx-mgr-color-danger-muted: #FFEEEE;
+    /* The top navbar keeps its dark navy background in both themes
+       (see dark/_01-shell.scss), so these nav-control tokens are identical
+       in light and dark. */
+    --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+    --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
     --modx-mgr-color-focus-outline: #1b3451;
     --modx-mgr-shadow-color: rgba(0, 0, 0, 0.12);
     --modx-mgr-shadow-color-strong: rgba(0, 0, 0, 0.2);
@@ -24001,25 +24026,38 @@ ul.x-tab-strip-bottom .x-tab-left {
 }
 #modx-theme-toggle {
     position: relative;
+    overflow: visible;
+    /* Trigger icon follows the resolved theme purely via CSS, so it is
+       correct on first paint (index.css loads before the body) without JS. */
+}
+#modx-theme-toggle [data-theme-icon=dark] {
+    display: none;
+}
+[data-theme=dark] #modx-theme-toggle [data-theme-icon=dark] {
+    display: inline-block;
+}
+[data-theme=dark] #modx-theme-toggle [data-theme-icon=light] {
+    display: none;
 }
 #modx-theme-toggle .modx-theme-toggle__trigger {
+    padding: 12px 0;
     border-radius: 4px;
     transition: opacity 0.15s ease, background-color 0.15s ease;
 }
+#modx-theme-toggle .modx-theme-toggle__trigger:hover {
+    opacity: 1;
+}
 #modx-theme-toggle .modx-theme-toggle__trigger[aria-expanded=true] {
     opacity: 1;
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: var(--modx-mgr-color-nav-control-hover);
 }
 #modx-theme-toggle .modx-theme-toggle__trigger:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.6);
+    outline: 2px solid var(--modx-mgr-color-nav-focus-outline);
     outline-offset: 2px;
 }
 #modx-theme-toggle .modx-theme-menu {
     position: absolute;
-    z-index: 10;
-    top: 100%;
-    left: 50%;
-    margin-top: 8px;
+    z-index: 100;
     min-width: 176px;
     box-sizing: border-box;
     padding: 4px;
@@ -24029,7 +24067,6 @@ ul.x-tab-strip-bottom .x-tab-left {
     box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 8px 24px var(--modx-mgr-shadow-color-strong);
     opacity: 0;
     visibility: hidden;
-    transform: translate(-50%, -4px);
     transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
 }
 #modx-theme-toggle .modx-theme-menu ul {
@@ -24040,12 +24077,12 @@ ul.x-tab-strip-bottom .x-tab-left {
 #modx-theme-toggle.is-open .modx-theme-menu {
     opacity: 1;
     visibility: visible;
-    transform: translate(-50%, 0);
 }
 #modx-theme-toggle .modx-theme-menu__item {
     display: flex;
     align-items: center;
     gap: 8px;
+    width: auto;
     min-height: 36px;
     padding: 0 8px;
     border-radius: 4px;
@@ -24056,6 +24093,7 @@ ul.x-tab-strip-bottom .x-tab-left {
     text-align: left;
     cursor: pointer;
     outline: none;
+    position: static;
 }
 #modx-theme-toggle .modx-theme-menu__item:hover {
     background: var(--modx-mgr-color-canvas-muted);
@@ -24088,10 +24126,26 @@ ul.x-tab-strip-bottom .x-tab-left {
 #modx-theme-toggle .modx-theme-menu__item.is-selected .modx-theme-menu__check {
     visibility: visible;
 }
+@media screen and (min-width: 961px) {
+    #modx-theme-toggle .modx-theme-menu {
+        top: 0;
+        left: 100%;
+        right: auto;
+        margin-top: 0;
+        margin-left: 8px;
+        transform: translate(-4px, 0);
+    }
+    #modx-theme-toggle.is-open .modx-theme-menu {
+        transform: translate(0, 0);
+    }
+}
 @media screen and (max-width: 960px) {
     #modx-theme-toggle .modx-theme-menu {
+        top: 100%;
         left: auto;
         right: 0;
+        margin-top: 8px;
+        margin-left: 0;
         transform: translateY(-4px);
     }
     #modx-theme-toggle.is-open .modx-theme-menu {

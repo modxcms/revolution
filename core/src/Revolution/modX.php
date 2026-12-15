@@ -73,6 +73,13 @@ class modX extends xPDO {
      */
     const SESSION_STATE_EXTERNAL = 2;
     /**
+     * Allowed values of the manager dark mode preference
+     * (`manager_dark_mode` user setting / `manager_dark_mode_default` system setting).
+     *
+     * @const MANAGER_THEME_MODES
+     */
+    public const MANAGER_THEME_MODES = ['light', 'dark', 'system'];
+    /**
      * @var Container The DI services container.
      */
     public $services;
@@ -1487,17 +1494,54 @@ class modX extends xPDO {
     }
 
     /**
-     * Invalidates the cached user config for a context so it will be reloaded on next access.
+     * Normalizes a manager dark mode value to an allowed mode.
      *
-     * @param string $contextKey The context key (e.g. 'mgr').
+     * Returns $mode when it is a valid mode, otherwise $default (itself
+     * normalized, falling back to 'light'). Callers pass the manager-wide
+     * default as $default so an empty/invalid per-user value falls back to
+     * the site default instead of always resolving to 'light'.
+     *
+     * @param mixed $mode
+     * @param mixed $default
+     * @return string
+     */
+    public static function normalizeManagerThemeMode($mode, $default = 'light')
+    {
+        if (!is_string($mode) || !in_array($mode, self::MANAGER_THEME_MODES, true)) {
+            $mode = (is_string($default) && in_array($default, self::MANAGER_THEME_MODES, true))
+                ? $default
+                : 'light';
+        }
+        return $mode;
+    }
+
+    /**
+     * Invalidates the cached user config for a context so it will be reloaded
+     * from the database on next access. When the context is the current one,
+     * the in-request copy ($this->_userConfig / merged $this->config) is
+     * dropped and reloaded immediately, so same-request readers do not keep
+     * serving the stale values that were merged in getUser().
+     *
+     * @param string $contextKey The context key (e.g. 'mgr'). Defaults to the current context.
      */
     public function invalidateUserConfigCache($contextKey = '')
     {
         if ($contextKey === '') {
             $contextKey = $this->context !== null ? $this->context->get('key') : '';
         }
-        if ($contextKey !== '' && isset($_SESSION["modx.{$contextKey}.user.config"])) {
-            unset($_SESSION["modx.{$contextKey}.user.config"]);
+        if (!is_string($contextKey) || $contextKey === '') {
+            return;
+        }
+        unset($_SESSION["modx.{$contextKey}.user.config"]);
+
+        if ($this->context !== null && $this->context->get('key') === $contextKey) {
+            foreach (array_keys($this->_userConfig) as $key) {
+                unset($this->config[$key]);
+            }
+            $this->_userConfig = [];
+            if ($this->user !== null && (int) $this->user->get('id') > 0) {
+                $this->getUser($contextKey, true);
+            }
         }
     }
 
@@ -3059,9 +3103,7 @@ class modX extends xPDO {
             $targetObj = isset($target['target']) ? $target['target'] : 'ECHO';
         }
 
-        $hasPsrLogger = isset($this->logger)
-            && $this->logger instanceof LoggerInterface
-            && !($this->logger instanceof xPDOLogger);
+        $hasPsrLogger = $this->logger instanceof LoggerInterface && !($this->logger instanceof xPDOLogger);
 
         // Dispatch to PSR-3 logger (no backtrace — file/line only if caller provided them)
         if ($hasPsrLogger) {
@@ -3102,7 +3144,7 @@ class modX extends xPDO {
             $this->sendError('fatal');
         }
 
-        $logger = $this->logger ?? null;
+        $logger = $this->logger;
         $this->logger = null;
         try {
             parent::_log($level, $msg, $target, $def, $file, $line);

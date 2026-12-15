@@ -1,5 +1,4 @@
 <?php
-
 /*
  * This file is part of MODX Revolution.
  *
@@ -16,6 +15,7 @@ use MODX\Revolution\modContext;
 use MODX\Revolution\modNamespace;
 use MODX\Revolution\Processors\Processor;
 use MODX\Revolution\modResource;
+use MODX\Revolution\modX;
 
 /**
  * Outputs the $modx->config to JSON
@@ -69,19 +69,16 @@ class ConfigJs extends Processor
         }
 
         $template_url = $workingContext->getOption(
-            'manager_url',
-            MODX_MANAGER_URL,
+            'manager_url', MODX_MANAGER_URL,
             $this->modx->_userConfig
         ) . 'templates/' . $workingContext->getOption(
-            'manager_theme',
-            'default',
+            'manager_theme', 'default',
             $this->modx->_userConfig
         ) . '/';
         $c = [
             'base_url' => $workingContext->getOption('base_url', MODX_BASE_URL, $this->modx->_userConfig),
             'connectors_url' => $workingContext->getOption(
-                'connectors_url',
-                MODX_CONNECTORS_URL,
+                'connectors_url', MODX_CONNECTORS_URL,
                 $this->modx->_userConfig
             ),
             'icons_url' => $template_url . 'images/ext/modext/',
@@ -90,8 +87,7 @@ class ConfigJs extends Processor
             'http_host' => $workingContext->getOption('http_host', MODX_HTTP_HOST, $this->modx->_userConfig),
             'site_url' => $workingContext->getOption('site_url', MODX_SITE_URL, $this->modx->_userConfig),
             'http_host_remote' => MODX_URL_SCHEME . $workingContext->getOption(
-                'http_host',
-                MODX_HTTP_HOST,
+                'http_host', MODX_HTTP_HOST,
                 $this->modx->_userConfig
             ),
             'user' => $this->modx->user->get('id'),
@@ -119,10 +115,13 @@ class ConfigJs extends Processor
 
         /* priority: per-user override (modUserSetting, via _userConfig above) >
            manager-wide default > light. array_merge already resolves the first
-           two; this only guards against an empty/invalid stored value. */
-        $allowedThemeModes = ['light', 'dark', 'system'];
-        $themeMode = $c['manager_dark_mode'] ?? ($c['manager_dark_mode_default'] ?? 'light');
-        $c['manager_dark_mode'] = in_array($themeMode, $allowedThemeModes, true) ? $themeMode : 'light';
+           two when both are set; normalizeManagerThemeMode additionally guards
+           against an empty/invalid stored value, which must fall back to the
+           manager-wide default rather than straight to 'light'. */
+        $c['manager_dark_mode'] = modX::normalizeManagerThemeMode(
+            $c['manager_dark_mode'] ?? null,
+            modX::normalizeManagerThemeMode($c['manager_dark_mode_default'] ?? null)
+        );
 
         unset($c['password'], $c['username'], $c['mail_smtp_pass'], $c['mail_smtp_user'], $c['proxy_password'], $c['proxy_username'], $c['connections'], $c['connection_init'], $c['connection_mutable'], $c['dbname'], $c['database'], $c['table_prefix'], $c['driverOptions'], $c['dsn'], $c['session_name'], $c['assets_path'], $c['base_path'], $c['cache_path'], $c['connectors_path'], $c['core_path'], $c['friendly_alias_translit_class_path'], $c['manager_path'], $c['processors_path']);
 

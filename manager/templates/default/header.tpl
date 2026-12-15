@@ -3,27 +3,18 @@
 <head>
 <script>
 (function () {
-    /* Resolve the effective theme before any stylesheet is requested, so the
-       manager never flashes the wrong theme (e.g. "system" + dark OS). The
-       server already rendered a best-effort data-theme attribute above; this
-       only needs to correct it for "system" mode using the OS preference. */
+    /* Resolve the effective theme before any stylesheet is requested so the
+       manager never flashes the wrong theme (e.g. "system" + dark OS). Keep
+       this snippet in sync with security/login.tpl. */
     const root = document.documentElement;
     let mode = root.getAttribute('data-theme-mode');
-    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') {
-        mode = 'light';
-    }
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') { mode = 'light'; }
     let theme = mode;
     if (mode === 'system') {
-        try {
-            theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        } catch (e) {
-            theme = 'light';
-        }
+        try { theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+        catch (e) { theme = 'light'; }
     }
     root.setAttribute('data-theme', theme);
-    try {
-        window.localStorage.setItem('modx_manager_theme_mode', mode);
-    } catch (e) {}
 })();
 </script>
 <title>{if $_pagetitle}{$_pagetitle|escape} | {/if}{$_config.site_name|strip_tags|escape}</title>
@@ -152,21 +143,21 @@
                 <li id="modx-theme-toggle" class="top" data-theme-mode="{$_manager_theme_mode|default:'light'}">
                     <a href="javascript:;" class="modx-theme-toggle__trigger" data-theme-trigger role="button" aria-haspopup="menu" aria-expanded="false" aria-label="{$_lang.theme_toggle|default:'Change theme'}" title="{$_lang.theme_toggle|default:'Change theme'}">
                         <i class="icon icon-sun" data-theme-icon="light"></i>
-                        <i class="icon icon-moon" data-theme-icon="dark" style="display:none;"></i>
+                        <i class="icon icon-moon" data-theme-icon="dark"></i>
                     </a>
                     <div class="modx-theme-menu" role="menu" aria-label="{$_lang.theme_toggle|default:'Change theme'}">
                         <ul role="group">
-                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="0" aria-checked="false" data-theme-option="light">
+                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="-1" aria-checked="false" data-theme-option="light">
                                 <i class="icon icon-sun modx-theme-menu__icon"></i>
                                 <span class="modx-theme-menu__label">{$_lang.theme_light|default:'Light'}</span>
                                 <i class="icon icon-check modx-theme-menu__check"></i>
                             </li>
-                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="0" aria-checked="false" data-theme-option="dark">
+                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="-1" aria-checked="false" data-theme-option="dark">
                                 <i class="icon icon-moon modx-theme-menu__icon"></i>
                                 <span class="modx-theme-menu__label">{$_lang.theme_dark|default:'Dark'}</span>
                                 <i class="icon icon-check modx-theme-menu__check"></i>
                             </li>
-                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="0" aria-checked="false" data-theme-option="system">
+                            <li class="modx-theme-menu__item" role="menuitemradio" tabindex="-1" aria-checked="false" data-theme-option="system">
                                 <i class="icon icon-desktop modx-theme-menu__icon"></i>
                                 <span class="modx-theme-menu__label">{$_lang.theme_system|default:'System'}</span>
                                 <i class="icon icon-check modx-theme-menu__check"></i>
