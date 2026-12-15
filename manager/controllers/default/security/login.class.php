@@ -69,16 +69,18 @@ class SecurityLoginManagerController extends modManagerController {
      * @return string The loaded cultureKey
      */
     public function handleLanguageChange() {
+        $languages = $this->modx->lexicon->getLanguageList('core');
+
         $cultureKey = $this->modx->getOption('cultureKey',$_REQUEST,'en');
+        if (!in_array($cultureKey, $languages, true)) {
+            $cultureKey = $this->modx->getOption('cultureKey', null, 'en');
+        }
         if ($cultureKey) {
-            $cultureKey = $this->modx->sanitizeString($cultureKey);
             $this->modx->setOption('cultureKey',$cultureKey);
             $this->modx->setOption('manager_language',$cultureKey);
         }
         $this->setPlaceholder('cultureKey',$cultureKey);
 
-
-        $languages = $this->modx->lexicon->getLanguageList('core');
 
         $list = array();
         foreach ($languages as $language) {
