@@ -91,7 +91,11 @@
 }
 
 [data-theme="dark"] .modx-header-breadcrumbs,
-[data-theme="dark"] .crumb_wrapper .crumbs {
+[data-theme="dark"] .crumb_wrapper .crumbs,
+[data-theme="dark"] .crumb_wrapper .crumbs li,
+[data-theme="dark"] .modx-header-breadcrumbs li {
+  /* li/button/span set their own $darkestGray in _breadcrumbs.scss;
+     coloring only the container left them at ~2.4:1 on canvas. */
   color: var(--modx-mgr-color-fg-muted) !important;
 }
 
@@ -102,6 +106,44 @@
 
 [data-theme="dark"] .crumb_wrapper {
   background-color: transparent !important;
+}
+
+/* Crumb chips: light theme paints span/button + the rotated-square :after
+   and triangle :before in $lightestGray (#FBFBFB) — a glaring white diamond
+   in dark mode. Repaint chip, triangle and square in canvas tones. */
+[data-theme="dark"] .crumb_wrapper .crumbs li button,
+[data-theme="dark"] .crumb_wrapper .crumbs li span {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li span:before,
+[data-theme="dark"] .crumb_wrapper .crumbs li button:before {
+  border-left-color: var(--modx-mgr-color-canvas-subtle) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li span:after,
+[data-theme="dark"] .crumb_wrapper .crumbs li button:after {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  border-color: var(--modx-mgr-color-border-default) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li.first:before {
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span:after,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button:after {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span:before,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button:before {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  border-left-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
 /* Skip links (a11y) */

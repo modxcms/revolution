@@ -1516,31 +1516,44 @@ class modX extends xPDO {
     }
 
     /**
-     * Invalidates the cached user config for a context so it will be reloaded
-     * from the database on next access. When the context is the current one,
-     * the in-request copy ($this->_userConfig / merged $this->config) is
-     * dropped and reloaded immediately, so same-request readers do not keep
-     * serving the stale values that were merged in getUser().
+     * Invalidates the cached user config so it will be reloaded from the
+     * database on next access. User settings are merged into every context's
+     * session cache (`modx.{ctx}.user.config`), so with no argument all of
+     * them are dropped; a specific context can be named to drop only that
+     * one. The in-request copy ($this->_userConfig / merged $this->config)
+     * is dropped and reloaded immediately, so same-request readers do not
+     * keep serving the stale values that were merged in getUser().
      *
-     * @param string $contextKey The context key (e.g. 'mgr'). Defaults to the current context.
+     * @param string $contextKey The context key (e.g. 'mgr'). Empty = all contexts.
      */
     public function invalidateUserConfigCache($contextKey = '')
     {
-        if ($contextKey === '') {
-            $contextKey = $this->context !== null ? $this->context->get('key') : '';
-        }
-        if (!is_string($contextKey) || $contextKey === '') {
-            return;
-        }
-        unset($_SESSION["modx.{$contextKey}.user.config"]);
-
-        if ($this->context !== null && $this->context->get('key') === $contextKey) {
-            foreach (array_keys($this->_userConfig) as $key) {
-                unset($this->config[$key]);
+        if (is_string($contextKey) && $contextKey !== '') {
+            unset($_SESSION["modx.{$contextKey}.user.config"]);
+        } else {
+            $session = $_SESSION ?? [];
+            foreach (array_keys($session) as $key) {
+                if (preg_match('/^modx\..+\.user\.config$/', (string) $key)) {
+                    unset($_SESSION[$key]);
+                }
             }
-            $this->_userConfig = [];
-            if ($this->user !== null && (int) $this->user->get('id') > 0) {
-                $this->getUser($contextKey, true);
+        }
+
+        if ($this->context !== null) {
+            $currentKey = $this->context->get('key');
+            if (is_string($currentKey) && $currentKey !== '') {
+                foreach (array_keys($this->_userConfig) as $key) {
+                    unset($this->config[$key]);
+                }
+                $this->_userConfig = [];
+                if ($this->user !== null && (int) $this->user->get('id') > 0) {
+                    /* getUser() reloads via getSettings(), whose UserSettings
+                       collection is cached on the user object — a setting row
+                       created during this request is not in it (and an updated
+                       row only is when it is the identity-mapped instance). */
+                    $this->user->_relatedObjects['UserSettings'] = [];
+                    $this->getUser($currentKey, true);
+                }
             }
         }
     }

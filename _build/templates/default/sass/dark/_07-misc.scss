@@ -38,6 +38,23 @@
 [data-theme="dark"] .primary-button.x-btn-over {
   background-color: var(--modx-mgr-color-success-fg) !important;
   border-color: var(--modx-mgr-color-success-fg) !important;
+  /* Bright green fill needs dark text (white on success-fg was ~1.9:1) */
+  color: var(--modx-mgr-color-canvas-default) !important;
+}
+
+/* Package manager row actions are plain <button class="controlBtn">, not
+   .x-btn — they kept the light theme's white fill in dark mode. */
+[data-theme="dark"] .controlBtn {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  border: 1px solid var(--modx-mgr-color-border-control) !important;
+  border-radius: 4px;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] .controlBtn:hover,
+[data-theme="dark"] .controlBtn:focus {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  border-color: var(--modx-mgr-color-fg-muted) !important;
 }
 
 [data-theme="dark"] .x-item-disabled.primary-button,

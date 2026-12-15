@@ -30,34 +30,44 @@
  * instead of repeating hex values, so the palette can be retuned in one
  * place. `index.css` defines the same variable names with light-theme
  * values (see sass/_theme-tokens.scss); this file only overrides them.
+ *
+ * Palette ("MODX Navy"): neutrals are tinted toward the brand navy
+ * ($colorSplash #234368, which the top navbar keeps in both themes) instead
+ * of borrowing GitHub Primer's blue-grey wholesale — one hue family across
+ * navbar, canvas, borders and text. Elevation steps:
+ * default < muted < subtle < overlay. The interactive accent is MODX green
+ * (primary actions, links, focus), matching the light theme where green —
+ * not navy — is the actionable color; blue is reserved for nothing.
+ *
+ * Contrast (WCAG ratios computed against these canvases): fg-default
+ * ~15:1, fg-muted ~8:1, fg-subtle ~6.6:1 on canvas-muted (~5.3:1 on overlay;
+ * ExtJS renders secondary text at 11-13px, so AA 4.5:1 is required — Primer's
+ * fg-subtle #6e7681 only reached ~3.8:1 on the previous muted canvas). White
+ * text on success-emphasis #47852c is 4.5:1 (the previous #6cb24a fill gave
+ * 2.6:1); link/active green on canvas is ~9-10:1.
  */
 [data-theme=dark] {
     color-scheme: dark;
-    --modx-mgr-color-canvas-default: #0d1117;
-    --modx-mgr-color-canvas-muted: #161b22;
-    --modx-mgr-color-canvas-subtle: #1c2128;
-    --modx-mgr-color-canvas-overlay: #22272e;
-    --modx-mgr-color-canvas-inset: #0d1117;
-    /* fg-muted/fg-subtle are brightened one step vs Primer's dark defaults
-       (#8b949e/#6e7681): ExtJS renders descriptions/labels at 11-13px, where
-       4.5:1 (WCAG AA for normal text) is required — #6e7681 was ~3.8:1 on the
-       muted canvas. Result: muted #9aa4ae (~6.8:1) and subtle #8b949e
-       (~5.6:1 on canvas-muted, ~4.9:1 on canvas-overlay). */
-    --modx-mgr-color-fg-default: #e6edf3;
-    --modx-mgr-color-fg-muted: #9aa4ae;
-    --modx-mgr-color-fg-subtle: #8b949e;
+    --modx-mgr-color-canvas-default: #0d131f;
+    --modx-mgr-color-canvas-muted: #121a29;
+    --modx-mgr-color-canvas-subtle: #182337;
+    --modx-mgr-color-canvas-overlay: #1f2d44;
+    --modx-mgr-color-canvas-inset: #0d131f;
+    --modx-mgr-color-fg-default: #e6edf6;
+    --modx-mgr-color-fg-muted: #a3b3c9;
+    --modx-mgr-color-fg-subtle: #8fa1ba;
     --modx-mgr-color-fg-on-emphasis: #ffffff;
-    --modx-mgr-color-border-default: #363e47;
-    --modx-mgr-color-border-muted: #21262d;
-    --modx-mgr-color-border-control: #454e59;
-    --modx-mgr-color-accent-fg: #58a6ff;
-    --modx-mgr-color-accent-emphasis: #388bfd;
-    --modx-mgr-color-accent-muted: rgba(56, 139, 253, 0.25);
+    --modx-mgr-color-border-default: #2a3a52;
+    --modx-mgr-color-border-muted: #1e2b40;
+    --modx-mgr-color-border-control: #3d5473;
+    --modx-mgr-color-accent-fg: #8fd06a;
+    --modx-mgr-color-accent-emphasis: #47852c;
+    --modx-mgr-color-accent-muted: rgba(71, 133, 44, 0.3);
     --modx-mgr-color-link-fg: #8fd06a;
     --modx-mgr-color-link-hover: #a8e080;
     --modx-mgr-color-success-fg: #8fd06a;
-    --modx-mgr-color-success-emphasis: #6cb24a;
-    --modx-mgr-color-success-muted: rgba(108, 178, 74, 0.28);
+    --modx-mgr-color-success-emphasis: #47852c;
+    --modx-mgr-color-success-muted: rgba(71, 133, 44, 0.3);
     --modx-mgr-color-attention-fg: #d29922;
     --modx-mgr-color-attention-emphasis: #9e6a03;
     --modx-mgr-color-attention-muted: rgba(187, 128, 9, 0.4);
@@ -165,7 +175,11 @@
 }
 
 [data-theme=dark] .modx-header-breadcrumbs,
-[data-theme=dark] .crumb_wrapper .crumbs {
+[data-theme=dark] .crumb_wrapper .crumbs,
+[data-theme=dark] .crumb_wrapper .crumbs li,
+[data-theme=dark] .modx-header-breadcrumbs li {
+    /* li/button/span set their own $darkestGray in _breadcrumbs.scss;
+       coloring only the container left them at ~2.4:1 on canvas. */
     color: var(--modx-mgr-color-fg-muted) !important;
 }
 
@@ -176,6 +190,44 @@
 
 [data-theme=dark] .crumb_wrapper {
     background-color: transparent !important;
+}
+
+/* Crumb chips: light theme paints span/button + the rotated-square :after
+   and triangle :before in $lightestGray (#FBFBFB) — a glaring white diamond
+   in dark mode. Repaint chip, triangle and square in canvas tones. */
+[data-theme=dark] .crumb_wrapper .crumbs li button,
+[data-theme=dark] .crumb_wrapper .crumbs li span {
+    background-color: var(--modx-mgr-color-canvas-subtle) !important;
+    color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme=dark] .crumb_wrapper .crumbs li span:before,
+[data-theme=dark] .crumb_wrapper .crumbs li button:before {
+    border-left-color: var(--modx-mgr-color-canvas-subtle) !important;
+}
+
+[data-theme=dark] .crumb_wrapper .crumbs li span:after,
+[data-theme=dark] .crumb_wrapper .crumbs li button:after {
+    background-color: var(--modx-mgr-color-canvas-subtle) !important;
+    border-color: var(--modx-mgr-color-border-default) !important;
+}
+
+[data-theme=dark] .crumb_wrapper .crumbs li.first:before {
+    color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme=dark] .crumb_wrapper .crumbs li:hover button,
+[data-theme=dark] .crumb_wrapper .crumbs li:hover span,
+[data-theme=dark] .crumb_wrapper .crumbs li:hover span:after,
+[data-theme=dark] .crumb_wrapper .crumbs li:hover button:after {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme=dark] .crumb_wrapper .crumbs li:hover span:before,
+[data-theme=dark] .crumb_wrapper .crumbs li:hover button:before {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+    border-left-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
 /* Skip links (a11y) */
@@ -337,6 +389,39 @@
 [data-theme=dark] #helpBanner a,
 [data-theme=dark] #contactus a {
     color: var(--modx-mgr-color-link-fg) !important;
+}
+
+/* Help page: the support cards (#managerbuttons ul li a keep $white bg in
+   _help.scss) and the #aboutMODX block ($lighterGray bg) were missed by the
+   earlier sweep — white cards on canvas, and near-white inherited text on a
+   light-grey block that was effectively invisible. */
+[data-theme=dark] #managerbuttons ul li a {
+    background-color: var(--modx-mgr-color-canvas-subtle) !important;
+    border-color: var(--modx-mgr-color-border-default) !important;
+    box-shadow: none !important;
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme=dark] #managerbuttons ul li a span.subline {
+    color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme=dark] #managerbuttons ul li a:hover span.icon {
+    color: var(--modx-mgr-color-accent-fg) !important;
+}
+
+[data-theme=dark] #aboutMODX {
+    background-color: var(--modx-mgr-color-canvas-muted) !important;
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme=dark] #aboutMODX a {
+    color: var(--modx-mgr-color-link-fg) !important;
+}
+
+[data-theme=dark] #aboutMODX a:hover {
+    background-color: var(--modx-mgr-color-accent-emphasis) !important;
+    color: var(--modx-mgr-color-fg-on-emphasis) !important;
 }
 
 [data-theme=dark] .dashboard-block .dashboard-buttons .x-btn,
@@ -702,6 +787,14 @@
     background-color: var(--modx-mgr-color-canvas-subtle) !important;
 }
 
+/* ExtJS marks the highlighted item .x-combo-selected (not the MODX
+   x-combo-list-item-selected above) with a light-grey fill from the base
+   theme — near-white text on #e4e4e4 was invisible. */
+[data-theme=dark] .x-combo-list .x-combo-selected {
+    background-color: var(--modx-mgr-color-accent-muted) !important;
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
 [data-theme=dark] .modx-combo-desc {
     color: var(--modx-mgr-color-fg-muted) !important;
 }
@@ -905,6 +998,16 @@
 }
 
 /* Checkbox / radio (custom glyphs drawn via :before on the label) */
+/* Without this the label keeps the light theme's $darkGray (#515151,
+   ~2.2:1 on canvas-muted) — display-switch labels were unreadable. */
+[data-theme=dark] .x-form-cb-label {
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme=dark] .x-item-disabled .x-form-cb-label {
+    color: var(--modx-mgr-color-fg-subtle) !important;
+}
+
 [data-theme=dark] .x-form-check-wrap .x-form-cb-label:before {
     border-color: var(--modx-mgr-color-border-control) !important;
     background-color: var(--modx-mgr-color-canvas-inset) !important;
@@ -1279,6 +1382,23 @@
 [data-theme=dark] .primary-button.x-btn-over {
     background-color: var(--modx-mgr-color-success-fg) !important;
     border-color: var(--modx-mgr-color-success-fg) !important;
+    /* Bright green fill needs dark text (white on success-fg was ~1.9:1) */
+    color: var(--modx-mgr-color-canvas-default) !important;
+}
+
+/* Package manager row actions are plain <button class="controlBtn">, not
+   .x-btn — they kept the light theme's white fill in dark mode. */
+[data-theme=dark] .controlBtn {
+    background-color: var(--modx-mgr-color-canvas-subtle) !important;
+    border: 1px solid var(--modx-mgr-color-border-control) !important;
+    border-radius: 4px;
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme=dark] .controlBtn:hover,
+[data-theme=dark] .controlBtn:focus {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+    border-color: var(--modx-mgr-color-fg-muted) !important;
 }
 
 [data-theme=dark] .x-item-disabled.primary-button,
@@ -1505,6 +1625,20 @@
 
 [data-theme=dark] body#login .l-background {
     filter: brightness(0.55);
+}
+
+/* .l-footer keeps a $white strip in login.scss (a white bar across the dark
+   panel bottom); the default logo's navy wordmark also needs lifting. */
+[data-theme=dark] body#login .l-footer {
+    background: transparent;
+}
+
+[data-theme=dark] body#login .c-languageselect__arrow {
+    border-top-color: var(--modx-mgr-color-fg-muted);
+}
+
+[data-theme=dark] body#login .c-logo {
+    filter: brightness(1.9);
 }
 
 /* ==========================================================================

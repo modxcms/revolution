@@ -11,41 +11,51 @@
  * instead of repeating hex values, so the palette can be retuned in one
  * place. `index.css` defines the same variable names with light-theme
  * values (see sass/_theme-tokens.scss); this file only overrides them.
+ *
+ * Palette ("MODX Navy"): neutrals are tinted toward the brand navy
+ * ($colorSplash #234368, which the top navbar keeps in both themes) instead
+ * of borrowing GitHub Primer's blue-grey wholesale — one hue family across
+ * navbar, canvas, borders and text. Elevation steps:
+ * default < muted < subtle < overlay. The interactive accent is MODX green
+ * (primary actions, links, focus), matching the light theme where green —
+ * not navy — is the actionable color; blue is reserved for nothing.
+ *
+ * Contrast (WCAG ratios computed against these canvases): fg-default
+ * ~15:1, fg-muted ~8:1, fg-subtle ~6.6:1 on canvas-muted (~5.3:1 on overlay;
+ * ExtJS renders secondary text at 11-13px, so AA 4.5:1 is required — Primer's
+ * fg-subtle #6e7681 only reached ~3.8:1 on the previous muted canvas). White
+ * text on success-emphasis #47852c is 4.5:1 (the previous #6cb24a fill gave
+ * 2.6:1); link/active green on canvas is ~9-10:1.
  */
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --modx-mgr-color-canvas-default: #0d1117;
-  --modx-mgr-color-canvas-muted: #161b22;
-  --modx-mgr-color-canvas-subtle: #1c2128;
-  --modx-mgr-color-canvas-overlay: #22272e;
-  --modx-mgr-color-canvas-inset: #0d1117;
+  --modx-mgr-color-canvas-default: #0d131f;
+  --modx-mgr-color-canvas-muted: #121a29;
+  --modx-mgr-color-canvas-subtle: #182337;
+  --modx-mgr-color-canvas-overlay: #1f2d44;
+  --modx-mgr-color-canvas-inset: #0d131f;
 
-  /* fg-muted/fg-subtle are brightened one step vs Primer's dark defaults
-     (#8b949e/#6e7681): ExtJS renders descriptions/labels at 11-13px, where
-     4.5:1 (WCAG AA for normal text) is required — #6e7681 was ~3.8:1 on the
-     muted canvas. Result: muted #9aa4ae (~6.8:1) and subtle #8b949e
-     (~5.6:1 on canvas-muted, ~4.9:1 on canvas-overlay). */
-  --modx-mgr-color-fg-default: #e6edf3;
-  --modx-mgr-color-fg-muted: #9aa4ae;
-  --modx-mgr-color-fg-subtle: #8b949e;
+  --modx-mgr-color-fg-default: #e6edf6;
+  --modx-mgr-color-fg-muted: #a3b3c9;
+  --modx-mgr-color-fg-subtle: #8fa1ba;
   --modx-mgr-color-fg-on-emphasis: #ffffff;
 
-  --modx-mgr-color-border-default: #363e47;
-  --modx-mgr-color-border-muted: #21262d;
-  --modx-mgr-color-border-control: #454e59;
+  --modx-mgr-color-border-default: #2a3a52;
+  --modx-mgr-color-border-muted: #1e2b40;
+  --modx-mgr-color-border-control: #3d5473;
 
-  --modx-mgr-color-accent-fg: #58a6ff;
-  --modx-mgr-color-accent-emphasis: #388bfd;
-  --modx-mgr-color-accent-muted: rgba(56, 139, 253, 0.25);
+  --modx-mgr-color-accent-fg: #8fd06a;
+  --modx-mgr-color-accent-emphasis: #47852c;
+  --modx-mgr-color-accent-muted: rgba(71, 133, 44, 0.3);
 
   --modx-mgr-color-link-fg: #8fd06a;
   --modx-mgr-color-link-hover: #a8e080;
 
   --modx-mgr-color-success-fg: #8fd06a;
-  --modx-mgr-color-success-emphasis: #6cb24a;
-  --modx-mgr-color-success-muted: rgba(108, 178, 74, 0.28);
+  --modx-mgr-color-success-emphasis: #47852c;
+  --modx-mgr-color-success-muted: rgba(71, 133, 44, 0.3);
 
   --modx-mgr-color-attention-fg: #d29922;
   --modx-mgr-color-attention-emphasis: #9e6a03;

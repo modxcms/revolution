@@ -83,3 +83,17 @@
 [data-theme="dark"] body#login .l-background {
   filter: brightness(0.55);
 }
+
+/* .l-footer keeps a $white strip in login.scss (a white bar across the dark
+   panel bottom); the default logo's navy wordmark also needs lifting. */
+[data-theme="dark"] body#login .l-footer {
+  background: transparent;
+}
+
+[data-theme="dark"] body#login .c-languageselect__arrow {
+  border-top-color: var(--modx-mgr-color-fg-muted);
+}
+
+[data-theme="dark"] body#login .c-logo {
+  filter: brightness(1.9);
+}

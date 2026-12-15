@@ -106,6 +106,16 @@
 }
 
 /* Checkbox / radio (custom glyphs drawn via :before on the label) */
+/* Without this the label keeps the light theme's $darkGray (#515151,
+   ~2.2:1 on canvas-muted) — display-switch labels were unreadable. */
+[data-theme="dark"] .x-form-cb-label {
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] .x-item-disabled .x-form-cb-label {
+  color: var(--modx-mgr-color-fg-subtle) !important;
+}
+
 [data-theme="dark"] .x-form-check-wrap .x-form-cb-label:before {
   border-color: var(--modx-mgr-color-border-control) !important;
   background-color: var(--modx-mgr-color-canvas-inset) !important;

@@ -51,7 +51,12 @@ class UpdateTheme extends Processor
         $value = is_scalar($rawValue) ? trim((string) $rawValue) : '';
 
         if (!in_array($value, modX::MANAGER_THEME_MODES, true)) {
-            return $this->failure($this->modx->lexicon('theme_err_invalid_value'));
+            $message = $this->modx->lexicon('theme_err_invalid_value');
+            if ($message === 'theme_err_invalid_value') {
+                /* Untranslated cultures have no bare-topic en fallback. */
+                $message = 'Invalid theme value specified. Must be light, dark, or system.';
+            }
+            return $this->failure($message);
         }
 
         $userId = (int) $this->modx->user->get('id');

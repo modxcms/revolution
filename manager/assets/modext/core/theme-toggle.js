@@ -50,6 +50,9 @@
         if (root) {
             root.setAttribute('data-theme-mode', normalized);
         }
+        if (typeof MODx !== 'undefined' && MODx.config) {
+            MODx.config.manager_dark_mode = normalized;
+        }
 
         /* The trigger icon (sun/moon) is switched purely by CSS from
            [data-theme] — see _theme-switcher.scss — so no JS icon sync. */

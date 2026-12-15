@@ -120,6 +120,39 @@
   color: var(--modx-mgr-color-link-fg) !important;
 }
 
+/* Help page: the support cards (#managerbuttons ul li a keep $white bg in
+   _help.scss) and the #aboutMODX block ($lighterGray bg) were missed by the
+   earlier sweep — white cards on canvas, and near-white inherited text on a
+   light-grey block that was effectively invisible. */
+[data-theme="dark"] #managerbuttons ul li a {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  border-color: var(--modx-mgr-color-border-default) !important;
+  box-shadow: none !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] #managerbuttons ul li a span.subline {
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] #managerbuttons ul li a:hover span.icon {
+  color: var(--modx-mgr-color-accent-fg) !important;
+}
+
+[data-theme="dark"] #aboutMODX {
+  background-color: var(--modx-mgr-color-canvas-muted) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] #aboutMODX a {
+  color: var(--modx-mgr-color-link-fg) !important;
+}
+
+[data-theme="dark"] #aboutMODX a:hover {
+  background-color: var(--modx-mgr-color-accent-emphasis) !important;
+  color: var(--modx-mgr-color-fg-on-emphasis) !important;
+}
+
 [data-theme="dark"] .dashboard-block .dashboard-buttons .x-btn,
 [data-theme="dark"] .dashboard-block .dashboard-buttons .x-btn button,
 [data-theme="dark"] .dashboard-buttons .x-btn,

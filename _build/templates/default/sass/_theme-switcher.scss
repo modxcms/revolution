@@ -11,16 +11,18 @@
   overflow: visible;
 
   /* Trigger icon follows the resolved theme purely via CSS, so it is
-     correct on first paint (index.css loads before the body) without JS. */
-  [data-theme-icon="dark"] {
+     correct on first paint (index.css loads before the body) without JS.
+     The .modx-theme-toggle__trigger segment is needed for specificity:
+     `#modx-navbar a .icon { display: block }` would otherwise win. */
+  .modx-theme-toggle__trigger [data-theme-icon="dark"] {
     display: none;
   }
 
-  [data-theme="dark"] & [data-theme-icon="dark"] {
-    display: inline-block;
+  [data-theme="dark"] & .modx-theme-toggle__trigger [data-theme-icon="dark"] {
+    display: block;
   }
 
-  [data-theme="dark"] & [data-theme-icon="light"] {
+  [data-theme="dark"] & .modx-theme-toggle__trigger [data-theme-icon="light"] {
     display: none;
   }
 

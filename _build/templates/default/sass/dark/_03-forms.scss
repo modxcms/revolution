@@ -225,6 +225,14 @@
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
 }
 
+/* ExtJS marks the highlighted item .x-combo-selected (not the MODX
+   x-combo-list-item-selected above) with a light-grey fill from the base
+   theme — near-white text on #e4e4e4 was invisible. */
+[data-theme="dark"] .x-combo-list .x-combo-selected {
+  background-color: var(--modx-mgr-color-accent-muted) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
 [data-theme="dark"] .modx-combo-desc {
   color: var(--modx-mgr-color-fg-muted) !important;
 }
