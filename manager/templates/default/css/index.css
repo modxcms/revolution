@@ -15,6 +15,7 @@
 * General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
 * 
 */
+@charset "UTF-8";
 /*! normalize-scss | MIT/GPLv2 License | bit.ly/normalize-scss */
 /* Document
    ========================================================================== */
@@ -24027,19 +24028,19 @@ ul.x-tab-strip-bottom .x-tab-left {
 #modx-theme-toggle {
     position: relative;
     overflow: visible;
-    /* Trigger icon follows the resolved theme purely via CSS, so it is
-       correct on first paint (index.css loads before the body) without JS.
-       The .modx-theme-toggle__trigger segment is needed for specificity:
-       `#modx-navbar a .icon { display: block }` would otherwise win. */
+    /* Trigger icon reflects the selected mode (sun/moon/monitor), following
+       the GitHub pattern — in "system" mode a resolved sun/moon would hide
+       which mode is active. Purely CSS from the server-rendered
+       data-theme-mode attribute (kept in sync by theme-toggle.js), so it is
+       correct on first paint without JS. The .modx-theme-toggle__trigger
+       segment is needed for specificity: `#modx-navbar a .icon
+       { display: block }` would otherwise win. */
 }
-#modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon=dark] {
+#modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon] {
     display: none;
 }
-[data-theme=dark] #modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon=dark] {
+#modx-theme-toggle[data-theme-mode=light] .modx-theme-toggle__trigger [data-theme-icon=light], #modx-theme-toggle[data-theme-mode=dark] .modx-theme-toggle__trigger [data-theme-icon=dark], #modx-theme-toggle[data-theme-mode=system] .modx-theme-toggle__trigger [data-theme-icon=system] {
     display: block;
-}
-[data-theme=dark] #modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon=light] {
-    display: none;
 }
 #modx-theme-toggle .modx-theme-toggle__trigger {
     padding: 12px 0;

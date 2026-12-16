@@ -54,8 +54,8 @@
             MODx.config.manager_dark_mode = normalized;
         }
 
-        /* The trigger icon (sun/moon) is switched purely by CSS from
-           [data-theme] — see _theme-switcher.scss — so no JS icon sync. */
+        /* The trigger icon (sun/moon/monitor per mode) is switched purely
+           by CSS from data-theme-mode above — see _theme-switcher.scss. */
         updateMenuState(normalized);
         watchSystemPreference(normalized);
     }

@@ -144,6 +144,7 @@
                     <a href="javascript:;" class="modx-theme-toggle__trigger" data-theme-trigger role="button" aria-haspopup="menu" aria-expanded="false" aria-label="{$_lang.theme_toggle|default:'Change theme'}" title="{$_lang.theme_toggle|default:'Change theme'}">
                         <i class="icon icon-sun" data-theme-icon="light"></i>
                         <i class="icon icon-moon" data-theme-icon="dark"></i>
+                        <i class="icon icon-desktop" data-theme-icon="system"></i>
                     </a>
                     <div class="modx-theme-menu" role="menu" aria-label="{$_lang.theme_toggle|default:'Change theme'}">
                         <ul role="group">
