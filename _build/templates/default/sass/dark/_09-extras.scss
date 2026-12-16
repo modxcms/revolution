@@ -67,6 +67,14 @@
   color: var(--modx-mgr-color-success-fg);
 }
 
+/* Manager error page: .error_container keeps its light-theme #f99 pink fill
+   with a 2px $red border — a glaring salmon block on the dark canvas. */
+[data-theme="dark"] .modx_error .error_container {
+  background-color: var(--modx-mgr-color-danger-muted) !important;
+  border-color: var(--modx-mgr-color-danger-fg) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
 [data-theme="dark"] body#login #modx-login-help-block {
   background-color: var(--modx-mgr-color-canvas-overlay);
   border-color: var(--modx-mgr-color-border-default);
