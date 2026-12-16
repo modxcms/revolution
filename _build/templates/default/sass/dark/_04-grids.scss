@@ -171,6 +171,14 @@
   border-color: var(--modx-mgr-color-border-muted) !important;
 }
 
+/* The day grid table/cells/links keep the base theme's white fill — with the
+   fg-default link color below that made day numbers white-on-white. */
+[data-theme="dark"] .x-date-inner table,
+[data-theme="dark"] .x-date-inner td,
+[data-theme="dark"] .x-date-inner a {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
 [data-theme="dark"] .x-date-inner a {
   color: var(--modx-mgr-color-fg-default) !important;
 }

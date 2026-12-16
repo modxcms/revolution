@@ -56,10 +56,14 @@
 }
 
 [data-theme="dark"] body#login .is-error {
+  background-color: var(--modx-mgr-color-danger-muted);
+  border-left-color: var(--modx-mgr-color-danger-fg);
   color: var(--modx-mgr-color-danger-fg);
 }
 
 [data-theme="dark"] body#login .is-success {
+  background-color: var(--modx-mgr-color-success-muted);
+  border-left-color: var(--modx-mgr-color-success-fg);
   color: var(--modx-mgr-color-success-fg);
 }
 

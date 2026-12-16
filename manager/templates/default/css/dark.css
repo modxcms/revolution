@@ -333,6 +333,12 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
+/* Section header text keeps the light theme's $darkGray (#515151, ~2.2:1
+   on canvas) — e.g. the resource form's Publication/Template panels. */
+[data-theme=dark] .x-panel-header-text {
+    color: var(--modx-mgr-color-fg-default) !important;
+}
+
 [data-theme=dark] .dashboard .dashboard-block .title-wrapper .title,
 [data-theme=dark] .dashboard-block .title-wrapper .title,
 [data-theme=dark] .dashboard-block .title {
@@ -1063,6 +1069,14 @@
     border-color: var(--modx-mgr-color-border-muted) !important;
 }
 
+/* The day grid table/cells/links keep the base theme's white fill — with the
+   fg-default link color below that made day numbers white-on-white. */
+[data-theme=dark] .x-date-inner table,
+[data-theme=dark] .x-date-inner td,
+[data-theme=dark] .x-date-inner a {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
 [data-theme=dark] .x-date-inner a {
     color: var(--modx-mgr-color-fg-default) !important;
 }
@@ -1599,10 +1613,14 @@
 }
 
 [data-theme=dark] body#login .is-error {
+    background-color: var(--modx-mgr-color-danger-muted);
+    border-left-color: var(--modx-mgr-color-danger-fg);
     color: var(--modx-mgr-color-danger-fg);
 }
 
 [data-theme=dark] body#login .is-success {
+    background-color: var(--modx-mgr-color-success-muted);
+    border-left-color: var(--modx-mgr-color-success-fg);
     color: var(--modx-mgr-color-success-fg);
 }
 
