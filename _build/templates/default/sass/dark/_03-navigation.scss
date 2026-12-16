@@ -91,8 +91,8 @@
 }
 
 [data-theme="dark"] #modx-leftbar-tabpanel .x-tab-strip li.x-tab-strip-active {
-  /* Match the tree panel surface below (canvas-muted) so the active tab
-     merges into the content instead of floating on the page canvas. */
+  /* Same surface as the tree panel below, so the active tab merges into the
+     content. */
   background-color: var(--modx-mgr-color-canvas-muted) !important;
 }
 
@@ -154,12 +154,9 @@
   color: var(--modx-mgr-color-fg-muted) !important;
 }
 
-/* Inactive tabs sit on the page canvas (canvas-default, darker than the
-   panel), hovering lifts them one step (canvas-subtle). The active tab
-   shares the panel body's surface (canvas-muted) — as in the light theme
-   where active tab and panel are both $white — so it merges into the
-   content below instead of floating detached, while staying lighter and
-   bolder than the inactive tabs either side of it. */
+/* Like the light theme (active tab and panel are both $white): the active tab
+   shares the panel body surface and merges into the content, while hover
+   lifts inactive tabs one step from the page canvas. */
 [data-theme="dark"] ul.x-tab-strip li {
   background-color: var(--modx-mgr-color-canvas-default) !important;
 }
@@ -242,9 +239,8 @@
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
 }
 
-/* ExtJS marks the highlighted item .x-combo-selected (not the MODX
-   x-combo-list-item-selected above) with a light-grey fill from the base
-   theme — near-white text on #e4e4e4 was invisible. */
+/* ExtJS also marks the highlighted item .x-combo-selected (not the MODX
+   x-combo-list-item-selected above) with a light-grey fill. */
 [data-theme="dark"] .x-combo-list .x-combo-selected {
   background-color: var(--modx-mgr-color-accent-muted) !important;
   color: var(--modx-mgr-color-fg-default) !important;

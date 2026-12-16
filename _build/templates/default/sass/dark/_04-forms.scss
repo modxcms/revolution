@@ -105,9 +105,7 @@
   color: var(--modx-mgr-color-fg-subtle) !important;
 }
 
-/* Checkbox / radio (custom glyphs drawn via :before on the label) */
-/* Without this the label keeps the light theme's $darkGray (#515151,
-   ~2.2:1 on canvas-muted) — display-switch labels were unreadable. */
+/* Checkbox / radio (glyphs are drawn with :before on the label) */
 [data-theme="dark"] .x-form-cb-label {
   color: var(--modx-mgr-color-fg-default) !important;
 }
@@ -171,8 +169,7 @@
   border-color: var(--modx-mgr-color-border-muted) !important;
 }
 
-/* The day grid table/cells/links keep the base theme's white fill — with the
-   fg-default link color below that made day numbers white-on-white. */
+/* The day grid cells and links keep the base theme's white fill. */
 [data-theme="dark"] .x-date-inner table,
 [data-theme="dark"] .x-date-inner td,
 [data-theme="dark"] .x-date-inner a {

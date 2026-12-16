@@ -3,10 +3,8 @@
     <head>
         <script>
         (function () {
-            /* Resolve the effective theme before any stylesheet is requested so the
-               manager never flashes the wrong theme (e.g. "system" + dark OS). Keep
-               this snippet in sync with header.tpl. The login page has no switcher:
-               it follows the manager-wide default resolved by the server. */
+            /* Same as header.tpl: resolve before stylesheets load. The login
+               page has no switcher and follows the manager-wide default. */
             const root = document.documentElement;
             let mode = root.getAttribute('data-theme-mode');
             if (mode !== 'light' && mode !== 'dark' && mode !== 'system') { mode = 'light'; }

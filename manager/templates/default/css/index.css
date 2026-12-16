@@ -15,7 +15,6 @@
 * General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
 * 
 */
-@charset "UTF-8";
 /*! normalize-scss | MIT/GPLv2 License | bit.ly/normalize-scss */
 /* Document
    ========================================================================== */
@@ -18286,9 +18285,7 @@ readers do not read off random characters that represent icons */
     --modx-mgr-color-danger-fg: #CF1124;
     --modx-mgr-color-danger-emphasis: #CF1124;
     --modx-mgr-color-danger-muted: #FFEEEE;
-    /* The top navbar keeps its dark navy background in both themes
-       (see dark/_01-shell.scss), so these nav-control tokens are identical
-       in light and dark. */
+    /* The navbar stays navy in both themes, so these are identical in dark. */
     --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
     --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
     --modx-mgr-color-focus-outline: #1b3451;
@@ -24028,13 +24025,11 @@ ul.x-tab-strip-bottom .x-tab-left {
 #modx-theme-toggle {
     position: relative;
     overflow: visible;
-    /* Trigger icon reflects the selected mode (sun/moon/monitor), following
-       the GitHub pattern — in "system" mode a resolved sun/moon would hide
-       which mode is active. Purely CSS from the server-rendered
+    /* The trigger shows the selected mode (sun/moon/monitor): in "system" mode a
+       resolved sun/moon would hide which mode is active. Driven by the
        data-theme-mode attribute (kept in sync by theme-toggle.js), so it is
-       correct on first paint without JS. The .modx-theme-toggle__trigger
-       segment is needed for specificity: `#modx-navbar a .icon
-       { display: block }` would otherwise win. */
+       correct on first paint. The .modx-theme-toggle__trigger segment adds
+       specificity over `#modx-navbar a .icon { display: block }`. */
 }
 #modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon] {
     display: none;

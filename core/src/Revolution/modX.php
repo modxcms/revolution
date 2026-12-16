@@ -73,8 +73,8 @@ class modX extends xPDO {
      */
     const SESSION_STATE_EXTERNAL = 2;
     /**
-     * Allowed values of the manager dark mode preference
-     * (`manager_dark_mode` user setting / `manager_dark_mode_default` system setting).
+     * Allowed manager theme modes (`manager_dark_mode` user setting,
+     * `manager_dark_mode_default` system setting).
      *
      * @const MANAGER_THEME_MODES
      */
@@ -1494,12 +1494,10 @@ class modX extends xPDO {
     }
 
     /**
-     * Normalizes a manager dark mode value to an allowed mode.
+     * Normalizes a manager theme mode.
      *
-     * Returns $mode when it is a valid mode, otherwise $default (itself
-     * normalized, falling back to 'light'). Callers pass the manager-wide
-     * default as $default so an empty/invalid per-user value falls back to
-     * the site default instead of always resolving to 'light'.
+     * Returns $mode when it is valid, otherwise $default (also validated,
+     * with 'light' as the last resort).
      *
      * @param mixed $mode
      * @param mixed $default
@@ -1516,15 +1514,14 @@ class modX extends xPDO {
     }
 
     /**
-     * Invalidates the cached user config so it will be reloaded from the
-     * database on next access. User settings are merged into every context's
-     * session cache (`modx.{ctx}.user.config`), so with no argument all of
-     * them are dropped; a specific context can be named to drop only that
-     * one. The in-request copy ($this->_userConfig / merged $this->config)
-     * is dropped and reloaded immediately, so same-request readers do not
-     * keep serving the stale values that were merged in getUser().
+     * Drops cached user config so it is reloaded from the database.
      *
-     * @param string $contextKey The context key (e.g. 'mgr'). Empty = all contexts.
+     * User settings are merged into the per-context session cache
+     * (`modx.{ctx}.user.config`); with no argument all contexts are cleared.
+     * The in-request copy is dropped and reloaded too, so later readers do
+     * not keep the values merged in before the change.
+     *
+     * @param string $contextKey Context key (e.g. 'mgr'). Empty = all contexts.
      */
     public function invalidateUserConfigCache($contextKey = '')
     {
@@ -1547,10 +1544,10 @@ class modX extends xPDO {
                 }
                 $this->_userConfig = [];
                 if ($this->user !== null && (int) $this->user->get('id') > 0) {
-                    /* getUser() reloads via getSettings(), whose UserSettings
-                       collection is cached on the user object — a setting row
-                       created during this request is not in it (and an updated
-                       row only is when it is the identity-mapped instance). */
+                    /* getUser() reloads through getSettings(), and the
+                       UserSettings collection is cached on the user object:
+                       rows created or changed in this request are missing
+                       from it. */
                     $this->user->_relatedObjects['UserSettings'] = [];
                     $this->getUser($currentKey, true);
                 }

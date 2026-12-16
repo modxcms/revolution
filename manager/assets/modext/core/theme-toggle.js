@@ -1,12 +1,10 @@
 /**
  * Manager theme switcher (light/dark/system).
  *
- * The effective theme is applied as early as possible by an inline script in
- * header.tpl (before any CSS is requested) to avoid a flash of the wrong
- * theme. This script only wires up the popover UI, keeps it in sync with the
- * resolved theme, listens for OS-level changes while in "system" mode, and
- * persists the user's preference (mode, not resolved theme) via the
- * Security/Profile/UpdateTheme processor.
+ * header.tpl applies the effective theme inline before any CSS loads, so
+ * there is no flash of the wrong theme. This script only wires up the
+ * popover, follows OS changes in "system" mode and saves the preference
+ * through Security/Profile/UpdateTheme.
  */
 (function () {
     const ALLOWED = ['light', 'dark', 'system'];
@@ -54,8 +52,8 @@
             MODx.config.manager_dark_mode = normalized;
         }
 
-        /* The trigger icon (sun/moon/monitor per mode) is switched purely
-           by CSS from data-theme-mode above — see _theme-switcher.scss. */
+        /* The trigger icon is switched from data-theme-mode in
+           _theme-switcher.scss. */
         updateMenuState(normalized);
         watchSystemPreference(normalized);
     }
@@ -69,8 +67,8 @@
         items.forEach((item) => {
             const isSelected = item.getAttribute('data-theme-option') === mode;
             item.setAttribute('aria-checked', isSelected ? 'true' : 'false');
-            /* Roving tabindex (APG menu pattern): only the selected item is
-               in the tab order; arrows move focus between items. */
+            /* Roving tabindex (APG menu pattern): arrows move focus, only the
+               selected item stays in the tab order. */
             item.setAttribute('tabindex', isSelected ? '0' : '-1');
             item.classList.toggle('is-selected', isSelected);
         });
@@ -80,9 +78,8 @@
         if (!window.matchMedia) {
             return;
         }
-        /* Cache a single MediaQueryList: every matchMedia() call returns a new
-           event target, so removing a listener from a fresh instance would
-           never detach the handler registered on the previous one. */
+        /* Reuse one MediaQueryList: each matchMedia() call returns a new event
+           target, so a fresh instance would never detach the old listener. */
         if (!systemQuery) {
             systemQuery = window.matchMedia('(prefers-color-scheme: dark)');
         }
@@ -128,9 +125,8 @@
         }
 
         if (!authToken) {
-            /* MODx.siteId is assigned inside the Ext.onReady callback in
-               registerBaseScripts(); on a very fast first click it may not be
-               set yet. Give it one short retry before giving up. */
+            /* MODx.siteId is set in Ext.onReady, so a very fast first click
+               may run before it. Retry once. */
             if (isRetry) {
                 callback(false);
                 return;
@@ -216,9 +212,8 @@
 
             if (!ok) {
                 lastSavedMode = previousMode;
-                /* A newer selection is queued (pendingMode): it will be saved
-                   next, so don't roll back or toast for this intermediate
-                   failure — the queued attempt reports its own outcome. */
+                /* A newer selection is queued and will be saved next, so skip
+                   the rollback and the toast for this intermediate failure. */
                 if (pendingMode === null) {
                     applyTheme(previousMode);
                     notifyError();
@@ -302,8 +297,8 @@
                 e.preventDefault();
                 let nextIndex;
                 if (activeIndex === -1) {
-                    /* Focus is not on an item (e.g. back on the trigger):
-                       Down lands on the first item, Up on the last. */
+                    /* Focus is on the trigger: Down goes to the first item,
+                       Up to the last. */
                     nextIndex = e.key === 'ArrowDown' ? 0 : items.length - 1;
                 } else if (e.key === 'ArrowDown') {
                     nextIndex = (activeIndex + 1) % items.length;

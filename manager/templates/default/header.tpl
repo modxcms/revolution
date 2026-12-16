@@ -3,9 +3,8 @@
 <head>
 <script>
 (function () {
-    /* Resolve the effective theme before any stylesheet is requested so the
-       manager never flashes the wrong theme (e.g. "system" + dark OS). Keep
-       this snippet in sync with security/login.tpl. */
+    /* Resolve the theme before any stylesheet loads, so the manager never
+       flashes the wrong theme. Mirror of the snippet in security/login.tpl. */
     const root = document.documentElement;
     let mode = root.getAttribute('data-theme-mode');
     if (mode !== 'light' && mode !== 'dark' && mode !== 'system') { mode = 'light'; }

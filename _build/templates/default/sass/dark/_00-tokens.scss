@@ -1,31 +1,7 @@
 /*
- * Dark theme overrides for the MODX Manager.
- *
- * Applied whenever the root <html> element carries data-theme="dark" (see
- * the inline bootstrap script in header.tpl / login.tpl and
- * assets/modext/core/theme-toggle.js).
- *
- * All colors are defined once as CSS custom properties ("tokens"), grouped by
- * semantic role (Primer-inspired: canvas/fg/border/accent/success/
- * attention/danger). Component rules below reference var(--modx-mgr-color-*)
- * instead of repeating hex values, so the palette can be retuned in one
- * place. `index.css` defines the same variable names with light-theme
- * values (see sass/_theme-tokens.scss); this file only overrides them.
- *
- * Palette ("MODX Navy"): neutrals are tinted toward the brand navy
- * ($colorSplash #234368, which the top navbar keeps in both themes) instead
- * of borrowing GitHub Primer's blue-grey wholesale — one hue family across
- * navbar, canvas, borders and text. Elevation steps:
- * default < muted < subtle < overlay. The interactive accent is MODX green
- * (primary actions, links, focus), matching the light theme where green —
- * not navy — is the actionable color; blue is reserved for nothing.
- *
- * Contrast (WCAG ratios computed against these canvases): fg-default
- * ~15:1, fg-muted ~8:1, fg-subtle ~6.6:1 on canvas-muted (~5.3:1 on overlay;
- * ExtJS renders secondary text at 11-13px, so AA 4.5:1 is required — Primer's
- * fg-subtle #6e7681 only reached ~3.8:1 on the previous muted canvas). White
- * text on success-emphasis #47852c is 4.5:1 (the previous #6cb24a fill gave
- * 2.6:1); link/active green on canvas is ~9-10:1.
+ * Dark manager theme. Light values live in _theme-tokens.scss; this file only
+ * overrides them under [data-theme="dark"]. Neutrals are tinted toward the
+ * navy of the top navbar, the accent stays MODX green.
  */
 
 [data-theme="dark"] {
@@ -65,7 +41,7 @@
   --modx-mgr-color-danger-emphasis: #da3633;
   --modx-mgr-color-danger-muted: rgba(248, 81, 73, 0.4);
 
-  /* Navbar keeps its dark navy in both themes; mirrors _theme-tokens.scss. */
+  /* The navbar stays navy in both themes. */
   --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
   --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
 

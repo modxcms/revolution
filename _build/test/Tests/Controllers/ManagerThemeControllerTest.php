@@ -15,10 +15,8 @@ namespace MODX\Revolution\Tests\Controllers;
 use MODX\Revolution\MODxControllerTestCase;
 
 /**
- * Tests for manager dark-mode resolution and CSS placeholders in
- * modManagerController: per-user mode wins, an empty/invalid stored value
- * falls back to manager_dark_mode_default, and custom themes get a dark.css
- * placeholder (their own when present, the default theme's otherwise).
+ * Tests for manager theme resolution and CSS placeholders in
+ * modManagerController.
  *
  * @package modx-test
  * @subpackage modx

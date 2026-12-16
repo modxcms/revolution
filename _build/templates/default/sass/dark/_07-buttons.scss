@@ -25,7 +25,7 @@
   outline-offset: 1px;
 }
 
-/* Primary / destructive buttons keep their emphasis fill, just retuned */
+/* Primary buttons */
 [data-theme="dark"] .primary-button,
 [data-theme="dark"] .primary-button .x-btn,
 [data-theme="dark"] .primary-button.x-btn button {
@@ -38,12 +38,12 @@
 [data-theme="dark"] .primary-button.x-btn-over {
   background-color: var(--modx-mgr-color-success-fg) !important;
   border-color: var(--modx-mgr-color-success-fg) !important;
-  /* Bright green fill needs dark text (white on success-fg was ~1.9:1) */
+  /* Dark text on the bright hover fill. */
   color: var(--modx-mgr-color-canvas-default) !important;
 }
 
 /* Package manager row actions are plain <button class="controlBtn">, not
-   .x-btn — they kept the light theme's white fill in dark mode. */
+   .x-btn. */
 [data-theme="dark"] .controlBtn {
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
   border: 1px solid var(--modx-mgr-color-border-control) !important;

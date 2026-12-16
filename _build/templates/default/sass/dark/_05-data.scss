@@ -55,9 +55,8 @@
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Protected (system) rows are de-emphasized in the light theme with italic
-   navy $colorSplash text — navy on canvas-muted was ~1.9:1. Keep the italic
-   de-emphasis, swap the color to fg-muted. */
+/* Protected (system) rows are italic navy in the light theme; keep the
+   italic, use fg-muted. */
 [data-theme="dark"] .modx-protected-row .x-grid3-cell-inner {
   color: var(--modx-mgr-color-fg-muted) !important;
 }
@@ -105,7 +104,7 @@
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Editable grid cell (inline editing affordance) */
+/* Editable grid cell */
 [data-theme="dark"] .x-editable-column:not(.editor-disabled):hover,
 [data-theme="dark"] .x-editable-column:not(.editor-disabled):focus {
   background-color: var(--modx-mgr-color-canvas-overlay) !important;

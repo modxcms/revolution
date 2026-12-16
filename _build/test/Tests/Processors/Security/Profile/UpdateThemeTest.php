@@ -164,16 +164,13 @@ class UpdateThemeTest extends MODxTestCase
     }
 
     /**
-     * UpdateTheme must declare the change_profile permission for Processor::run()
-     * (so a user without it cannot save a theme — PR #16863 test step 4), and
-     * checkPermissions() must actually deny a user who lacks it.
+     * UpdateTheme declares the change_profile permission and checkPermissions()
+     * denies a user without it.
      *
-     * The suite runs as a sudo admin, so the functional half swaps in a
-     * freshly created user with no ACL group memberships. Where the harness
-     * has no context policies loaded checkPolicy() falls back to allow
-     * (see modAccessibleObject::checkPolicy()), in which case the functional
-     * half is skipped explicitly instead of silently passing on the
-     * property assertion alone — the structural assertion always runs.
+     * The suite runs as a sudo admin, so this creates a user with no ACL group
+     * memberships. The harness may not load context policies (checkPolicy()
+     * then allows by default), in which case the functional half is skipped;
+     * the structural assertion always runs.
      */
     public function testUserWithoutChangeProfilePermissionIsDenied()
     {
@@ -238,9 +235,9 @@ class UpdateThemeTest extends MODxTestCase
     }
 
     /**
-     * Saving must invalidate the cached user config (biz87 review on
-     * PR #16863): a stale session copy must not survive the save, and the
-     * in-request config must reflect the new value immediately.
+     * Saving must invalidate the cached user config: a stale session copy
+     * must not survive the save, and the in-request config must reflect the
+     * new value immediately.
      */
     public function testProcessorInvalidatesCachedUserConfig()
     {

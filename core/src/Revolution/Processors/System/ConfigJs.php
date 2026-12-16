@@ -113,11 +113,11 @@ class ConfigJs extends Processor
 
         $c = array_merge($this->modx->config, $workingContext->config, $this->modx->_userConfig, $c);
 
-        /* priority: per-user override (modUserSetting, via _userConfig above) >
-           manager-wide default > light. array_merge already resolves the first
-           two when both are set; normalizeManagerThemeMode additionally guards
-           against an empty/invalid stored value, which must fall back to the
-           manager-wide default rather than straight to 'light'. */
+        /* Priority: per-user override (modUserSetting, via _userConfig above)
+           > manager-wide default > light. array_merge already resolves the
+           first two; normalizeManagerThemeMode also guards against an empty or
+           invalid stored value, which falls back to the manager default, not
+           straight to light. */
         $c['manager_dark_mode'] = modX::normalizeManagerThemeMode(
             $c['manager_dark_mode'] ?? null,
             modX::normalizeManagerThemeMode($c['manager_dark_mode_default'] ?? null)

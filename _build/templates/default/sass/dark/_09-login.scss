@@ -67,8 +67,8 @@
   color: var(--modx-mgr-color-success-fg);
 }
 
-/* Manager error page: .error_container keeps its light-theme #f99 pink fill
-   with a 2px $red border — a glaring salmon block on the dark canvas. */
+/* Manager error page: .error_container keeps its #f99 fill and 2px $red
+   border from the light theme. */
 [data-theme="dark"] .modx_error .error_container {
   background-color: var(--modx-mgr-color-danger-muted) !important;
   border-color: var(--modx-mgr-color-danger-fg) !important;
@@ -96,8 +96,7 @@
   filter: brightness(0.55);
 }
 
-/* .l-footer keeps a $white strip in login.scss (a white bar across the dark
-   panel bottom); the default logo's navy wordmark also needs lifting. */
+/* .l-footer keeps a $white strip in login.scss; the logo needs lifting too. */
 [data-theme="dark"] body#login .l-footer {
   background: transparent;
 }

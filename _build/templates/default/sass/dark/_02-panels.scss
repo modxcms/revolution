@@ -62,15 +62,12 @@
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Section header text keeps the light theme's $darkGray (#515151, ~2.2:1
-   on canvas) — e.g. the resource form's Publication/Template panels. */
+/* Section headers, e.g. the resource form's Publication/Template panels. */
 [data-theme="dark"] .x-panel-header-text {
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Panel description strips keep light-theme $darkestGray text (~2.4:1) on a
-   nearly-white $lighterGray bottom border — glaring line, dim text (e.g.
-   dashboards/settings intro copy above the grid). */
+/* Intro copy above grids (dashboards, settings) keeps a near-white border. */
 [data-theme="dark"] .panel-desc {
   color: var(--modx-mgr-color-fg-muted) !important;
   border-bottom-color: var(--modx-mgr-color-border-default) !important;
@@ -134,10 +131,8 @@
   color: var(--modx-mgr-color-link-fg) !important;
 }
 
-/* Help page: the support cards (#managerbuttons ul li a keep $white bg in
-   _help.scss) and the #aboutMODX block ($lighterGray bg) were missed by the
-   earlier sweep — white cards on canvas, and near-white inherited text on a
-   light-grey block that was effectively invisible. */
+/* Help page: support cards ($white in _help.scss) and the #aboutMODX block
+   ($lighterGray). */
 [data-theme="dark"] #managerbuttons ul li a {
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
   border-color: var(--modx-mgr-color-border-default) !important;

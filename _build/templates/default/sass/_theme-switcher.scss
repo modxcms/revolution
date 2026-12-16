@@ -1,22 +1,18 @@
-// GitHub-style theme switcher (Light / Dark / System) in the manager navbar.
-// Colors are read from the semantic tokens defined in `_theme-tokens.scss` so
-// the popover automatically re-skins when `dark.css` overrides those tokens
-// under `[data-theme="dark"]`.
+// Theme switcher (Light / Dark / System) in the manager navbar. Colors come
+// from _theme-tokens.scss, so the popover re-skins with dark.css automatically.
 //
-// Layout: on the vertical sidebar (≥961px, $gtDesktop) the menu flies out to
-// the right like other manager subnavs. On the horizontal top bar (≤960px,
-// $desktop) it drops below the trigger, right-aligned.
+// On the vertical sidebar (>=961px, $gtDesktop) the menu flies out to the
+// right like other subnavs. On the horizontal top bar (<=960px, $desktop) it
+// drops below the trigger, right-aligned.
 #modx-theme-toggle {
   position: relative;
   overflow: visible;
 
-  /* Trigger icon reflects the selected mode (sun/moon/monitor), following
-     the GitHub pattern — in "system" mode a resolved sun/moon would hide
-     which mode is active. Purely CSS from the server-rendered
+  /* The trigger shows the selected mode (sun/moon/monitor): in "system" mode a
+     resolved sun/moon would hide which mode is active. Driven by the
      data-theme-mode attribute (kept in sync by theme-toggle.js), so it is
-     correct on first paint without JS. The .modx-theme-toggle__trigger
-     segment is needed for specificity: `#modx-navbar a .icon
-     { display: block }` would otherwise win. */
+     correct on first paint. The .modx-theme-toggle__trigger segment adds
+     specificity over `#modx-navbar a .icon { display: block }`. */
   .modx-theme-toggle__trigger [data-theme-icon] {
     display: none;
   }
@@ -73,7 +69,7 @@
     visibility: visible;
   }
 
-  // Undo `#modx-navbar li { width: 100%; text-align: center; }` inheritance.
+  // Undo `#modx-navbar li { width: 100%; text-align: center; }`.
   .modx-theme-menu__item {
     display: flex;
     align-items: center;

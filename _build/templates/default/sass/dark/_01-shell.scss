@@ -57,8 +57,7 @@
   color: var(--modx-mgr-color-link-fg) !important;
 }
 
-/* Header chrome (navbar icons) stays on its own dark navy in both themes;
-   only re-tune the hover/active affordances so they read on the new bg. */
+/* Navbar icons and links stay white on the navy header. */
 [data-theme="dark"] #modx-navbar .icon,
 [data-theme="dark"] #modx-navbar a {
   color: var(--modx-mgr-color-fg-on-emphasis);
@@ -94,8 +93,7 @@
 [data-theme="dark"] .crumb_wrapper .crumbs,
 [data-theme="dark"] .crumb_wrapper .crumbs li,
 [data-theme="dark"] .modx-header-breadcrumbs li {
-  /* li/button/span set their own $darkestGray in _breadcrumbs.scss;
-     coloring only the container left them at ~2.4:1 on canvas. */
+  /* li/button/span set their own $darkestGray in _breadcrumbs.scss. */
   color: var(--modx-mgr-color-fg-muted) !important;
 }
 
@@ -108,9 +106,8 @@
   background-color: transparent !important;
 }
 
-/* Crumb chips: light theme paints span/button + the rotated-square :after
-   and triangle :before in $lightestGray (#FBFBFB) — a glaring white diamond
-   in dark mode. Repaint chip, triangle and square in canvas tones. */
+/* Crumb chips: span/button plus the :before triangle and :after square are
+   $lightestGray in the light theme. Repaint all three in canvas tones. */
 [data-theme="dark"] .crumb_wrapper .crumbs li button,
 [data-theme="dark"] .crumb_wrapper .crumbs li span {
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
@@ -146,7 +143,7 @@
   border-left-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* Skip links (a11y) */
+/* Skip links */
 [data-theme="dark"] .skiplinks a:focus,
 [data-theme="dark"] .skiplinks a:active {
   background-color: var(--modx-mgr-color-canvas-overlay) !important;
@@ -154,9 +151,8 @@
   outline-color: var(--modx-mgr-color-focus-outline) !important;
 }
 
-/* Scrollbars — override _dashboard.scss box-shadow thumb trick. The light
-   theme sets scrollbar-color on body, which descendants inherit — so the
-   dark value must be re-declared on body too, not only on <html>. */
+/* Scrollbars: overrides the box-shadow thumb trick from _dashboard.scss.
+   Descendants inherit scrollbar-color from body, so redeclare it there too. */
 [data-theme="dark"],
 [data-theme="dark"] body {
   scrollbar-color: var(--modx-mgr-color-border-control) var(--modx-mgr-color-canvas-muted);
@@ -186,5 +182,3 @@
   background-color: transparent !important;
 }
 
-/* Theme switcher popover itself already reads var(--modx-mgr-color-*) via
-   sass/_theme-switcher.scss, so it re-skins with no extra rules needed. */

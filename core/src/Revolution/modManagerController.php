@@ -245,10 +245,10 @@ abstract class modManagerController
     }
 
     /**
-     * Resolve the manager theme mode (light/dark/system) for the current user,
-     * falling back to the manager-wide default when no per-user override exists.
-     * Unlike the resolved data-theme attribute, this preserves "system" so the
-     * client can apply the OS preference before any stylesheet is requested.
+     * Resolves the manager theme mode (light/dark/system) for the current
+     * user, falling back to the manager-wide default. Keeps "system"
+     * unresolved so the client can apply the OS preference before loading
+     * any stylesheet.
      *
      * @return string
      */
@@ -1102,8 +1102,8 @@ abstract class modManagerController
         }
 
         if (!$dark) {
-            /* custom themes without their own dark.css fall back to the default
-               theme's stylesheet, same as index.css/login.css above */
+            /* Custom themes without their own dark.css use the default
+               theme's, like index.css/login.css above. */
             $this->setPlaceholder('darkCss', $managerUrl . 'templates/default/css/dark.css');
             $cssFiles[] = $managerPath . 'templates/default/css/dark.css';
         }

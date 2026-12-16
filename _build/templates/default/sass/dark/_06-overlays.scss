@@ -9,22 +9,19 @@
   box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 16px 48px var(--modx-mgr-shadow-color-strong) !important;
 }
 
-/* Tabbed windows (e.g. Quick Create) get a $lightestGray body from a more
-   specific light-theme rule (.x-window .x-window-with-tabs .x-window-body,
-   !important) — the generic rule above loses on specificity and left a
-   white frame around the form. */
+/* Tabbed windows (e.g. Quick Create): the generic rule above loses on
+   specificity to .x-window .x-window-with-tabs .x-window-body, which sets a
+   $lightestGray body. */
 [data-theme="dark"] .x-window .x-window-with-tabs .x-window-body {
   background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* The tab panel's padded wrapper keeps the light theme's white fill,
-   showing as a white frame around tabbed window forms. */
+/* Padded tab wrapper, another white strip around tabbed window forms. */
 [data-theme="dark"] .x-window .x-tab-panel-bwrap {
   background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* Drag ghosts (tree nodes, dashboard widgets, grid columns) keep the base
-   theme's white fill — repaint in the overlay surface. */
+/* Drag ghosts (tree nodes, dashboard widgets, grid columns). */
 [data-theme="dark"] .x-dd-drag-ghost {
   background-color: var(--modx-mgr-color-canvas-overlay) !important;
   border-color: var(--modx-mgr-color-border-control) !important;
@@ -144,10 +141,4 @@
 
 [data-theme="dark"] .is-success {
   color: var(--modx-mgr-color-success-fg) !important;
-}
-
-[data-theme="dark"] .x-dd-drag-ghost {
-  background-color: var(--modx-mgr-color-canvas-overlay) !important;
-  border-color: var(--modx-mgr-color-border-default) !important;
-  color: var(--modx-mgr-color-fg-default) !important;
 }

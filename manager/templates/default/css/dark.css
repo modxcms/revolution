@@ -15,36 +15,10 @@
 * General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
 * 
 */
-@charset "UTF-8";
-/* Dark theme overrides — compiled to manager/templates/default/css/dark.css */
 /*
- * Dark theme overrides for the MODX Manager.
- *
- * Applied whenever the root <html> element carries data-theme="dark" (see
- * the inline bootstrap script in header.tpl / login.tpl and
- * assets/modext/core/theme-toggle.js).
- *
- * All colors are defined once as CSS custom properties ("tokens"), grouped by
- * semantic role (Primer-inspired: canvas/fg/border/accent/success/
- * attention/danger). Component rules below reference var(--modx-mgr-color-*)
- * instead of repeating hex values, so the palette can be retuned in one
- * place. `index.css` defines the same variable names with light-theme
- * values (see sass/_theme-tokens.scss); this file only overrides them.
- *
- * Palette ("MODX Navy"): neutrals are tinted toward the brand navy
- * ($colorSplash #234368, which the top navbar keeps in both themes) instead
- * of borrowing GitHub Primer's blue-grey wholesale — one hue family across
- * navbar, canvas, borders and text. Elevation steps:
- * default < muted < subtle < overlay. The interactive accent is MODX green
- * (primary actions, links, focus), matching the light theme where green —
- * not navy — is the actionable color; blue is reserved for nothing.
- *
- * Contrast (WCAG ratios computed against these canvases): fg-default
- * ~15:1, fg-muted ~8:1, fg-subtle ~6.6:1 on canvas-muted (~5.3:1 on overlay;
- * ExtJS renders secondary text at 11-13px, so AA 4.5:1 is required — Primer's
- * fg-subtle #6e7681 only reached ~3.8:1 on the previous muted canvas). White
- * text on success-emphasis #47852c is 4.5:1 (the previous #6cb24a fill gave
- * 2.6:1); link/active green on canvas is ~9-10:1.
+ * Dark manager theme. Light values live in _theme-tokens.scss; this file only
+ * overrides them under [data-theme="dark"]. Neutrals are tinted toward the
+ * navy of the top navbar, the accent stays MODX green.
  */
 [data-theme=dark] {
     color-scheme: dark;
@@ -74,7 +48,7 @@
     --modx-mgr-color-danger-fg: #f85149;
     --modx-mgr-color-danger-emphasis: #da3633;
     --modx-mgr-color-danger-muted: rgba(248, 81, 73, 0.4);
-    /* Navbar keeps its dark navy in both themes; mirrors _theme-tokens.scss. */
+    /* The navbar stays navy in both themes. */
     --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
     --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
     --modx-mgr-color-focus-outline: #6cb24a;
@@ -141,8 +115,7 @@
     color: var(--modx-mgr-color-link-fg) !important;
 }
 
-/* Header chrome (navbar icons) stays on its own dark navy in both themes;
-   only re-tune the hover/active affordances so they read on the new bg. */
+/* Navbar icons and links stay white on the navy header. */
 [data-theme=dark] #modx-navbar .icon,
 [data-theme=dark] #modx-navbar a {
     color: var(--modx-mgr-color-fg-on-emphasis);
@@ -178,8 +151,7 @@
 [data-theme=dark] .crumb_wrapper .crumbs,
 [data-theme=dark] .crumb_wrapper .crumbs li,
 [data-theme=dark] .modx-header-breadcrumbs li {
-    /* li/button/span set their own $darkestGray in _breadcrumbs.scss;
-       coloring only the container left them at ~2.4:1 on canvas. */
+    /* li/button/span set their own $darkestGray in _breadcrumbs.scss. */
     color: var(--modx-mgr-color-fg-muted) !important;
 }
 
@@ -192,9 +164,8 @@
     background-color: transparent !important;
 }
 
-/* Crumb chips: light theme paints span/button + the rotated-square :after
-   and triangle :before in $lightestGray (#FBFBFB) — a glaring white diamond
-   in dark mode. Repaint chip, triangle and square in canvas tones. */
+/* Crumb chips: span/button plus the :before triangle and :after square are
+   $lightestGray in the light theme. Repaint all three in canvas tones. */
 [data-theme=dark] .crumb_wrapper .crumbs li button,
 [data-theme=dark] .crumb_wrapper .crumbs li span {
     background-color: var(--modx-mgr-color-canvas-subtle) !important;
@@ -230,7 +201,7 @@
     border-left-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* Skip links (a11y) */
+/* Skip links */
 [data-theme=dark] .skiplinks a:focus,
 [data-theme=dark] .skiplinks a:active {
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
@@ -238,9 +209,8 @@
     outline-color: var(--modx-mgr-color-focus-outline) !important;
 }
 
-/* Scrollbars — override _dashboard.scss box-shadow thumb trick. The light
-   theme sets scrollbar-color on body, which descendants inherit — so the
-   dark value must be re-declared on body too, not only on <html>. */
+/* Scrollbars: overrides the box-shadow thumb trick from _dashboard.scss.
+   Descendants inherit scrollbar-color from body, so redeclare it there too. */
 [data-theme=dark],
 [data-theme=dark] body {
     scrollbar-color: var(--modx-mgr-color-border-control) var(--modx-mgr-color-canvas-muted);
@@ -270,8 +240,6 @@
     background-color: transparent !important;
 }
 
-/* Theme switcher popover itself already reads var(--modx-mgr-color-*) via
-   sass/_theme-switcher.scss, so it re-skins with no extra rules needed. */
 /* ==========================================================================
    Content: panels, portals, dashboard, tables, help/info blocks
    ========================================================================== */
@@ -336,15 +304,12 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Section header text keeps the light theme's $darkGray (#515151, ~2.2:1
-   on canvas) — e.g. the resource form's Publication/Template panels. */
+/* Section headers, e.g. the resource form's Publication/Template panels. */
 [data-theme=dark] .x-panel-header-text {
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Panel description strips keep light-theme $darkestGray text (~2.4:1) on a
-   nearly-white $lighterGray bottom border — glaring line, dim text (e.g.
-   dashboards/settings intro copy above the grid). */
+/* Intro copy above grids (dashboards, settings) keeps a near-white border. */
 [data-theme=dark] .panel-desc {
     color: var(--modx-mgr-color-fg-muted) !important;
     border-bottom-color: var(--modx-mgr-color-border-default) !important;
@@ -408,10 +373,8 @@
     color: var(--modx-mgr-color-link-fg) !important;
 }
 
-/* Help page: the support cards (#managerbuttons ul li a keep $white bg in
-   _help.scss) and the #aboutMODX block ($lighterGray bg) were missed by the
-   earlier sweep — white cards on canvas, and near-white inherited text on a
-   light-grey block that was effectively invisible. */
+/* Help page: support cards ($white in _help.scss) and the #aboutMODX block
+   ($lighterGray). */
 [data-theme=dark] #managerbuttons ul li a {
     background-color: var(--modx-mgr-color-canvas-subtle) !important;
     border-color: var(--modx-mgr-color-border-default) !important;
@@ -670,8 +633,8 @@
 }
 
 [data-theme=dark] #modx-leftbar-tabpanel .x-tab-strip li.x-tab-strip-active {
-    /* Match the tree panel surface below (canvas-muted) so the active tab
-       merges into the content instead of floating on the page canvas. */
+    /* Same surface as the tree panel below, so the active tab merges into the
+       content. */
     background-color: var(--modx-mgr-color-canvas-muted) !important;
 }
 
@@ -733,12 +696,9 @@
     color: var(--modx-mgr-color-fg-muted) !important;
 }
 
-/* Inactive tabs sit on the page canvas (canvas-default, darker than the
-   panel), hovering lifts them one step (canvas-subtle). The active tab
-   shares the panel body's surface (canvas-muted) — as in the light theme
-   where active tab and panel are both $white — so it merges into the
-   content below instead of floating detached, while staying lighter and
-   bolder than the inactive tabs either side of it. */
+/* Like the light theme (active tab and panel are both $white): the active tab
+   shares the panel body surface and merges into the content, while hover
+   lifts inactive tabs one step from the page canvas. */
 [data-theme=dark] ul.x-tab-strip li {
     background-color: var(--modx-mgr-color-canvas-default) !important;
 }
@@ -821,9 +781,8 @@
     background-color: var(--modx-mgr-color-canvas-subtle) !important;
 }
 
-/* ExtJS marks the highlighted item .x-combo-selected (not the MODX
-   x-combo-list-item-selected above) with a light-grey fill from the base
-   theme — near-white text on #e4e4e4 was invisible. */
+/* ExtJS also marks the highlighted item .x-combo-selected (not the MODX
+   x-combo-list-item-selected above) with a light-grey fill. */
 [data-theme=dark] .x-combo-list .x-combo-selected {
     background-color: var(--modx-mgr-color-accent-muted) !important;
     color: var(--modx-mgr-color-fg-default) !important;
@@ -1031,9 +990,7 @@
     color: var(--modx-mgr-color-fg-subtle) !important;
 }
 
-/* Checkbox / radio (custom glyphs drawn via :before on the label) */
-/* Without this the label keeps the light theme's $darkGray (#515151,
-   ~2.2:1 on canvas-muted) — display-switch labels were unreadable. */
+/* Checkbox / radio (glyphs are drawn with :before on the label) */
 [data-theme=dark] .x-form-cb-label {
     color: var(--modx-mgr-color-fg-default) !important;
 }
@@ -1097,8 +1054,7 @@
     border-color: var(--modx-mgr-color-border-muted) !important;
 }
 
-/* The day grid table/cells/links keep the base theme's white fill — with the
-   fg-default link color below that made day numbers white-on-white. */
+/* The day grid cells and links keep the base theme's white fill. */
 [data-theme=dark] .x-date-inner table,
 [data-theme=dark] .x-date-inner td,
 [data-theme=dark] .x-date-inner a {
@@ -1208,9 +1164,8 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Protected (system) rows are de-emphasized in the light theme with italic
-   navy $colorSplash text — navy on canvas-muted was ~1.9:1. Keep the italic
-   de-emphasis, swap the color to fg-muted. */
+/* Protected (system) rows are italic navy in the light theme; keep the
+   italic, use fg-muted. */
 [data-theme=dark] .modx-protected-row .x-grid3-cell-inner {
     color: var(--modx-mgr-color-fg-muted) !important;
 }
@@ -1258,7 +1213,7 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
-/* Editable grid cell (inline editing affordance) */
+/* Editable grid cell */
 [data-theme=dark] .x-editable-column:not(.editor-disabled):hover,
 [data-theme=dark] .x-editable-column:not(.editor-disabled):focus {
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
@@ -1275,22 +1230,19 @@
     box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 16px 48px var(--modx-mgr-shadow-color-strong) !important;
 }
 
-/* Tabbed windows (e.g. Quick Create) get a $lightestGray body from a more
-   specific light-theme rule (.x-window .x-window-with-tabs .x-window-body,
-   !important) — the generic rule above loses on specificity and left a
-   white frame around the form. */
+/* Tabbed windows (e.g. Quick Create): the generic rule above loses on
+   specificity to .x-window .x-window-with-tabs .x-window-body, which sets a
+   $lightestGray body. */
 [data-theme=dark] .x-window .x-window-with-tabs .x-window-body {
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* The tab panel's padded wrapper keeps the light theme's white fill,
-   showing as a white frame around tabbed window forms. */
+/* Padded tab wrapper, another white strip around tabbed window forms. */
 [data-theme=dark] .x-window .x-tab-panel-bwrap {
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
-/* Drag ghosts (tree nodes, dashboard widgets, grid columns) keep the base
-   theme's white fill — repaint in the overlay surface. */
+/* Drag ghosts (tree nodes, dashboard widgets, grid columns). */
 [data-theme=dark] .x-dd-drag-ghost {
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
     border-color: var(--modx-mgr-color-border-control) !important;
@@ -1412,12 +1364,6 @@
     color: var(--modx-mgr-color-success-fg) !important;
 }
 
-[data-theme=dark] .x-dd-drag-ghost {
-    background-color: var(--modx-mgr-color-canvas-overlay) !important;
-    border-color: var(--modx-mgr-color-border-default) !important;
-    color: var(--modx-mgr-color-fg-default) !important;
-}
-
 /* ==========================================================================
    Semantic states: buttons
    ========================================================================== */
@@ -1445,7 +1391,7 @@
     outline-offset: 1px;
 }
 
-/* Primary / destructive buttons keep their emphasis fill, just retuned */
+/* Primary buttons */
 [data-theme=dark] .primary-button,
 [data-theme=dark] .primary-button .x-btn,
 [data-theme=dark] .primary-button.x-btn button {
@@ -1458,12 +1404,12 @@
 [data-theme=dark] .primary-button.x-btn-over {
     background-color: var(--modx-mgr-color-success-fg) !important;
     border-color: var(--modx-mgr-color-success-fg) !important;
-    /* Bright green fill needs dark text (white on success-fg was ~1.9:1) */
+    /* Dark text on the bright hover fill. */
     color: var(--modx-mgr-color-canvas-default) !important;
 }
 
 /* Package manager row actions are plain <button class="controlBtn">, not
-   .x-btn — they kept the light theme's white fill in dark mode. */
+   .x-btn. */
 [data-theme=dark] .controlBtn {
     background-color: var(--modx-mgr-color-canvas-subtle) !important;
     border: 1px solid var(--modx-mgr-color-border-control) !important;
@@ -1686,8 +1632,8 @@
     color: var(--modx-mgr-color-success-fg);
 }
 
-/* Manager error page: .error_container keeps its light-theme #f99 pink fill
-   with a 2px $red border — a glaring salmon block on the dark canvas. */
+/* Manager error page: .error_container keeps its #f99 fill and 2px $red
+   border from the light theme. */
 [data-theme=dark] .modx_error .error_container {
     background-color: var(--modx-mgr-color-danger-muted) !important;
     border-color: var(--modx-mgr-color-danger-fg) !important;
@@ -1715,8 +1661,7 @@
     filter: brightness(0.55);
 }
 
-/* .l-footer keeps a $white strip in login.scss (a white bar across the dark
-   panel bottom); the default logo's navy wordmark also needs lifting. */
+/* .l-footer keeps a $white strip in login.scss; the logo needs lifting too. */
 [data-theme=dark] body#login .l-footer {
     background: transparent;
 }
@@ -1730,7 +1675,7 @@
 }
 
 /* ==========================================================================
-   Residual color polish — dashboard widgets, help blocks, tables
+   Final polish: dashboard widgets, help blocks, tables
    ========================================================================== */
 [data-theme=dark] .dashboard .dashboard-button-green {
     background-color: var(--modx-mgr-color-success-emphasis) !important;
