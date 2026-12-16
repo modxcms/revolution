@@ -77,6 +77,25 @@ class modPHPMailerTest extends MODxTestCase {
     }
 
     /**
+     * An unset cultureKey must not pass null to PHPMailer::setLanguage().
+     */
+    public function testEmptyLanguageIsIgnored() {
+        $notices = [];
+        set_error_handler(function ($errno, $errstr) use (&$notices) {
+            $notices[] = $errstr;
+            return true;
+        }, E_DEPRECATED | E_USER_DEPRECATED);
+        try {
+            $mail = $this->getMail([modMail::MAIL_LANGUAGE => null]);
+            $mail->set(modMail::MAIL_LANGUAGE, '');
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame([], $notices);
+        $this->assertNotEmpty($mail->mailer->getTranslations());
+    }
+
+    /**
      * @dataProvider providerPriority
      */
     public function testPriority($priority, $expected) {

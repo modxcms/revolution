@@ -285,7 +285,7 @@ abstract class modInstallTest
      */
     protected function _returnBytes($val)
     {
-        if (is_integer($val)) {
+        if (is_int($val)) {
             return $val;
         }
         $lval = strtolower(trim($val));

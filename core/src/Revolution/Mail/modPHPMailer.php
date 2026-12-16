@@ -81,7 +81,11 @@ class modPHPMailer extends modMail
                 $this->mailer->Hostname = $this->attributes[$key];
                 break;
             case modMail::MAIL_LANGUAGE :
-                $this->mailer->setLanguage($this->attributes[$key]);
+                /* PHPMailer expects a language code string; null raises deprecations on PHP 8.1+ */
+                $language = $this->attributes[$key];
+                if (is_string($language) && $language !== '') {
+                    $this->mailer->setLanguage($language);
+                }
                 break;
             case modMail::MAIL_PRIORITY :
                 /* PHPMailer 7.4+ discards any Priority that is not an int from 1 to 5 */
