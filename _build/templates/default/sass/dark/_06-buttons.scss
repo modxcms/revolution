@@ -9,6 +9,20 @@
   box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 16px 48px var(--modx-mgr-shadow-color-strong) !important;
 }
 
+/* Tabbed windows (e.g. Quick Create) get a $lightestGray body from a more
+   specific light-theme rule (.x-window .x-window-with-tabs .x-window-body,
+   !important) — the generic rule above loses on specificity and left a
+   white frame around the form. */
+[data-theme="dark"] .x-window .x-window-with-tabs .x-window-body {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
+/* The tab panel's padded wrapper keeps the light theme's white fill,
+   showing as a white frame around tabbed window forms. */
+[data-theme="dark"] .x-window .x-tab-panel-bwrap {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
 [data-theme="dark"] .x-window-header {
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
   border-color: var(--modx-mgr-color-border-default) !important;

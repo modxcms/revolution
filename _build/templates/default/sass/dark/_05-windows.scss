@@ -55,6 +55,13 @@
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
+/* Protected (system) rows are de-emphasized in the light theme with italic
+   navy $colorSplash text — navy on canvas-muted was ~1.9:1. Keep the italic
+   de-emphasis, swap the color to fg-muted. */
+[data-theme="dark"] .modx-protected-row .x-grid3-cell-inner {
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
 [data-theme="dark"] .x-grid3-dirty-cell {
   background-image: none !important;
   box-shadow: inset 0 0 0 1px var(--modx-mgr-color-attention-fg);

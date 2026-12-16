@@ -238,8 +238,11 @@
     outline-color: var(--modx-mgr-color-focus-outline) !important;
 }
 
-/* Scrollbars — override _dashboard.scss box-shadow thumb trick */
-[data-theme=dark] {
+/* Scrollbars — override _dashboard.scss box-shadow thumb trick. The light
+   theme sets scrollbar-color on body, which descendants inherit — so the
+   dark value must be re-declared on body too, not only on <html>. */
+[data-theme=dark],
+[data-theme=dark] body {
     scrollbar-color: var(--modx-mgr-color-border-control) var(--modx-mgr-color-canvas-muted);
 }
 
@@ -1180,6 +1183,13 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
+/* Protected (system) rows are de-emphasized in the light theme with italic
+   navy $colorSplash text — navy on canvas-muted was ~1.9:1. Keep the italic
+   de-emphasis, swap the color to fg-muted. */
+[data-theme=dark] .modx-protected-row .x-grid3-cell-inner {
+    color: var(--modx-mgr-color-fg-muted) !important;
+}
+
 [data-theme=dark] .x-grid3-dirty-cell {
     background-image: none !important;
     box-shadow: inset 0 0 0 1px var(--modx-mgr-color-attention-fg);
@@ -1238,6 +1248,20 @@
     background-color: var(--modx-mgr-color-canvas-overlay) !important;
     border-color: var(--modx-mgr-color-border-default) !important;
     box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 16px 48px var(--modx-mgr-shadow-color-strong) !important;
+}
+
+/* Tabbed windows (e.g. Quick Create) get a $lightestGray body from a more
+   specific light-theme rule (.x-window .x-window-with-tabs .x-window-body,
+   !important) — the generic rule above loses on specificity and left a
+   white frame around the form. */
+[data-theme=dark] .x-window .x-window-with-tabs .x-window-body {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
+/* The tab panel's padded wrapper keeps the light theme's white fill,
+   showing as a white frame around tabbed window forms. */
+[data-theme=dark] .x-window .x-tab-panel-bwrap {
+    background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
 [data-theme=dark] .x-window-header {

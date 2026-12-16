@@ -154,8 +154,11 @@
   outline-color: var(--modx-mgr-color-focus-outline) !important;
 }
 
-/* Scrollbars — override _dashboard.scss box-shadow thumb trick */
-[data-theme="dark"] {
+/* Scrollbars — override _dashboard.scss box-shadow thumb trick. The light
+   theme sets scrollbar-color on body, which descendants inherit — so the
+   dark value must be re-declared on body too, not only on <html>. */
+[data-theme="dark"],
+[data-theme="dark"] body {
   scrollbar-color: var(--modx-mgr-color-border-control) var(--modx-mgr-color-canvas-muted);
 }
 
