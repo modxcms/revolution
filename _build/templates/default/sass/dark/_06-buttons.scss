@@ -23,6 +23,19 @@
   background-color: var(--modx-mgr-color-canvas-overlay) !important;
 }
 
+/* Drag ghosts (tree nodes, dashboard widgets, grid columns) keep the base
+   theme's white fill — repaint in the overlay surface. */
+[data-theme="dark"] .x-dd-drag-ghost {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  border-color: var(--modx-mgr-color-border-control) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] .x-dd-drag-proxy .x-grid3-hd-inner {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
 [data-theme="dark"] .x-window-header {
   background-color: var(--modx-mgr-color-canvas-subtle) !important;
   border-color: var(--modx-mgr-color-border-default) !important;
