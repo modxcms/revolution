@@ -325,4 +325,127 @@ class UpdateThemeTest extends MODxTestCase
         $foreignFresh->remove();
         $other->remove();
     }
+
+    /**
+     * modX::normalizeManagerThemeMode() is the single allowlist guard shared
+     * by UpdateTheme, ConfigJs and the manager controller.
+     *
+     * @dataProvider providerNormalizeCases
+     * @param mixed $mode
+     * @param mixed $default
+     * @param string $expected
+     */
+    public function testNormalizeManagerThemeMode($mode, $default, $expected)
+    {
+        $this->assertSame($expected, \MODX\Revolution\modX::normalizeManagerThemeMode($mode, $default));
+    }
+
+    /**
+     * @return array
+     */
+    public function providerNormalizeCases()
+    {
+        return [
+            'valid dark' => ['dark', 'light', 'dark'],
+            'valid system' => ['system', 'light', 'system'],
+            'valid light ignores default' => ['light', 'dark', 'light'],
+            'empty falls back to default' => ['', 'dark', 'dark'],
+            'invalid falls back to default' => ['bogus', 'system', 'system'],
+            'null falls back to default' => [null, 'dark', 'dark'],
+            'non-string falls back to default' => [['dark'], 'dark', 'dark'],
+            'invalid default falls back to light' => ['bogus', 'bogus', 'light'],
+            'both invalid non-string falls back to light' => [null, null, 'light'],
+            'empty default falls back to light' => ['', '', 'light'],
+        ];
+    }
+
+    /**
+     * invalidateUserConfigCache('mgr') must drop only that context's cached
+     * session config, leaving other contexts untouched.
+     */
+    public function testInvalidateUserConfigCacheSpecificContext()
+    {
+        $originalMgr = $_SESSION['modx.mgr.user.config'] ?? null;
+        $originalWeb = $_SESSION['modx.web.user.config'] ?? null;
+        $_SESSION['modx.mgr.user.config'] = ['manager_dark_mode' => 'light'];
+        $_SESSION['modx.web.user.config'] = ['manager_dark_mode' => 'light'];
+
+        try {
+            $this->modx->invalidateUserConfigCache('mgr');
+            $this->assertArrayNotHasKey('modx.mgr.user.config', $_SESSION);
+            $this->assertArrayHasKey(
+                'modx.web.user.config',
+                $_SESSION,
+                'Specific-context invalidation must not clear other contexts.'
+            );
+        } finally {
+            if ($originalMgr === null) {
+                unset($_SESSION['modx.mgr.user.config']);
+            } else {
+                $_SESSION['modx.mgr.user.config'] = $originalMgr;
+            }
+            if ($originalWeb === null) {
+                unset($_SESSION['modx.web.user.config']);
+            } else {
+                $_SESSION['modx.web.user.config'] = $originalWeb;
+            }
+        }
+    }
+
+    /**
+     * invalidateUserConfigCache() with no current context must still clear
+     * the session caches without trying to reload in-request config.
+     */
+    public function testInvalidateUserConfigCacheWithoutContext()
+    {
+        $originalContext = $this->modx->context;
+        $originalSession = $_SESSION['modx.mgr.user.config'] ?? null;
+        $_SESSION['modx.mgr.user.config'] = ['manager_dark_mode' => 'light'];
+
+        try {
+            $this->modx->context = null;
+            $this->modx->invalidateUserConfigCache();
+            $this->assertArrayNotHasKey('modx.mgr.user.config', $_SESSION);
+        } finally {
+            $this->modx->context = $originalContext;
+            if ($originalSession === null) {
+                unset($_SESSION['modx.mgr.user.config']);
+            } else {
+                $_SESSION['modx.mgr.user.config'] = $originalSession;
+            }
+        }
+    }
+
+    /**
+     * In a culture where theme_err_invalid_value is not translated yet, the
+     * processor must fall back to the English message instead of leaking the
+     * raw lexicon key to the caller.
+     */
+    public function testInvalidValueMessageFallsBackToEnglishWhenUntranslated()
+    {
+        $lexicon = $this->modx->lexicon;
+        $lexiconProp = new \ReflectionProperty($lexicon, '_lexicon');
+        $loadedProp = new \ReflectionProperty($lexicon, '_loadedTopics');
+        $originalLexicon = $lexiconProp->getValue($lexicon);
+        $originalLoaded = $loadedProp->getValue($lexicon);
+        $originalCulture = $this->modx->getOption('cultureKey', null, 'en');
+
+        try {
+            $this->modx->setOption('cultureKey', 'ru');
+            /* Force the processor's topic load to (re)load topmenu from the
+               ru entries, which do not contain theme_err_invalid_value yet. */
+            $loadedProp->setValue($lexicon, array_values(array_diff($originalLoaded, ['topmenu'])));
+
+            $result = $this->modx->runProcessor(UpdateTheme::class, ['value' => 'auto']);
+            $this->assertFalse($this->checkForSuccess($result));
+            $this->assertSame(
+                'Invalid theme value specified. Must be light, dark, or system.',
+                $result->getMessage()
+            );
+        } finally {
+            $lexiconProp->setValue($lexicon, $originalLexicon);
+            $loadedProp->setValue($lexicon, $originalLoaded);
+            $this->modx->setOption('cultureKey', $originalCulture);
+        }
+    }
 }
