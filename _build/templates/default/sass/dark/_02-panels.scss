@@ -68,6 +68,14 @@
   color: var(--modx-mgr-color-fg-default) !important;
 }
 
+/* Panel description strips keep light-theme $darkestGray text (~2.4:1) on a
+   nearly-white $lighterGray bottom border — glaring line, dim text (e.g.
+   dashboards/settings intro copy above the grid). */
+[data-theme="dark"] .panel-desc {
+  color: var(--modx-mgr-color-fg-muted) !important;
+  border-bottom-color: var(--modx-mgr-color-border-default) !important;
+}
+
 [data-theme="dark"] .dashboard .dashboard-block .title-wrapper .title,
 [data-theme="dark"] .dashboard-block .title-wrapper .title,
 [data-theme="dark"] .dashboard-block .title {

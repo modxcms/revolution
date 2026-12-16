@@ -342,6 +342,14 @@
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
+/* Panel description strips keep light-theme $darkestGray text (~2.4:1) on a
+   nearly-white $lighterGray bottom border — glaring line, dim text (e.g.
+   dashboards/settings intro copy above the grid). */
+[data-theme=dark] .panel-desc {
+    color: var(--modx-mgr-color-fg-muted) !important;
+    border-bottom-color: var(--modx-mgr-color-border-default) !important;
+}
+
 [data-theme=dark] .dashboard .dashboard-block .title-wrapper .title,
 [data-theme=dark] .dashboard-block .title-wrapper .title,
 [data-theme=dark] .dashboard-block .title {
@@ -662,7 +670,9 @@
 }
 
 [data-theme=dark] #modx-leftbar-tabpanel .x-tab-strip li.x-tab-strip-active {
-    background-color: var(--modx-mgr-color-canvas-default) !important;
+    /* Match the tree panel surface below (canvas-muted) so the active tab
+       merges into the content instead of floating on the page canvas. */
+    background-color: var(--modx-mgr-color-canvas-muted) !important;
 }
 
 [data-theme=dark] .tree-pseudoroot-node.x-tree-node-el {
@@ -723,14 +733,29 @@
     color: var(--modx-mgr-color-fg-muted) !important;
 }
 
+/* Inactive tabs sit on the page canvas (canvas-default, darker than the
+   panel), hovering lifts them one step (canvas-subtle). The active tab
+   shares the panel body's surface (canvas-muted) — as in the light theme
+   where active tab and panel are both $white — so it merges into the
+   content below instead of floating detached, while staying lighter and
+   bolder than the inactive tabs either side of it. */
+[data-theme=dark] ul.x-tab-strip li {
+    background-color: var(--modx-mgr-color-canvas-default) !important;
+}
+
 [data-theme=dark] ul.x-tab-strip li:hover .x-tab-strip-inner {
     color: var(--modx-mgr-color-fg-default) !important;
 }
 
+[data-theme=dark] ul.x-tab-strip li:hover {
+    background-color: var(--modx-mgr-color-canvas-subtle) !important;
+}
+
 [data-theme=dark] .x-tab-strip-active .x-tab-strip-inner,
 [data-theme=dark] ul.x-tab-strip li.x-tab-strip-active {
-    background-color: var(--modx-mgr-color-canvas-overlay) !important;
+    background-color: var(--modx-mgr-color-canvas-muted) !important;
     color: var(--modx-mgr-color-fg-default) !important;
+    font-weight: 600;
 }
 
 [data-theme=dark] ul.x-tab-strip li.x-tab-strip-active:after,
