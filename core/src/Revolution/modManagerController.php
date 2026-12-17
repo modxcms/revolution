@@ -170,6 +170,14 @@ abstract class modManagerController
         $this->checkFormCustomizationRules();
 
         $this->setPlaceholder('_config', $this->modx->config);
+
+        $managerThemeMode = $this->resolveManagerThemeMode();
+        $this->setPlaceholder('_manager_theme_mode', $managerThemeMode);
+        $this->setPlaceholder(
+            '_manager_data_theme',
+            ($managerThemeMode === 'dark') ? 'dark' : 'light'
+        );
+
         $this->setCssURLPlaceholders();
         /* help url */
         $helpUrl = $this->getHelpUrl();
@@ -234,6 +242,24 @@ abstract class modManagerController
     public function getHelpUrl()
     {
         return '';
+    }
+
+    /**
+     * Resolves the manager theme mode (light/dark/system) for the current
+     * user, falling back to the manager-wide default. Keeps "system"
+     * unresolved so the client can apply the OS preference before loading
+     * any stylesheet.
+     *
+     * @return string
+     */
+    protected function resolveManagerThemeMode(): string
+    {
+        $default = modX::normalizeManagerThemeMode(
+            $this->modx->getOption('manager_dark_mode_default', null, 'light')
+        );
+        $mode = $this->modx->getOption('manager_dark_mode', null, $default);
+
+        return modX::normalizeManagerThemeMode($mode, $default);
     }
 
     /**
@@ -1042,28 +1068,55 @@ abstract class modManagerController
 
         $index = false;
         $login = false;
+        $dark = false;
+        $cssFiles = [];
 
         if ($this->theme != 'default') {
             if (file_exists($managerPath . 'templates/' . $this->theme . '/css/index.css')) {
                 $this->setPlaceholder('indexCss', $managerUrl . 'templates/' . $this->theme . '/css/index.css');
                 $index = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/index.css';
             }
 
             if (file_exists($managerPath . 'templates/' . $this->theme . '/css/login.css')) {
                 $this->setPlaceholder('loginCss', $managerUrl . 'templates/' . $this->theme . '/css/login.css');
                 $login = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/login.css';
+            }
+
+            if (file_exists($managerPath . 'templates/' . $this->theme . '/css/dark.css')) {
+                $this->setPlaceholder('darkCss', $managerUrl . 'templates/' . $this->theme . '/css/dark.css');
+                $dark = true;
+                $cssFiles[] = $managerPath . 'templates/' . $this->theme . '/css/dark.css';
             }
         }
 
-        $versionToken = hash('adler32', $this->modx->getOption('settings_version') . $this->modx->uuid);
-        $this->setPlaceholder('versionToken', $versionToken);
-
         if (!$index) {
             $this->setPlaceholder('indexCss', $managerUrl . 'templates/default/css/index.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/index.css';
         }
 
         if (!$login) {
             $this->setPlaceholder('loginCss', $managerUrl . 'templates/default/css/login.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/login.css';
         }
+
+        if (!$dark) {
+            /* Custom themes without their own dark.css use the default
+               theme's, like index.css/login.css above. */
+            $this->setPlaceholder('darkCss', $managerUrl . 'templates/default/css/dark.css');
+            $cssFiles[] = $managerPath . 'templates/default/css/dark.css';
+        }
+        $cssMtime = '';
+        foreach ($cssFiles as $cssFile) {
+            if (file_exists($cssFile)) {
+                $cssMtime .= (string) filemtime($cssFile);
+            }
+        }
+        $versionToken = hash(
+            'adler32',
+            $this->modx->getOption('settings_version') . $this->modx->uuid . $cssMtime
+        );
+        $this->setPlaceholder('versionToken', $versionToken);
     }
 }

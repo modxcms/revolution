@@ -18259,6 +18259,41 @@ readers do not read off random characters that represent icons */
 }
 
 :root {
+    --modx-mgr-color-canvas-default: #FFF;
+    --modx-mgr-color-canvas-muted: #F4F4F4;
+    --modx-mgr-color-canvas-subtle: #EEEEEE;
+    --modx-mgr-color-canvas-inset: #FFF;
+    --modx-mgr-color-canvas-overlay: #FFF;
+    --modx-mgr-color-fg-default: #515151;
+    --modx-mgr-color-fg-muted: #999999;
+    --modx-mgr-color-fg-subtle: #868B8F;
+    --modx-mgr-color-fg-on-emphasis: #FFF;
+    --modx-mgr-color-border-default: #E4E4E4;
+    --modx-mgr-color-border-muted: #DCDCDC;
+    --modx-mgr-color-border-control: #CCCCCC;
+    --modx-mgr-color-accent-fg: #234368;
+    --modx-mgr-color-accent-emphasis: #234368;
+    --modx-mgr-color-accent-muted: #a8c3e2;
+    --modx-mgr-color-link-fg: #234368;
+    --modx-mgr-color-link-hover: #09121c;
+    --modx-mgr-color-success-fg: #568e3b;
+    --modx-mgr-color-success-emphasis: #6CB24A;
+    --modx-mgr-color-success-muted: #fdfefd;
+    --modx-mgr-color-attention-fg: #bf8a0d;
+    --modx-mgr-color-attention-emphasis: #F0B429;
+    --modx-mgr-color-attention-muted: #FCE588;
+    --modx-mgr-color-danger-fg: #CF1124;
+    --modx-mgr-color-danger-emphasis: #CF1124;
+    --modx-mgr-color-danger-muted: #FFEEEE;
+    /* The navbar stays navy in both themes, so these are identical in dark. */
+    --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+    --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
+    --modx-mgr-color-focus-outline: #1b3451;
+    --modx-mgr-shadow-color: rgba(0, 0, 0, 0.12);
+    --modx-mgr-shadow-color-strong: rgba(0, 0, 0, 0.2);
+}
+
+:root {
     --modx-mgr-vertical-tabs-categories-width: 10rem;
     --modx-mgr-field-height-min: 2rem;
     --modx-mgr-field-trigger-width: 30px;
@@ -23985,6 +24020,140 @@ ul.x-tab-strip-bottom .x-tab-left {
     #modx-header .modx-subnav .description,
 #modx-footer .modx-subnav .description {
         display: none;
+    }
+}
+#modx-theme-toggle {
+    position: relative;
+    overflow: visible;
+    /* The trigger shows the selected mode (sun/moon/monitor): in "system" mode a
+       resolved sun/moon would hide which mode is active. Driven by the
+       data-theme-mode attribute (kept in sync by theme-toggle.js), so it is
+       correct on first paint. The .modx-theme-toggle__trigger segment adds
+       specificity over `#modx-navbar a .icon { display: block }`. */
+}
+#modx-theme-toggle .modx-theme-toggle__trigger [data-theme-icon] {
+    display: none;
+}
+#modx-theme-toggle[data-theme-mode=light] .modx-theme-toggle__trigger [data-theme-icon=light], #modx-theme-toggle[data-theme-mode=dark] .modx-theme-toggle__trigger [data-theme-icon=dark], #modx-theme-toggle[data-theme-mode=system] .modx-theme-toggle__trigger [data-theme-icon=system] {
+    display: block;
+}
+#modx-theme-toggle .modx-theme-toggle__trigger {
+    padding: 12px 0;
+    border-radius: 4px;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+#modx-theme-toggle .modx-theme-toggle__trigger:hover {
+    opacity: 1;
+}
+#modx-theme-toggle .modx-theme-toggle__trigger[aria-expanded=true] {
+    opacity: 1;
+    background-color: var(--modx-mgr-color-nav-control-hover);
+}
+#modx-theme-toggle .modx-theme-toggle__trigger:focus-visible {
+    outline: 2px solid var(--modx-mgr-color-nav-focus-outline);
+    outline-offset: 2px;
+}
+#modx-theme-toggle .modx-theme-menu {
+    position: absolute;
+    z-index: 100;
+    min-width: 176px;
+    box-sizing: border-box;
+    padding: 4px;
+    background: var(--modx-mgr-color-canvas-overlay);
+    border: 1px solid var(--modx-mgr-color-border-default);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 8px 24px var(--modx-mgr-shadow-color-strong);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
+}
+#modx-theme-toggle .modx-theme-menu ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+#modx-theme-toggle.is-open .modx-theme-menu {
+    opacity: 1;
+    visibility: visible;
+}
+#modx-theme-toggle .modx-theme-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    min-height: 36px;
+    padding: 0 8px;
+    border-radius: 4px;
+    color: var(--modx-mgr-color-fg-default);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    position: static;
+}
+#modx-theme-toggle .modx-theme-menu__item:hover {
+    background: var(--modx-mgr-color-canvas-muted);
+}
+#modx-theme-toggle .modx-theme-menu__item:focus-visible {
+    outline: 2px solid var(--modx-mgr-color-focus-outline);
+    outline-offset: -2px;
+}
+#modx-theme-toggle .modx-theme-menu__item.is-selected {
+    font-weight: 600;
+}
+#modx-theme-toggle .modx-theme-menu__icon {
+    flex: 0 0 16px;
+    width: 16px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--modx-mgr-color-fg-muted);
+}
+#modx-theme-toggle .modx-theme-menu__label {
+    flex: 1 1 auto;
+}
+#modx-theme-toggle .modx-theme-menu__check {
+    flex: 0 0 16px;
+    width: 16px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--modx-mgr-color-accent-fg);
+    visibility: hidden;
+}
+#modx-theme-toggle .modx-theme-menu__item.is-selected .modx-theme-menu__check {
+    visibility: visible;
+}
+@media screen and (min-width: 961px) {
+    #modx-theme-toggle .modx-theme-menu {
+        top: 0;
+        left: 100%;
+        right: auto;
+        margin-top: 0;
+        margin-left: 8px;
+        transform: translate(-4px, 0);
+    }
+    #modx-theme-toggle.is-open .modx-theme-menu {
+        transform: translate(0, 0);
+    }
+}
+@media screen and (max-width: 960px) {
+    #modx-theme-toggle .modx-theme-menu {
+        top: 100%;
+        left: auto;
+        right: 0;
+        margin-top: 8px;
+        margin-left: 0;
+        transform: translateY(-4px);
+    }
+    #modx-theme-toggle.is-open .modx-theme-menu {
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #modx-theme-toggle .modx-theme-menu {
+        transition: none;
     }
 }
 /* MODX MANAGER SEARCH */

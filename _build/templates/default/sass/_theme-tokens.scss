@@ -1,0 +1,46 @@
+// Semantic color tokens for the manager UI (canvas, fg, border, accent...).
+// Light values live here, dark overrides in dark/_00-tokens.scss. Follows the
+// --modx-mgr-* naming already used for spacing and radius in index.scss.
+:root {
+  --modx-mgr-color-canvas-default: #{$white};
+  --modx-mgr-color-canvas-muted: #{$wildSand};
+  --modx-mgr-color-canvas-subtle: #{$gallery};
+  --modx-mgr-color-canvas-inset: #{$white};
+  --modx-mgr-color-canvas-overlay: #{$white};
+
+  --modx-mgr-color-fg-default: #{$darkGray};
+  --modx-mgr-color-fg-muted: #{$mediumGray};
+  --modx-mgr-color-fg-subtle: #{$osloGray};
+  --modx-mgr-color-fg-on-emphasis: #{$white};
+
+  --modx-mgr-color-border-default: #{$lightGray};
+  --modx-mgr-color-border-muted: #{$softGray};
+  --modx-mgr-color-border-control: #{$silver};
+
+  --modx-mgr-color-accent-fg: #{$colorSplash};
+  --modx-mgr-color-accent-emphasis: #{$colorSplash};
+  --modx-mgr-color-accent-muted: #{$colorSplashLight};
+
+  --modx-mgr-color-link-fg: #{$colorSplash};
+  --modx-mgr-color-link-hover: #{$colorSplashDark};
+
+  --modx-mgr-color-success-fg: #{darken($green, 10%)};
+  --modx-mgr-color-success-emphasis: #{$green};
+  --modx-mgr-color-success-muted: #{$lightGreen};
+
+  --modx-mgr-color-attention-fg: #{darken($orange, 15%)};
+  --modx-mgr-color-attention-emphasis: #{$orange};
+  --modx-mgr-color-attention-muted: #{$yellow};
+
+  --modx-mgr-color-danger-fg: #{$red};
+  --modx-mgr-color-danger-emphasis: #{$red};
+  --modx-mgr-color-danger-muted: #{$lighterRed};
+
+  /* The navbar stays navy in both themes, so these are identical in dark. */
+  --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+  --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
+
+  --modx-mgr-color-focus-outline: #{$borderColorFocus};
+  --modx-mgr-shadow-color: rgba(0, 0, 0, 0.12);
+  --modx-mgr-shadow-color-strong: rgba(0, 0, 0, 0.2);
+}

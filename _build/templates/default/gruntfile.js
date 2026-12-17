@@ -34,6 +34,7 @@ var coreJSFiles = [
     sassCompileFileMap = {
         '<%= dirs.css %>index.css': 'sass/index.scss',
         '<%= dirs.css %>login.css': 'sass/login.scss',
+        '<%= dirs.css %>dark.css': 'sass/dark.scss',
         '<%= dirs.setup %>installer.css': 'sass/installer.scss'
     },
     bannerText = '/*' +
@@ -59,7 +60,9 @@ var coreJSFiles = [
     cssFileLogin = '<%= dirs.css %>login.css',
     cssMinFileMain = '<%= dirs.css %>index-min.css',
     cssMinFileSetup = '<%= dirs.setup %>installer-min.css',
-    cssMinFileLogin = '<%= dirs.css %>login-min.css'
+    cssMinFileLogin = '<%= dirs.css %>login-min.css',
+    cssFileDark = '<%= dirs.css %>dark.css',
+    cssMinFileDark = '<%= dirs.css %>dark-min.css'
     ;
 
 module.exports = function(grunt) {
@@ -131,6 +134,10 @@ module.exports = function(grunt) {
                 src: [cssFileLogin],
                 dest: cssFileLogin
             },
+            darkCss: {
+                src: [cssFileDark],
+                dest: cssFileDark
+            },
             mainCssDist: {
                 src: [cssMinFileMain],
                 dest: cssMinFileMain
@@ -142,6 +149,10 @@ module.exports = function(grunt) {
             loginCssDist: {
                 src: [cssMinFileLogin],
                 dest: cssMinFileLogin
+            },
+            darkCssDist: {
+                src: [cssMinFileDark],
+                dest: cssMinFileDark
             }
         },
         'dart-sass': {
@@ -177,6 +188,10 @@ module.exports = function(grunt) {
             setup: {
                 src: cssFileSetup,
                 dest: cssMinFileSetup
+            },
+            dark: {
+                src: cssFileDark,
+                dest: cssMinFileDark
             }
         },
         watch: {

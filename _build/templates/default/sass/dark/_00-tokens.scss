@@ -1,0 +1,51 @@
+/*
+ * Dark manager theme. Light values live in _theme-tokens.scss; this file only
+ * overrides them under [data-theme="dark"]. Neutrals are tinted toward the
+ * navy of the top navbar, the accent stays MODX green.
+ */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --modx-mgr-color-canvas-default: #0d131f;
+  --modx-mgr-color-canvas-muted: #121a29;
+  --modx-mgr-color-canvas-subtle: #182337;
+  --modx-mgr-color-canvas-overlay: #1f2d44;
+  --modx-mgr-color-canvas-inset: #0d131f;
+
+  --modx-mgr-color-fg-default: #e6edf6;
+  --modx-mgr-color-fg-muted: #a3b3c9;
+  --modx-mgr-color-fg-subtle: #8fa1ba;
+  --modx-mgr-color-fg-on-emphasis: #ffffff;
+
+  --modx-mgr-color-border-default: #2a3a52;
+  --modx-mgr-color-border-muted: #1e2b40;
+  --modx-mgr-color-border-control: #3d5473;
+
+  --modx-mgr-color-accent-fg: #8fd06a;
+  --modx-mgr-color-accent-emphasis: #47852c;
+  --modx-mgr-color-accent-muted: rgba(71, 133, 44, 0.3);
+
+  --modx-mgr-color-link-fg: #8fd06a;
+  --modx-mgr-color-link-hover: #a8e080;
+
+  --modx-mgr-color-success-fg: #8fd06a;
+  --modx-mgr-color-success-emphasis: #47852c;
+  --modx-mgr-color-success-muted: rgba(71, 133, 44, 0.3);
+
+  --modx-mgr-color-attention-fg: #d29922;
+  --modx-mgr-color-attention-emphasis: #9e6a03;
+  --modx-mgr-color-attention-muted: rgba(187, 128, 9, 0.4);
+
+  --modx-mgr-color-danger-fg: #f85149;
+  --modx-mgr-color-danger-emphasis: #da3633;
+  --modx-mgr-color-danger-muted: rgba(248, 81, 73, 0.4);
+
+  /* The navbar stays navy in both themes. */
+  --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+  --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
+
+  --modx-mgr-color-focus-outline: #6cb24a;
+  --modx-mgr-shadow-color: rgba(1, 4, 9, 0.3);
+  --modx-mgr-shadow-color-strong: rgba(1, 4, 9, 0.6);
+}

@@ -1,0 +1,184 @@
+/* ==========================================================================
+   Shell: body, header, sidebar, footer, breadcrumbs, main canvas
+   ========================================================================== */
+[data-theme="dark"] body,
+[data-theme="dark"] #modx-body-tag {
+  background-color: var(--modx-mgr-color-canvas-default);
+  color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme="dark"] body a {
+  color: var(--modx-mgr-color-link-fg);
+}
+
+[data-theme="dark"] body a:hover {
+  color: var(--modx-mgr-color-link-hover);
+}
+
+[data-theme="dark"] #modx-header {
+  background: var(--modx-mgr-color-canvas-muted);
+  border-bottom-color: var(--modx-mgr-color-border-default) !important;
+}
+
+[data-theme="dark"] #modx-container {
+  background-color: var(--modx-mgr-color-canvas-default) !important;
+}
+
+[data-theme="dark"] #modx-leftbar {
+  background-color: var(--modx-mgr-color-canvas-muted);
+  border-right-color: var(--modx-mgr-color-border-default);
+}
+
+[data-theme="dark"] #modx-content,
+[data-theme="dark"] #modx-panel-holder {
+  background-color: var(--modx-mgr-color-canvas-default) !important;
+}
+
+[data-theme="dark"] #modx-action-buttons,
+[data-theme="dark"] #modx-action-buttons-container {
+  background-color: var(--modx-mgr-color-canvas-muted) !important;
+  border-color: var(--modx-mgr-color-border-default) !important;
+}
+
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4 {
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] #modx-footer {
+  background-color: var(--modx-mgr-color-canvas-muted) !important;
+  border-top-color: var(--modx-mgr-color-border-default) !important;
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] #modx-footer a {
+  color: var(--modx-mgr-color-link-fg) !important;
+}
+
+/* Navbar icons and links stay white on the navy header. */
+[data-theme="dark"] #modx-navbar .icon,
+[data-theme="dark"] #modx-navbar a {
+  color: var(--modx-mgr-color-fg-on-emphasis);
+}
+
+[data-theme="dark"] #modx-navbar a:hover {
+  opacity: 0.85;
+}
+
+[data-theme="dark"] #modx-theme-toggle .modx-theme-menu {
+  background: var(--modx-mgr-color-canvas-overlay) !important;
+  border-color: var(--modx-mgr-color-border-default) !important;
+  box-shadow: 0 1px 2px var(--modx-mgr-shadow-color), 0 8px 24px var(--modx-mgr-shadow-color-strong) !important;
+}
+
+[data-theme="dark"] #modx-theme-toggle .modx-theme-menu__item {
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] #modx-theme-toggle .modx-theme-menu__item:hover {
+  background: var(--modx-mgr-color-canvas-muted) !important;
+}
+
+[data-theme="dark"] #modx-theme-toggle .modx-theme-menu__icon {
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] #modx-theme-toggle .modx-theme-menu__check {
+  color: var(--modx-mgr-color-success-fg) !important;
+}
+
+[data-theme="dark"] .modx-header-breadcrumbs,
+[data-theme="dark"] .crumb_wrapper .crumbs,
+[data-theme="dark"] .crumb_wrapper .crumbs li,
+[data-theme="dark"] .modx-header-breadcrumbs li {
+  /* li/button/span set their own $darkestGray in _breadcrumbs.scss. */
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] .modx-header-breadcrumbs a,
+[data-theme="dark"] .crumb_wrapper a {
+  color: var(--modx-mgr-color-link-fg) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper {
+  background-color: transparent !important;
+}
+
+/* Crumb chips: span/button plus the :before triangle and :after square are
+   $lightestGray in the light theme. Repaint all three in canvas tones. */
+[data-theme="dark"] .crumb_wrapper .crumbs li button,
+[data-theme="dark"] .crumb_wrapper .crumbs li span {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li span:before,
+[data-theme="dark"] .crumb_wrapper .crumbs li button:before {
+  border-left-color: var(--modx-mgr-color-canvas-subtle) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li span:after,
+[data-theme="dark"] .crumb_wrapper .crumbs li button:after {
+  background-color: var(--modx-mgr-color-canvas-subtle) !important;
+  border-color: var(--modx-mgr-color-border-default) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li.first:before {
+  color: var(--modx-mgr-color-fg-muted) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span:after,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button:after {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+}
+
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover span:before,
+[data-theme="dark"] .crumb_wrapper .crumbs li:hover button:before {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  border-left-color: var(--modx-mgr-color-canvas-overlay) !important;
+}
+
+/* Skip links */
+[data-theme="dark"] .skiplinks a:focus,
+[data-theme="dark"] .skiplinks a:active {
+  background-color: var(--modx-mgr-color-canvas-overlay) !important;
+  color: var(--modx-mgr-color-fg-default) !important;
+  outline-color: var(--modx-mgr-color-focus-outline) !important;
+}
+
+/* Scrollbars: overrides the box-shadow thumb trick from _dashboard.scss.
+   Descendants inherit scrollbar-color from body, so redeclare it there too. */
+[data-theme="dark"],
+[data-theme="dark"] body {
+  scrollbar-color: var(--modx-mgr-color-border-control) var(--modx-mgr-color-canvas-muted);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar,
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background-color: var(--modx-mgr-color-border-control) !important;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--modx-mgr-color-fg-subtle) !important;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-corner {
+  background-color: transparent !important;
+}
+

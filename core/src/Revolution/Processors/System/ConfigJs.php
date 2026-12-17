@@ -15,6 +15,7 @@ use MODX\Revolution\modContext;
 use MODX\Revolution\modNamespace;
 use MODX\Revolution\Processors\Processor;
 use MODX\Revolution\modResource;
+use MODX\Revolution\modX;
 
 /**
  * Outputs the $modx->config to JSON
@@ -111,6 +112,16 @@ class ConfigJs extends Processor
         }
 
         $c = array_merge($this->modx->config, $workingContext->config, $this->modx->_userConfig, $c);
+
+        /* Priority: per-user override (modUserSetting, via _userConfig above)
+           > manager-wide default > light. array_merge already resolves the
+           first two; normalizeManagerThemeMode also guards against an empty or
+           invalid stored value, which falls back to the manager default, not
+           straight to light. */
+        $c['manager_dark_mode'] = modX::normalizeManagerThemeMode(
+            $c['manager_dark_mode'] ?? null,
+            modX::normalizeManagerThemeMode($c['manager_dark_mode_default'] ?? null)
+        );
 
         unset($c['password'], $c['username'], $c['mail_smtp_pass'], $c['mail_smtp_user'], $c['proxy_password'], $c['proxy_username'], $c['connections'], $c['connection_init'], $c['connection_mutable'], $c['dbname'], $c['database'], $c['table_prefix'], $c['driverOptions'], $c['dsn'], $c['session_name'], $c['assets_path'], $c['base_path'], $c['cache_path'], $c['connectors_path'], $c['core_path'], $c['friendly_alias_translit_class_path'], $c['manager_path'], $c['processors_path']);
 
