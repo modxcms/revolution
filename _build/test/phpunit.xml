@@ -23,6 +23,7 @@
             <file>Tests/Model/modXSessionTest.php</file>
             <file>Tests/Model/modSessionHandlerTest.php</file>
             <file>Tests/Model/modParserTest.php</file>
+            <file>Tests/Model/modMenuTest.php</file>
             <directory>Tests/Model/Dashboard</directory>
             <directory>Tests/Model/Element</directory>
             <directory>Tests/Model/Error</directory>
