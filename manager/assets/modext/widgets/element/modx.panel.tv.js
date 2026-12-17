@@ -333,7 +333,7 @@ MODx.panel.TV = function(config = {}) {
                     // row 5
                     xtype: 'fieldset',
                     layout: 'form',
-                    title: 'Static File Options',
+                    title: _('static_file_options'),
                     autoHeight: true,
                     cls: 'form-row-wrapper',
                     id: 'tv-static-options-fs',
