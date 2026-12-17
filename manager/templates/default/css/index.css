@@ -23587,42 +23587,62 @@ ul.x-tab-strip-bottom .x-tab-left {
 }
 #modx-navbar #modx-updates-badge {
     align-items: center;
+    box-sizing: border-box;
     display: flex;
-    flex: 0 0 auto;
+    flex: 0 0 60px;
     height: 44px;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0;
+    width: 60px;
 }
 #modx-navbar #modx-updates-badge a {
     align-items: center;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
     color: #FFF;
     display: flex;
-    gap: 6px;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.12);
+    height: 36px;
+    justify-content: center;
+    position: relative;
     text-decoration: none;
     transition: background 0.2s ease;
+    width: 36px;
 }
 #modx-navbar #modx-updates-badge a:hover {
     background: rgba(255, 255, 255, 0.22);
 }
+#modx-navbar #modx-updates-badge a .icon {
+    font-size: 15px;
+    height: 16px;
+    line-height: 16px;
+    width: 16px;
+}
 #modx-navbar #modx-updates-badge .modx-updates-count {
     background: #CF1124;
-    border-radius: 10px;
+    border-radius: 8px;
     color: #FFF;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
-    line-height: 16px;
-    padding: 0 6px;
-    min-width: 16px;
+    height: 15px;
+    line-height: 15px;
+    min-width: 15px;
+    padding: 0 3px;
+    position: absolute;
+    right: -4px;
     text-align: center;
+    top: -2px;
 }
 .updates-package-names {
     color: #999;
     font-size: 11px;
     margin-top: 4px;
+    word-break: break-word;
+}
+.updates-widget .dashboard-button + .dashboard-button {
+    margin-left: 8px;
+}
+.updates-widget .table td {
+    vertical-align: middle;
 }
 
 #modx-leftbar-trigger {
