@@ -740,8 +740,7 @@ class Update extends UpdateProcessor
                     case 'url':
                         $prefix = $this->getProperty($tvKey . '_prefix', '');
                         if ($prefix != '--') {
-                            $value = str_replace(['ftp://', 'http://'], '', $value);
-                            $value = $prefix . $value;
+                            $value = $prefix . modTemplateVar::stripUrlPrefix($value);
                         }
                         break;
                     case 'date':

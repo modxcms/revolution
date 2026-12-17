@@ -313,6 +313,44 @@ class modTemplateVar extends modElement
     }
 
     /**
+     * URL prefixes available for the URL template variable input type.
+     *
+     * @var array
+     */
+    public const URL_PREFIXES = [
+        '' => '--',
+        'http://' => 'http://',
+        'https://' => 'https://',
+        'ftp://' => 'ftp://',
+        'mailto:' => 'mailto:',
+    ];
+
+    /**
+     * Strip all leading URL prefixes from a value so the selected prefix is only applied once.
+     *
+     * @param string $value
+     *
+     * @return string
+     */
+    public static function stripUrlPrefix($value)
+    {
+        $value = (string)$value;
+        $prefixes = array_keys(self::URL_PREFIXES);
+        do {
+            $stripped = false;
+            foreach ($prefixes as $prefix) {
+                if ($prefix !== '' && stripos($value, $prefix) === 0) {
+                    $value = substr($value, strlen($prefix));
+                    $stripped = true;
+                    break;
+                }
+            }
+        } while ($stripped);
+
+        return $value;
+    }
+
+    /**
      * Prepare the output in this method to allow processing of this without depending on the actual render of the output
      *
      * @param string  $value
