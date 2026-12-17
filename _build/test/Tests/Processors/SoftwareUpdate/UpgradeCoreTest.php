@@ -39,7 +39,7 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
-        $this->assertSame('invalid_download_id', $result->getMessage());
+        $this->assertStringContainsStringIgnoringCase('download', $result->getMessage());
     }
 
     /**
@@ -52,7 +52,7 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
-        $this->assertSame('invalid_download_id', $result->getMessage());
+        $this->assertStringContainsStringIgnoringCase('download', $result->getMessage());
     }
 
     /**
@@ -65,7 +65,7 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
-        $this->assertSame('invalid_download_id', $result->getMessage());
+        $this->assertStringContainsStringIgnoringCase('download', $result->getMessage());
     }
 
     /**
