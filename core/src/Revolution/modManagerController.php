@@ -1042,15 +1042,25 @@ abstract class modManagerController
 
         $index = false;
         $login = false;
+        $suffix = $this->modx->getOption('compress_css') ? '-min' : '';
 
         if ($this->theme != 'default') {
-            if (file_exists($managerPath . 'templates/' . $this->theme . '/css/index.css')) {
-                $this->setPlaceholder('indexCss', $managerUrl . 'templates/' . $this->theme . '/css/index.css');
+            $themePath = $managerPath . 'templates/' . $this->theme . '/css/';
+            $themeUrl = $managerUrl . 'templates/' . $this->theme . '/css/';
+
+            if (file_exists($themePath . 'index' . $suffix . '.css')) {
+                $this->setPlaceholder('indexCss', $themeUrl . 'index' . $suffix . '.css');
+                $index = true;
+            } elseif (file_exists($themePath . 'index.css')) {
+                $this->setPlaceholder('indexCss', $themeUrl . 'index.css');
                 $index = true;
             }
 
-            if (file_exists($managerPath . 'templates/' . $this->theme . '/css/login.css')) {
-                $this->setPlaceholder('loginCss', $managerUrl . 'templates/' . $this->theme . '/css/login.css');
+            if (file_exists($themePath . 'login' . $suffix . '.css')) {
+                $this->setPlaceholder('loginCss', $themeUrl . 'login' . $suffix . '.css');
+                $login = true;
+            } elseif (file_exists($themePath . 'login.css')) {
+                $this->setPlaceholder('loginCss', $themeUrl . 'login.css');
                 $login = true;
             }
         }
@@ -1059,11 +1069,19 @@ abstract class modManagerController
         $this->setPlaceholder('versionToken', $versionToken);
 
         if (!$index) {
-            $this->setPlaceholder('indexCss', $managerUrl . 'templates/default/css/index.css');
+            $file = 'index' . $suffix . '.css';
+            if (!file_exists($managerPath . 'templates/default/css/' . $file)) {
+                $file = 'index.css';
+            }
+            $this->setPlaceholder('indexCss', $managerUrl . 'templates/default/css/' . $file);
         }
 
         if (!$login) {
-            $this->setPlaceholder('loginCss', $managerUrl . 'templates/default/css/login.css');
+            $file = 'login' . $suffix . '.css';
+            if (!file_exists($managerPath . 'templates/default/css/' . $file)) {
+                $file = 'login.css';
+            }
+            $this->setPlaceholder('loginCss', $managerUrl . 'templates/default/css/' . $file);
         }
     }
 }

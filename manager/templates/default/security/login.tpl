@@ -12,7 +12,7 @@
             <link rel="apple-touch-icon" href="{$_config.manager_favicon_url}">
         {/if}
 
-        <link rel="stylesheet" type="text/css" href="{$_config.manager_url}templates/default/css/login{if $_config.compress_css}-min{/if}.css">
+        <link rel="stylesheet" type="text/css" href="{$loginCss}?v={$versionToken}">
     </head>
     <body id="login">
         {$onManagerLoginFormPrerender}

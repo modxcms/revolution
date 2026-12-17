@@ -133,6 +133,17 @@ class Update extends UpdateProcessor
                         if (!$widgetPlacement) {
                             $widgetPlacement = $this->modx->newObject(modDashboardWidgetPlacement::class);
                             $widgetPlacement->fromArray($key, '', true, true);
+
+                            $rankQuery = $this->modx->newQuery(modDashboardWidgetPlacement::class, [
+                                'dashboard' => $this->object->id,
+                                'user' => $user,
+                            ]);
+                            $rankQuery->select('MAX(' . $this->modx->escape('rank') . ')');
+                            $maxRank = 0;
+                            if ($rankQuery->prepare() && $rankQuery->stmt->execute()) {
+                                $maxRank = (int) $rankQuery->stmt->fetchColumn();
+                            }
+                            $widgetPlacement->set('rank', $maxRank + 1);
                             $widgetPlacement->save();
                         }
                     }
