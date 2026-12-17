@@ -402,11 +402,12 @@ class modOutputFilter
                         case 'divide':
                         case 'div':
                             /* Returns input divided by option (default: /2) */
-                            if (empty($m_val)) {
-                                $m_val = 2;
+                            $divisor = is_numeric($m_val) ? (float)$m_val : 0.0;
+                            if ($divisor == 0.0) {
+                                $divisor = 2.0;
                             }
                             if (!empty($output)) {
-                                $output = (float)$output / (float)$m_val;
+                                $output = (float)$output / $divisor;
                             } else {
                                 $output = 0;
                             }
@@ -415,10 +416,11 @@ class modOutputFilter
                         case 'modulus':
                         case 'mod':
                             /* Returns the option modulus on input (default: %2, returns 0 or 1) */
-                            if (empty($m_val)) {
-                                $m_val = 2;
+                            $divisor = is_numeric($m_val) ? (int)$m_val : 0;
+                            if ($divisor === 0) {
+                                $divisor = 2;
                             }
-                            $output = (float)$output % (float)$m_val;
+                            $output = (int)$output % $divisor;
                             break;
 
                         case 'default':
