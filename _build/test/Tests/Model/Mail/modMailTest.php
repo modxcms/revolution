@@ -141,4 +141,58 @@ class modMailTest extends MODxTestCase {
         ];
     }
 
+    /**
+     * The SMTP port fallback has to match the value the installer writes for the
+     * mail_smtp_port system setting (587), both when the setting is missing and
+     * when it exists with an empty value.
+     *
+     * @param mixed $configured The value to store in the config, or null to unset it
+     * @param mixed $expected   The expected mail_smtp_port attribute
+     * @dataProvider providerSmtpPort
+     */
+    public function testGetDefaultAttributesSmtpPort($configured, $expected)
+    {
+        $hadPort = array_key_exists('mail_smtp_port', $this->modx->config);
+        $port = $hadPort ? $this->modx->config['mail_smtp_port'] : null;
+        $hadUseSmtp = array_key_exists('mail_use_smtp', $this->modx->config);
+        $useSmtp = $hadUseSmtp ? $this->modx->config['mail_use_smtp'] : null;
+
+        try {
+            $this->modx->setOption('mail_use_smtp', true);
+            if ($configured === null) {
+                unset($this->modx->config['mail_smtp_port']);
+            } else {
+                $this->modx->setOption('mail_smtp_port', $configured);
+            }
+
+            $attributes = $this->mail->getDefaultAttributes();
+            $this->assertSame($expected, $attributes[modMail::MAIL_SMTP_PORT]);
+        } finally {
+            if ($hadPort) {
+                $this->modx->setOption('mail_smtp_port', $port);
+            } else {
+                unset($this->modx->config['mail_smtp_port']);
+            }
+            if ($hadUseSmtp) {
+                $this->modx->setOption('mail_use_smtp', $useSmtp);
+            } else {
+                unset($this->modx->config['mail_use_smtp']);
+            }
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public function providerSmtpPort()
+    {
+        return [
+            'setting missing' => [null, 587],
+            'setting empty' => ['', 587],
+            'setting set' => [2525, 2525],
+            'setting set as string' => ['2525', '2525'],
+            'setting zero' => [0, 0],
+        ];
+    }
+
 }

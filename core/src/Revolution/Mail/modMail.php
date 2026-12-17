@@ -260,7 +260,9 @@ abstract class modMail
             $default[modMail::MAIL_SMTP_HOSTS] = $this->modx->getOption('mail_smtp_hosts', null, 'localhost');
             $default[modMail::MAIL_SMTP_KEEPALIVE] = $this->modx->getOption('mail_smtp_keepalive', null, false);
             $default[modMail::MAIL_SMTP_PASS] = $this->modx->getOption('mail_smtp_pass', null, '');
-            $default[modMail::MAIL_SMTP_PORT] = $this->modx->getOption('mail_smtp_port', null, 25);
+            /* fallback matches the installer default in _build/data/transport.core.system_settings.php;
+               an empty setting value must not reach PHPMailer, which would fall back to port 25 itself */
+            $default[modMail::MAIL_SMTP_PORT] = $this->modx->getOption('mail_smtp_port', null, 587, true);
             $default[modMail::MAIL_SMTP_SECURE] = $this->modx->getOption('mail_smtp_secure', null, '');
             $default[modMail::MAIL_SMTP_AUTOTLS] = $this->modx->getOption('mail_smtp_autotls',null,true);
             $default[modMail::MAIL_SMTP_SINGLE_TO] = $this->modx->getOption('mail_smtp_single_to', null, false);
