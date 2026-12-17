@@ -338,7 +338,7 @@ class TopMenu
 
         foreach ($visible as $menu) {
             $sub = (!empty($menu['children'])) ? ' class="sub"' : '';
-            $smTpl = '<li id="'.$menu['id'].'"'.$sub.'>'."\n";
+            $smTpl = '<li id="' . $menu['id'] . '"' . $sub . '>' . "\n";
 
             $description = '';
             if ($this->showDescriptions && !empty($menu['description'])) {
