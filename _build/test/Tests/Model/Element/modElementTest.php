@@ -13,6 +13,7 @@ namespace MODX\Revolution\Tests\Model\Element;
 
 
 use MODX\Revolution\modElement;
+use MODX\Revolution\modPropertySet;
 use MODX\Revolution\MODxTestCase;
 
 /**
@@ -169,5 +170,81 @@ class modElementTest extends MODxTestCase {
 
         $tag = $element->getTag();
         $this->assertNotEmpty($tag);
+    }
+
+    /**
+     * Property definitions without a desc key must not trigger PHP warnings on get('properties').
+     *
+     * @dataProvider providerGetPropertiesWithoutDescKey
+     * @param array $propertyDefinition
+     * @param string $expectedDescTrans
+     */
+    public function testGetPropertiesWithoutDescKey(array $propertyDefinition, string $expectedDescTrans)
+    {
+        $this->assertGetPropertiesWithoutDescKey($this->modx->newObject(modElement::class), $propertyDefinition, $expectedDescTrans);
+    }
+
+    /**
+     * Same contract for the property set model.
+     *
+     * @dataProvider providerGetPropertiesWithoutDescKey
+     * @param array $propertyDefinition
+     * @param string $expectedDescTrans
+     */
+    public function testPropertySetGetPropertiesWithoutDescKey(array $propertyDefinition, string $expectedDescTrans)
+    {
+        $this->assertGetPropertiesWithoutDescKey($this->modx->newObject(modPropertySet::class), $propertyDefinition, $expectedDescTrans);
+    }
+
+    /**
+     * @param modElement|modPropertySet $object
+     * @param array $propertyDefinition
+     * @param string $expectedDescTrans
+     */
+    private function assertGetPropertiesWithoutDescKey($object, array $propertyDefinition, string $expectedDescTrans)
+    {
+        $object->set('properties', [$propertyDefinition]);
+
+        $warnings = [];
+        set_error_handler(static function ($severity, $message) use (&$warnings) {
+            if ($severity === E_WARNING) {
+                $warnings[] = $message;
+            }
+            return true;
+        }, E_WARNING);
+
+        try {
+            $properties = $object->get('properties');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings, 'Expected no PHP warnings for incomplete property definitions');
+        $this->assertArrayHasKey('desc', $properties[0]);
+        $this->assertSame('', $properties[0]['desc']);
+        $this->assertArrayHasKey('desc_trans', $properties[0]);
+        $this->assertSame($expectedDescTrans, $properties[0]['desc_trans']);
+    }
+
+    public function providerGetPropertiesWithoutDescKey()
+    {
+        return [
+            'missing desc' => [
+                ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar'],
+                '',
+            ],
+            'empty desc' => [
+                ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar', 'desc' => ''],
+                '',
+            ],
+            'null desc' => [
+                ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar', 'desc' => null],
+                '',
+            ],
+            'option without text' => [
+                ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar', 'options' => [['value' => 'a']]],
+                '',
+            ],
+        ];
     }
 }
