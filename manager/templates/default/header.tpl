@@ -119,9 +119,9 @@
                 </li>
                 {if $updates_has_updates}
                     <li id="modx-updates-badge" class="modx-updates-badge">
-                        <a href="?" title="{$_lang.updates_available}">
+                        <a href="?a=welcome" title="{$_lang.updates_available}">
                             <i class="icon icon-refresh"></i>
-                            <span class="modx-updates-count">{$updates_total} {$_lang.updates_badge}</span>
+                            <span class="modx-updates-count">{$updates_total}</span>
                         </a>
                     </li>
                 {/if}

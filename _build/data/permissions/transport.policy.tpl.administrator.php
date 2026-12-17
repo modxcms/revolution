@@ -801,6 +801,11 @@ $permissions[] = $xpdo->newObject(modAccessPermission::class, [
     'value' => true,
 ]);
 $permissions[] = $xpdo->newObject(modAccessPermission::class, [
+    'name' => 'upgrade_core',
+    'description' => 'perm.upgrade_core_desc',
+    'value' => true,
+]);
+$permissions[] = $xpdo->newObject(modAccessPermission::class, [
     'name' => 'usergroup_delete',
     'description' => 'perm.usergroup_delete_desc',
     'value' => true,

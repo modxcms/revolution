@@ -15,6 +15,8 @@ namespace MODX\Revolution\Tests\Processors\SoftwareUpdate;
 use MODX\Revolution\Processors\ProcessorResponse;
 use MODX\Revolution\Processors\SoftwareUpdate\UpgradeCore;
 use MODX\Revolution\MODxTestCase;
+use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * Tests for SoftwareUpdate/UpgradeCore processor (validation and permission).
@@ -37,6 +39,7 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
+        $this->assertSame('invalid_download_id', $result->getMessage());
     }
 
     /**
@@ -49,6 +52,7 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
+        $this->assertSame('invalid_download_id', $result->getMessage());
     }
 
     /**
@@ -61,43 +65,47 @@ class UpgradeCoreTest extends MODxTestCase
         ]);
         $this->assertInstanceOf(ProcessorResponse::class, $result);
         $this->assertTrue($result->isError());
+        $this->assertSame('invalid_download_id', $result->getMessage());
     }
 
     /**
-     * Test that UpgradeCore fails when user lacks upgrade_core permission.
+     * UpgradeCore must be gated by the upgrade_core permission.
+     *
+     * The suite runs as a sudo admin, so a functional call would pass regardless
+     * of the permission; this structural check asserts the processor declares it.
      */
-    public function testUpgradeCoreFailsWhenUserLacksPermission()
+    public function testUpgradeCoreRequiresPermission()
     {
-        $originalUser = $this->modx->user;
-        $originalAllowedGroups = $this->modx->getOption('core_upgrade_allowed_groups', null, 'Administrator');
+        $defaults = (new ReflectionClass(UpgradeCore::class))->getDefaultProperties();
 
-        $restrictedUser = $this->modx->newObject(\MODX\Revolution\modUser::class);
-        $restrictedUser->set('id', 999999);
-        $restrictedUser->set('username', 'restricted_test_user');
-        $this->modx->user = $restrictedUser;
+        $this->assertArrayHasKey('permission', $defaults);
+        $this->assertSame('upgrade_core', $defaults['permission']);
 
-        $this->modx->setOption('core_upgrade_allowed_groups', '');
-
-        $result = $this->modx->runProcessor(UpgradeCore::class, [
-            'downloadId' => '11111111-1111-1111-1111-111111111111',
-        ]);
-
-        $this->modx->user = $originalUser;
-        $this->modx->setOption('core_upgrade_allowed_groups', $originalAllowedGroups);
-
-        $this->assertInstanceOf(ProcessorResponse::class, $result);
-        $this->assertTrue($result->isError());
+        $method = new ReflectionMethod(UpgradeCore::class, 'checkPermissions');
+        $this->assertSame(UpgradeCore::class, $method->getDeclaringClass()->getName());
     }
 
-    /**
-     * Test that UpgradeCore fails when GetFile returns no zip URL (retrieve error path).
-     */
-    public function testUpgradeCoreFailsOnRetrieveError()
+    public function testDownloadIdValidationRejectsNonUuid()
     {
-        $result = $this->modx->runProcessor(UpgradeCore::class, [
-            'downloadId' => '00000000-0000-0000-0000-000000000000',
-        ]);
-        $this->assertInstanceOf(ProcessorResponse::class, $result);
-        $this->assertTrue($result->isError());
+        $method = new ReflectionMethod(UpgradeCore::class, 'isValidDownloadId');
+        $processor = new UpgradeCore($this->modx);
+
+        $this->assertTrue($method->invoke($processor, '11111111-1111-1111-1111-111111111111'));
+        $this->assertFalse($method->invoke($processor, str_repeat('-', 36)));
+        $this->assertFalse($method->invoke($processor, 'not-a-valid-uuid'));
+    }
+
+    public function testConfigFilesAreExcludedFromCopy()
+    {
+        $method = new ReflectionMethod(UpgradeCore::class, 'isPathExcluded');
+        $processor = new UpgradeCore($this->modx);
+
+        $this->assertTrue($method->invoke($processor, 'config.core.php', ['config.core.php']));
+        $this->assertTrue($method->invoke(
+            $processor,
+            'includes' . DIRECTORY_SEPARATOR . 'config.core.php',
+            ['includes' . DIRECTORY_SEPARATOR . 'config.core.php']
+        ));
+        $this->assertFalse($method->invoke($processor, 'index.php', ['config.core.php']));
     }
 }

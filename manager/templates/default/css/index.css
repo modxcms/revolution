@@ -23572,6 +23572,7 @@ ul.x-tab-strip-bottom .x-tab-left {
 }
 #modx-navbar #modx-site-info {
     font-size: 10px;
+    padding: 0 8px;
 }
 #modx-navbar #modx-site-info .site_name {
     color: #FFF;
@@ -23583,6 +23584,45 @@ ul.x-tab-strip-bottom .x-tab-left {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+#modx-navbar #modx-updates-badge {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    height: 44px;
+    justify-content: center;
+    padding: 0 10px;
+}
+#modx-navbar #modx-updates-badge a {
+    align-items: center;
+    color: #FFF;
+    display: flex;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.12);
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+#modx-navbar #modx-updates-badge a:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+#modx-navbar #modx-updates-badge .modx-updates-count {
+    background: #CF1124;
+    border-radius: 10px;
+    color: #FFF;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    padding: 0 6px;
+    min-width: 16px;
+    text-align: center;
+}
+.updates-package-names {
+    color: #999;
+    font-size: 11px;
+    margin-top: 4px;
 }
 
 #modx-leftbar-trigger {

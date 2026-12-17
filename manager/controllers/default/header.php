@@ -11,6 +11,7 @@
 
 use MODX\Revolution\modManagerController;
 use MODX\Revolution\modMenu;
+use MODX\Revolution\SoftwareUpdate\UpdateCache;
 use xPDO\xPDO;
 use xPDO\Cache\xPDOCacheManager;
 
@@ -126,26 +127,13 @@ class TopMenu
      */
     protected function getUpdatesCount()
     {
-        $key = 'mgr/providers/updates/modx-core';
-        $options = [
-            xPDO::OPT_CACHE_KEY => $this->modx->cacheManager->getOption('cache_packages_key', null, 'packages'),
-            xPDO::OPT_CACHE_HANDLER => $this->modx->cacheManager->getOption(
-                'cache_packages_handler',
-                null,
-                $this->modx->cacheManager->getOption(xPDO::OPT_CACHE_HANDLER)
-            ),
-        ];
-        $data = $this->modx->cacheManager->get($key, $options);
-        if (!is_array($data)) {
+        $canUpgradeCore = $this->modx->hasPermission('upgrade_core');
+        $canManagePackages = $this->modx->hasPermission('packages');
+        if (!$canUpgradeCore && !$canManagePackages) {
             return ['modx' => 0, 'extras' => 0, 'total' => 0];
         }
-        $modx = (int) (!empty($data['modx']['updateable']));
-        $extras = (int) (!empty($data['extras']['updateable']) ? $data['extras']['updateable'] : 0);
-        return [
-            'modx' => $modx,
-            'extras' => $extras,
-            'total' => $modx + $extras,
-        ];
+
+        return UpdateCache::getCounts(UpdateCache::getData($this->modx), $canUpgradeCore, $canManagePackages);
     }
 
     /**

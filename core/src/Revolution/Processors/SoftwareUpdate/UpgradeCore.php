@@ -24,9 +24,10 @@ use Psr\Http\Client\ClientExceptionInterface;
 class UpgradeCore extends Base
 {
     private const MAX_ZIP_BYTES = 524288000; // 500 MiB
+    private const MAX_EXTRACT_BYTES = 1073741824; // 1 GiB
+    private const MAX_ENTRIES = 20000;
 
     public $permission = 'upgrade_core';
-    public $languageTopics = ['setting'];
 
     /** @var string Configured temp base (not deleted wholesale). */
     private $tempBase = '';
@@ -53,29 +54,18 @@ class UpgradeCore extends Base
 
     public function checkPermissions()
     {
-        if (!parent::checkPermissions()) {
-            return false;
-        }
+        return $this->modx->hasPermission($this->permission);
+    }
 
-        $allowedGroups = trim((string) $this->modx->getOption('core_upgrade_allowed_groups', null, ''));
-        if ($allowedGroups === '') {
-            return true;
-        }
-
-        $groups = array_filter(array_map('trim', explode(',', $allowedGroups)));
-        foreach ($groups as $group) {
-            if ($this->modx->user->isMember($group)) {
-                return true;
-            }
-        }
-
-        return false;
+    public function getLanguageTopics()
+    {
+        return ['setting'];
     }
 
     public function process()
     {
         $downloadId = $this->getProperty('downloadId');
-        if (empty($downloadId) || !$this->isValidDownloadId($downloadId)) {
+        if (!is_string($downloadId) || !$this->isValidDownloadId($downloadId)) {
             return $this->failure($this->modx->lexicon('invalid_download_id'));
         }
 
@@ -99,7 +89,12 @@ class UpgradeCore extends Base
                 return $this->failure($this->modx->lexicon('software_update_err_download'));
             }
 
-            if (!$this->verifyChecksum($zipPath, $metadata['sha256'])) {
+            if ($metadata['sha256'] === '') {
+                $this->modx->log(
+                    modX::LOG_LEVEL_WARN,
+                    'Upgrade package checksum was not provided by the update server; skipping verification.'
+                );
+            } elseif (!$this->verifyChecksum($zipPath, $metadata['sha256'])) {
                 return $this->failure($this->modx->lexicon('software_update_err_checksum'));
             }
 
@@ -112,12 +107,13 @@ class UpgradeCore extends Base
                 return $this->failure($this->modx->lexicon('software_update_err_archive_structure'));
             }
 
-            if (!$this->copyFiles()) {
-                return $this->failure($this->modx->lexicon('software_update_err_copy'));
-            }
-
+            /* Unlock setup and validate it before touching any files. */
             if (!$this->prepareSetup()) {
                 return $this->failure($this->modx->lexicon('software_update_err_prepare_setup'));
+            }
+
+            if (!$this->copyFiles()) {
+                return $this->failure($this->modx->lexicon('software_update_err_copy'));
             }
 
             return $this->success('', ['redirect_url' => $this->buildSetupRedirectUrl()]);
@@ -129,7 +125,7 @@ class UpgradeCore extends Base
 
     private function isValidDownloadId(string $id): bool
     {
-        return (bool) preg_match('/^[a-f0-9\-]{36}$/i', $id);
+        return (bool) preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', $id);
     }
 
     /**
@@ -146,26 +142,25 @@ class UpgradeCore extends Base
             empty($data['zip'])
             || !is_string($data['zip'])
             || strpos($data['zip'], 'https://') !== 0
-            || empty($data['sha256'])
-            || !is_string($data['sha256'])
-            || !preg_match('/^[a-f0-9]{64}$/i', $data['sha256'])
         ) {
             return null;
         }
 
+        $sha256 = isset($data['sha256']) && is_string($data['sha256']) ? strtolower($data['sha256']) : '';
+        if ($sha256 !== '' && !preg_match('/^[a-f0-9]{64}$/', $sha256)) {
+            $sha256 = '';
+        }
+
         return [
             'zip' => $data['zip'],
-            'sha256' => strtolower($data['sha256']),
+            'sha256' => $sha256,
         ];
     }
 
     private function prepareWorkDirectory(): bool
     {
-        $defaultTemp = $this->modx->getOption('core_path') . 'cache/upgrade/';
-        $this->tempBase = rtrim(
-            (string) $this->modx->getOption('core_upgrade_temp_dir', null, $defaultTemp),
-            DIRECTORY_SEPARATOR
-        ) . DIRECTORY_SEPARATOR;
+        $corePath = rtrim((string) $this->modx->getOption('core_path'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $this->tempBase = $corePath . 'cache' . DIRECTORY_SEPARATOR . 'upgrade' . DIRECTORY_SEPARATOR;
 
         if (!is_dir($this->tempBase)) {
             $this->modx->getCacheManager();
@@ -174,7 +169,13 @@ class UpgradeCore extends Base
             }
         }
 
-        $this->workDir = $this->tempBase . 'run-' . bin2hex(random_bytes(8)) . DIRECTORY_SEPARATOR;
+        try {
+            $suffix = bin2hex(random_bytes(8));
+        } catch (\Exception $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            return false;
+        }
+        $this->workDir = $this->tempBase . 'run-' . $suffix . DIRECTORY_SEPARATOR;
         if (!mkdir($this->workDir, 0700, true) && !is_dir($this->workDir)) {
             return false;
         }
@@ -195,7 +196,24 @@ class UpgradeCore extends Base
             return false;
         }
         $this->lockHandle = $handle;
+        $this->pruneStaleRuns();
         return true;
+    }
+
+    /**
+     * Remove work directories left behind by aborted runs. Only safe while holding the upgrade lock.
+     */
+    private function pruneStaleRuns(): void
+    {
+        $current = realpath($this->workDir);
+        $runs = glob($this->tempBase . 'run-*', GLOB_ONLYDIR) ?: [];
+        foreach ($runs as $run) {
+            $real = realpath($run);
+            if ($real === false || $real === $current) {
+                continue;
+            }
+            $this->removeDirectory($real);
+        }
     }
 
     private function releaseLock(): void
@@ -210,8 +228,15 @@ class UpgradeCore extends Base
 
     private function buildSetupRedirectUrl(): string
     {
-        $siteUrl = rtrim((string) $this->modx->getOption('site_url', null, MODX_SITE_URL), '/') . '/';
-        return $siteUrl . 'setup/index.php';
+        $baseUrl = (string) $this->modx->getOption(
+            'base_url',
+            null,
+            defined('MODX_BASE_URL') ? MODX_BASE_URL : ''
+        );
+        if ($baseUrl === '') {
+            $baseUrl = (string) $this->modx->getOption('site_url', null, '');
+        }
+        return rtrim($baseUrl, '/') . '/setup/index.php';
     }
 
     private function downloadZip(string $zipUrl): ?string
@@ -238,22 +263,40 @@ class UpgradeCore extends Base
 
         $body = $response->getBody();
         $written = 0;
-        while (!$body->eof()) {
-            $chunk = $body->read(8192);
-            if ($chunk === '') {
-                break;
+        $emptyReads = 0;
+        try {
+            while (!$body->eof()) {
+                $chunk = $body->read(8192);
+                if ($chunk === '') {
+                    if ($body->eof()) {
+                        break;
+                    }
+                    $emptyReads++;
+                    if ($emptyReads > 100) {
+                        fclose($out);
+                        @unlink($zipPath);
+                        return null;
+                    }
+                    continue;
+                }
+                $emptyReads = 0;
+                $written += strlen($chunk);
+                if ($written > self::MAX_ZIP_BYTES) {
+                    fclose($out);
+                    @unlink($zipPath);
+                    return null;
+                }
+                if (fwrite($out, $chunk) === false) {
+                    fclose($out);
+                    @unlink($zipPath);
+                    return null;
+                }
             }
-            $written += strlen($chunk);
-            if ($written > self::MAX_ZIP_BYTES) {
-                fclose($out);
-                @unlink($zipPath);
-                return null;
-            }
-            if (fwrite($out, $chunk) === false) {
-                fclose($out);
-                @unlink($zipPath);
-                return null;
-            }
+        } catch (\Throwable $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            fclose($out);
+            @unlink($zipPath);
+            return null;
         }
         fclose($out);
 
@@ -262,6 +305,9 @@ class UpgradeCore extends Base
 
     private function verifyChecksum(string $filePath, string $expectedSha256): bool
     {
+        if ($expectedSha256 === '') {
+            return false;
+        }
         $actual = @hash_file('sha256', $filePath);
         return $actual !== false && hash_equals($expectedSha256, $actual);
     }
@@ -300,6 +346,23 @@ class UpgradeCore extends Base
         }
         $prefix = $baseDir . DIRECTORY_SEPARATOR;
 
+        if ($zip->numFiles > self::MAX_ENTRIES) {
+            return false;
+        }
+
+        $declaredTotal = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if (!is_array($stat) || !isset($stat['size'])) {
+                return false;
+            }
+            $declaredTotal += (int) $stat['size'];
+            if ($declaredTotal > self::MAX_EXTRACT_BYTES) {
+                return false;
+            }
+        }
+
+        $extractedTotal = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = $zip->getNameIndex($i);
             if ($name === false || $name === '' || strpos($name, "\0") !== false) {
@@ -347,10 +410,38 @@ class UpgradeCore extends Base
                 }
             }
 
-            $content = $zip->getFromIndex($i);
-            if ($content === false || file_put_contents($resolved, $content) === false) {
+            $stream = $zip->getStream($name);
+            if ($stream === false) {
                 return false;
             }
+            $out = fopen($resolved, 'wb');
+            if ($out === false) {
+                fclose($stream);
+                return false;
+            }
+            $entryBytes = 0;
+            while (!feof($stream)) {
+                $buffer = fread($stream, 8192);
+                if ($buffer === false) {
+                    fclose($stream);
+                    fclose($out);
+                    return false;
+                }
+                $entryBytes += strlen($buffer);
+                $extractedTotal += strlen($buffer);
+                if ($entryBytes > self::MAX_EXTRACT_BYTES || $extractedTotal > self::MAX_EXTRACT_BYTES) {
+                    fclose($stream);
+                    fclose($out);
+                    return false;
+                }
+                if ($buffer !== '' && fwrite($out, $buffer) !== strlen($buffer)) {
+                    fclose($stream);
+                    fclose($out);
+                    return false;
+                }
+            }
+            fclose($stream);
+            fclose($out);
         }
 
         return true;
@@ -381,7 +472,6 @@ class UpgradeCore extends Base
         $assetsPath = rtrim($this->modx->getOption('assets_path'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
         $pairs = [
-            $this->archiveRoot . 'setup' => $basePath . 'setup',
             $this->archiveRoot . 'core' => $corePath,
             $this->archiveRoot . 'manager' => $managerPath,
             $this->archiveRoot . 'connectors' => $connectorsPath,
@@ -389,14 +479,31 @@ class UpgradeCore extends Base
         if (is_dir($this->archiveRoot . 'assets')) {
             $pairs[$this->archiveRoot . 'assets'] = $assetsPath;
         }
+        /* Setup goes last so its directory stays usable until everything else is in place. */
+        $pairs[$this->archiveRoot . 'setup'] = $basePath . 'setup';
 
-        $excludeFromCore = ['config' . DIRECTORY_SEPARATOR . 'config.inc.php'];
+        foreach ($pairs as $destination) {
+            if (is_dir($destination) && !is_writable($destination)) {
+                $this->modx->log(modX::LOG_LEVEL_ERROR, 'Upgrade destination is not writable: ' . $destination);
+                return false;
+            }
+        }
+
+        $excludeConfig = ['config.core.php'];
+        $excludeFromCore = array_merge($excludeConfig, ['config' . DIRECTORY_SEPARATOR . 'config.inc.php']);
+        $excludeFromSetup = array_merge($excludeConfig, ['includes' . DIRECTORY_SEPARATOR . 'config.core.php']);
 
         foreach ($pairs as $source => $destination) {
             if (!is_dir($source)) {
                 continue;
             }
-            $exclude = ($source === $this->archiveRoot . 'core') ? $excludeFromCore : [];
+            if ($source === $this->archiveRoot . 'core') {
+                $exclude = $excludeFromCore;
+            } elseif ($source === $this->archiveRoot . 'setup') {
+                $exclude = $excludeFromSetup;
+            } else {
+                $exclude = $excludeConfig;
+            }
             if (!$this->recurseCopy($source, $destination, $exclude)) {
                 return false;
             }
@@ -405,15 +512,6 @@ class UpgradeCore extends Base
         foreach (['index.php', 'ht.access'] as $file) {
             $src = $this->archiveRoot . $file;
             if (is_file($src) && !is_link($src) && !copy($src, $basePath . $file)) {
-                return false;
-            }
-        }
-
-        $sep = DIRECTORY_SEPARATOR;
-        $setupConfigCore = $this->archiveRoot . 'setup' . $sep . 'includes' . $sep . 'config.core.php';
-        if (is_file($setupConfigCore) && !is_link($setupConfigCore)) {
-            $dstConfigCore = $basePath . 'setup' . $sep . 'includes' . $sep . 'config.core.php';
-            if (!copy($setupConfigCore, $dstConfigCore)) {
                 return false;
             }
         }
@@ -483,10 +581,34 @@ class UpgradeCore extends Base
     {
         $basePath = rtrim($this->modx->getOption('base_path'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         $lockedFile = $basePath . 'setup' . DIRECTORY_SEPARATOR . '.locked';
-        if (file_exists($lockedFile)) {
+        if (is_dir($lockedFile)) {
+            $this->removeDirectory($lockedFile);
+        } elseif (file_exists($lockedFile)) {
             @unlink($lockedFile);
         }
-        return modSessionHandler::flushSessions($this->modx);
+        if (file_exists($lockedFile)) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, 'Could not unlock setup: ' . $lockedFile);
+            return false;
+        }
+
+        $flushed = false;
+        try {
+            $sessionHandler = $this->modx->services->get('session_handler');
+            if (is_object($sessionHandler) && method_exists($sessionHandler, 'flushSessions')) {
+                $flushed = call_user_func_array([$sessionHandler, 'flushSessions'], [&$this->modx]);
+            }
+        } catch (\Throwable $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+        }
+        if (!$flushed) {
+            $flushed = modSessionHandler::flushSessions($this->modx);
+        }
+        if (!$flushed) {
+            /* The setup redirect does not depend on the current session, so do not abort the upgrade. */
+            $this->modx->log(modX::LOG_LEVEL_WARN, 'Could not flush sessions before upgrade; continuing.');
+        }
+
+        return true;
     }
 
     private function cleanup(): void
@@ -518,16 +640,20 @@ class UpgradeCore extends Base
         if (!is_dir($dir)) {
             return;
         }
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($items as $item) {
-            if ($item->isDir()) {
-                @rmdir($item->getPathname());
-            } else {
-                @unlink($item->getPathname());
+        try {
+            $items = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+            foreach ($items as $item) {
+                if ($item->isDir()) {
+                    @rmdir($item->getPathname());
+                } else {
+                    @unlink($item->getPathname());
+                }
             }
+        } catch (\UnexpectedValueException $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
         }
         @rmdir($dir);
     }

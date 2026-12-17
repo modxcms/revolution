@@ -18,8 +18,8 @@
                         </span>
                         {if $extras.names}
                             <div class="updates-package-names">
-                                {foreach $extras.names as $pkgName name="pkgList"}
-                                    {if $pkgList@index < 10}{$pkgName|escape}{if $pkgList@index < 9}, {/if}{/if}
+                                {foreach $extras.names as $pkgName}
+                                    {if $pkgName@index < 10}{$pkgName|escape}{if !$pkgName@last && $pkgName@index < 9}, {/if}{/if}
                                 {/foreach}
                                 {if $extras.updateable > 10} ...{/if}
                             </div>
@@ -27,8 +27,12 @@
                     </td>
                     <td><span class="updates-available">{$_lang.updates_available}</span></td>
                     <td>
-                        <a href="{$_config.manager_url}?a=workspaces"
-                           class="dashboard-button package">{$_lang.updates_update}</a>
+                        {if $can_manage_packages && $can_workspaces}
+                            <a href="{$_config.manager_url}?a=workspaces"
+                               class="dashboard-button package">{$_lang.updates_update}</a>
+                        {else}
+                            <button class="dashboard-button package" disabled>{$_lang.updates_update}</button>
+                        {/if}
                     </td>
                 </tr>
             {else}
@@ -43,16 +47,20 @@
                 {if $modx.updateable}
                     <td><span class="updates-available">{$modx.latest.version}</span></td>
                     <td>
-                        <a href="javascript:;"
-                            data-download-id="{$modx.latest.downloadId}"
-                            class="dashboard-button modx modx-upgrade-btn">
-                            {$_lang.updates_upgrade_modx}
-                        </a>
-                        <a href="javascript:;"
-                            data-download-id="{$modx.latest.downloadId}"
-                            class="dashboard-button modx modx-download-link">
-                            {$_lang.download}
-                        </a>
+                        {if $can_upgrade_core}
+                            <a href="javascript:;"
+                                data-download-id="{$modx.latest.downloadId}"
+                                class="dashboard-button modx modx-upgrade-btn">
+                                {$_lang.updates_upgrade_modx}
+                            </a>
+                            <a href="javascript:;"
+                                data-download-id="{$modx.latest.downloadId}"
+                                class="dashboard-button modx modx-download-link">
+                                {$_lang.download}
+                            </a>
+                        {else}
+                            <button class="dashboard-button modx" disabled>{$_lang.updates_upgrade_modx}</button>
+                        {/if}
                     </td>
                 {else}
                     <td><span class="updates-ok">{$_lang.updates_ok}</span></td>
@@ -79,12 +87,18 @@
                 MODx.Ajax.request({
                     url: MODx.config.connector_url,
                     params: { action: action, downloadId: downloadId },
+                    auth: MODx.siteId,
+                    timeout: 0,
                     listeners: {
-                        success: function(response) {
-                            onSuccess(response, mask);
+                        success: {
+                            fn: function(response) {
+                                onSuccess(response, mask);
+                            }
                         },
-                        failure: function() {
-                            mask.hide();
+                        failure: {
+                            fn: function() {
+                                mask.hide();
+                            }
                         }
                     }
                 });
