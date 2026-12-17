@@ -761,7 +761,9 @@ class modResource extends modAccessibleSimpleObject implements modResourceInterf
      * @param integer $user
      * @param array   $options An array of options for the lock.
      *
-     * @return boolean True if the lock was successful.
+     * @return bool|int True if the lock was successful, the id of the user holding
+     *                  the lock if it is held by another user, or false if the
+     *                  lock could not be added.
      */
     public function addLock($user = 0, array $options = [])
     {
