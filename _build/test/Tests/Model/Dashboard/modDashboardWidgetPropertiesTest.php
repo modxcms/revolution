@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of the MODX Revolution package.
  *
@@ -10,7 +11,6 @@
  * @package modx-test
  */
 namespace MODX\Revolution\Tests\Model\Dashboard;
-
 
 use MODX\Revolution\modDashboardWidget;
 use MODX\Revolution\modManagerController;
