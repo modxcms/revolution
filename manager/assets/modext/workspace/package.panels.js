@@ -133,7 +133,7 @@ Ext.extend(MODx.panel.PackageBeforeInstall, MODx.panel.PackageMetaPanel,{
             this.addTab(_('changelog'), 'changelog', meta);
         }
         if(meta.requires != undefined){
-            this.addDependenciesTab('Dependencies', 'dependencies', meta, record);
+            this.addDependenciesTab(_('dependencies'), 'dependencies', meta, record);
         } else {
             setupoptionsBtn.enable().setText(_('setup_options')).syncSize();
             installBtn.enable().setText(_('continue')).syncSize();

@@ -44,7 +44,7 @@ Ext.extend(MODx.panel.Workspace,MODx.Panel ,{
 				,id: 'packages-breadcrumbs'
 				,desc: _('packages_desc')
 				,root : {
-					text : 'Packages List'
+					text : _('packages')
 					,className: 'first'
 					,root: true
 					,pnl: 'modx-panel-packages'
