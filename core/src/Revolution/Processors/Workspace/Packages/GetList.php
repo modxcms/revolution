@@ -88,7 +88,7 @@ class GetList extends GetListProcessor
      */
     public function beforeIteration(array $list)
     {
-        $this->updatesCacheExpire = $this->modx->getOption('auto_check_pkg_updates_cache_expire', null, 5) * 60;
+        $this->updatesCacheExpire = $this->modx->getOption('auto_check_pkg_updates_cache_expire', null, 15) * 60;
         $this->modx->getVersionData();
         $this->productVersion = $this->modx->version['code_name'] . '-' . $this->modx->version['full_version'];
         return $list;
@@ -196,7 +196,7 @@ class GetList extends GetListProcessor
     public function checkForUpdates(modTransportPackage $package, array $packageArray)
     {
         $updates = ['count' => 0];
-        if ($package->get('provider') > 0 && $this->modx->getOption('auto_check_pkg_updates', null, false)) {
+        if ($package->get('provider') > 0 && $this->modx->getOption('auto_check_pkg_updates', null, true)) {
             $updateCacheKey = 'mgr/providers/updates/' . $package->get('provider') . '/' . $package->get('signature');
             $updateCacheOptions = [
                 xPDO::OPT_CACHE_KEY => $this->modx->cacheManager->getOption(

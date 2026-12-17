@@ -53,7 +53,7 @@ class GetNodes extends Processor
             'noMenu' => false,
             'debug' => false,
             'nodeField' => $this->modx->getOption('resource_tree_node_name', null, 'pagetitle'),
-            'nodeFieldFallback' => $this->modx->getOption('resource_tree_node_name_fallback', null, 'pagetitle'),
+            'nodeFieldFallback' => $this->modx->getOption('resource_tree_node_name_fallback', null, 'alias'),
             'qtipField' => $this->modx->getOption('resource_tree_node_tooltip', null, ''),
             'currentResource' => false,
             'currentAction' => false,
@@ -167,8 +167,8 @@ class GetNodes extends Processor
                 "(SELECT COUNT(*) FROM {$this->modx->getTableName(modResource::class)} WHERE context_key = modContext.{$this->modx->escape('key')} AND id IN ({$this->defaultRootId})) > 0",
             ]);
         }
-        if ($this->modx->getOption('context_tree_sort', null, false)) {
-            $ctxSortBy = $this->modx->getOption('context_tree_sortby', null, 'key');
+        if ($this->modx->getOption('context_tree_sort', null, true)) {
+            $ctxSortBy = $this->modx->getOption('context_tree_sortby', null, 'rank');
             $ctxSortDir = $this->modx->getOption('context_tree_sortdir', null, 'ASC');
             $c->sortby($this->modx->getSelectColumns(modContext::class, 'modContext', '', [$ctxSortBy]), $ctxSortDir);
         }

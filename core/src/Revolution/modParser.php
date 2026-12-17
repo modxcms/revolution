@@ -508,7 +508,7 @@ class modParser
                         $elementOutput= $element->process($tagPropString);
                     }
                     elseif(!empty($tagName)) {
-                        if ($this->modx->getOption('log_snippet_not_found', null, false)) {
+                        if ($this->modx->getOption('log_snippet_not_found', null, true)) {
                             $this->modx->log(xPDO::LOG_LEVEL_ERROR, "Could not find snippet with name {$tagName}.");
                         }
                     }

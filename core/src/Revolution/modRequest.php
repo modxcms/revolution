@@ -74,7 +74,7 @@ class modRequest
         $this->loadErrorHandler();
 
         // If enabled, send the X-Powered-By header to identify this site as running MODX, per discussion in #12882
-        if ($this->modx->getOption('send_poweredby_header', null, true)) {
+        if ($this->modx->getOption('send_poweredby_header', null, false)) {
             $version = $this->modx->getVersionData();
             header("X-Powered-By: MODX {$version['code_name']}");
         }
@@ -83,13 +83,13 @@ class modRequest
         $this->modx->invokeEvent('OnHandleRequest');
         if (!$this->modx->checkSiteStatus()) {
             header($_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable');
-            if (!$this->modx->getOption('site_unavailable_page', null, 1)) {
+            if (!$this->modx->getOption('site_unavailable_page', null, 0)) {
                 $this->modx->resource = $this->modx->newObject(modDocument::class);
                 $this->modx->resource->template = 0;
                 $this->modx->resource->content = $this->modx->getOption('site_unavailable_message');
             } else {
                 $this->modx->resourceMethod = "id";
-                $this->modx->resourceIdentifier = $this->modx->getOption('site_unavailable_page', null, 1);
+                $this->modx->resourceIdentifier = $this->modx->getOption('site_unavailable_page', null, 0);
             }
         } else {
             $this->checkPublishStatus();
@@ -359,7 +359,7 @@ class modRequest
             $identifier = $this->modx->getOption('site_start', null, 1);
             $this->modx->resourceMethod = 'id';
         } elseif ($this->modx->getOption('friendly_urls', null, false) && $this->modx->resourceMethod == 'alias') {
-            $containerSuffix = trim($this->modx->getOption('container_suffix', null, ''));
+            $containerSuffix = trim($this->modx->getOption('container_suffix', null, '/'));
             $found = $this->modx->findResource($identifier);
             if ($found === false && !empty ($containerSuffix)) {
                 $suffixLen = strlen($containerSuffix);
@@ -423,7 +423,7 @@ class modRequest
         $depth = ($depth <= 0) ? 99 : $depth + 1;
 
         modX:: sanitize($_GET, $modxtags, $depth);
-        if ($this->modx->getOption('allow_tags_in_post', null, true)) {
+        if ($this->modx->getOption('allow_tags_in_post', null, false)) {
             modX:: sanitize($_POST);
         } else {
             modX:: sanitize($_POST, $modxtags, $depth);
