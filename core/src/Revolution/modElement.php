@@ -154,6 +154,9 @@ class modElement extends modAccessibleSimpleObject
         /* automatically translate lexicon descriptions */
         if ($k == 'properties' && !empty($value) && is_array($value) && is_object($this->xpdo) && $this->xpdo instanceof modX && $this->xpdo->lexicon) {
             foreach ($value as &$property) {
+                if (!is_array($property)) {
+                    continue;
+                }
                 if (!empty($property['lexicon'])) {
                     if (strpos($property['lexicon'], ':') !== false) {
                         $this->xpdo->lexicon->load('en:' . $property['lexicon']);
@@ -162,12 +165,19 @@ class modElement extends modAccessibleSimpleObject
                     }
                     $this->xpdo->lexicon->load($property['lexicon']);
                 }
-                $property['desc_trans'] = $this->xpdo->lexicon($property['desc']);
+                $property['name'] = $property['name'] ?? '';
+                $property['desc'] = $property['desc'] ?? '';
+                $property['desc_trans'] = $property['desc'] !== '' ? $this->xpdo->lexicon($property['desc']) : '';
+                $property['value'] = $property['value'] ?? null;
+                $property['options'] = $property['options'] ?? [];
                 $property['area'] = !empty($property['area']) ? $property['area'] : '';
                 $property['area_trans'] = !empty($property['area']) ? $this->xpdo->lexicon($property['area']) : '';
 
-                if (!empty($property['options'])) {
+                if (!empty($property['options']) && is_array($property['options'])) {
                     foreach ($property['options'] as &$option) {
+                        if (!is_array($option)) {
+                            continue;
+                        }
                         if (empty($option['text']) && !empty($option['name'])) {
                             $option['text'] = $option['name'];
                             unset($option['name']);
@@ -176,10 +186,12 @@ class modElement extends modAccessibleSimpleObject
                             $option['value'] = $option[0];
                             unset($option[0]);
                         }
-                        $option['name'] = $this->xpdo->lexicon($option['text']);
+                        $option['name'] = $this->xpdo->lexicon($option['text'] ?? '');
                     }
+                    unset($option);
                 }
             }
+            unset($property);
         }
 
         return $value;
