@@ -265,7 +265,7 @@ class SecurityLoginManagerController extends modManagerController
             $hash = $this->modx->sanitizeString($_GET['modhash']);
             $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
-            $registry = $this->modx->getService('registry', modRegistry::class)
+            $registry = $this->modx->registry
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
             $registry->subscribe('/pwd/change/' . $key);
@@ -296,7 +296,7 @@ class SecurityLoginManagerController extends modManagerController
             $hash = $this->modx->sanitizeString($_GET['magiclink']);
             $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
-            $registry = $this->modx->getService('registry', 'registry.modRegistry')
+            $registry = $this->modx->registry
                 ->getRegister('user', 'registry.modDbRegister');
             $registry->connect();
             $registry->subscribe('/pwd/magiclink/' . $key);
@@ -418,7 +418,7 @@ class SecurityLoginManagerController extends modManagerController
         if (!empty($hash)) {
             $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
-            $registry = $this->modx->getService('registry', modRegistry::class)
+            $registry = $this->modx->registry
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
             $registry->subscribe('/pwd/change/' . $key);
@@ -541,7 +541,7 @@ class SecurityLoginManagerController extends modManagerController
         $hash = bin2hex(random_bytes(32));
 
         /** @var modRegistry $registry */
-        $registry = $this->modx->getService('registry', modRegistry::class);
+        $registry = $this->modx->registry;
         /** @var modDbRegister $register */
         $register = $registry->getRegister('user', modDbRegister::class);
         $register->connect();
