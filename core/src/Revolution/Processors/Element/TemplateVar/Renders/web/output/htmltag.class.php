@@ -17,9 +17,8 @@ use MODX\Revolution\modTemplateVarOutputRender;
 class modTemplateVarOutputRenderHtmlTag extends modTemplateVarOutputRender {
     public function process($value,array $params = []) {
         $value= $this->tv->parseInput($value, "||", "array");
-        $tagid = !empty($params['tagid']) ? $params['tagid'] : '';
+        $tagid = !empty($params['id']) ? htmlspecialchars($params['id'], ENT_QUOTES) : '';
         $tagname = !empty($params['tagname']) ? $params['tagname'] : 'div';
-        $id = 'tv'.$this->tv->get('name');
         $tagvalue = '';
         $o = '';
         /* Loop through a list of tags */
@@ -37,8 +36,8 @@ class modTemplateVarOutputRenderHtmlTag extends modTemplateVarOutputRender {
                 'style' => !empty($params['style']) ? $params['style'] : null,
             ];
             foreach ($attr as $k => $v) $attributes.= ($v ? ' '.$k.'="'.$v.'"' : '');
-            if (!empty($params['attrib'])) {
-                $attributes .= ' '.$params['attrib'];
+            if (!empty($params['attributes'])) {
+                $attributes .= ' ' . $params['attributes'];
             }
 
             /* Output the HTML Tag */
@@ -51,8 +50,8 @@ class modTemplateVarOutputRenderHtmlTag extends modTemplateVarOutputRender {
                 'style' => !empty($params['style']) ? $params['style'] : null,
             ];
             foreach ($attr as $k => $v) $attributes.= ($v ? ' '.$k.'="'.$v.'"' : '');
-            if (!empty($params['attrib'])) {
-                $attributes .= ' '.$params['attrib']; /* add extra */
+            if (!empty($params['attributes'])) {
+                $attributes .= ' ' . $params['attributes']; /* add extra */
             }
 
             /* Output the HTML Tag */

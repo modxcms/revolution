@@ -27,7 +27,7 @@ class modTemplateVarOutputRenderImage extends modTemplateVarOutputRender {
                 $attributes = [];
                 $attr = [
                     'src' => $src,
-                    'id' => ($params['id'] ? $params['id'] : ''),
+                    'id' => ($params['id'] ? htmlspecialchars($params['id'], ENT_QUOTES) : ''),
                     'class' => $params['class'],
                     'alt' => htmlspecialchars($params['alttext']),
                     'style' => $params['style']
