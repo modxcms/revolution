@@ -448,15 +448,15 @@ class modOutputFilter
 
                         case 'strftime':
                         case 'date':
-                            /* See PHP's strftime - http://www.php.net/manual/en/function.strftime.php */
+                            /* Accept both PHP date() formats and legacy strftime() formats. */
                             if (empty($m_val)) {
-                                $m_val = "%A, %d %B %Y %H:%M:%S";
+                                $m_val = '%A, %d %B %Y %H:%M:%S';
                                 /* @todo this should be modx default date/time format? Lexicon? */
                             }
                             if (($value = filter_var($output, FILTER_VALIDATE_INT)) === false) {
                                 $value = strtotime($output);
                             }
-                            $output = ($value !== false) ? strftime($m_val, $value) : '';
+                            $output = ($value !== false) ? $this->formatDate($m_val, $value) : '';
                             break;
 
                         case 'strtotime':
@@ -478,13 +478,13 @@ class modOutputFilter
                             }
                             if (!empty($output)) {
                                 $time = strtotime($output);
+                                $timeString = $this->formatDate('%I:%M %p', $time);
                                 if ($time >= strtotime('today')) {
-                                    $output = $this->modx->lexicon('today_at', ['time' => strftime('%I:%M %p', $time)]);
+                                    $output = $this->modx->lexicon('today_at', ['time' => $timeString]);
                                 } elseif ($time >= strtotime('yesterday')) {
-                                    $output = $this->modx->lexicon('yesterday_at',
-                                        ['time' => strftime('%I:%M %p', $time)]);
+                                    $output = $this->modx->lexicon('yesterday_at', ['time' => $timeString]);
                                 } else {
-                                    $output = strftime($m_val, $time);
+                                    $output = $this->formatDate($m_val, $time);
                                 }
                             } else {
                                 $output = '&mdash;';
@@ -856,6 +856,418 @@ class modOutputFilter
         // If we got here, it means we found no incorrect or unexpected values in the array, the conditions should be
         // legal.
         return true;
+    }
+
+    /**
+     * Formats a timestamp, accepting both date() and legacy strftime() formats.
+     *
+     * Legacy strftime() formats are localized via IntlDateFormatter when the intl
+     * extension is available. When intl is not available, the filter falls back to
+     * a date()-based conversion that preserves formatting but uses English names.
+     *
+     * @param string $format The format supplied to the date filter.
+     * @param int $timestamp The timestamp to format.
+     *
+     * @return string The formatted date.
+     */
+    private function formatDate($format, $timestamp)
+    {
+        if (strpos($format, '%') === false) {
+            return date($format, $timestamp);
+        }
+
+        if (class_exists(\IntlDateFormatter::class)) {
+            try {
+                return $this->formatStrftimeIntl($format, $timestamp);
+            } catch (\Throwable $e) {
+                // Fall back to the date()-based conversion when Intl cannot format.
+            }
+        }
+
+        return $this->formatStrftimeDateFallback($format, $timestamp);
+    }
+
+    /**
+     * Formats a legacy strftime() format using IntlDateFormatter for locale-aware
+     * names and date() for numeric tokens to preserve existing output.
+     *
+     * @param string $format The strftime() format.
+     * @param int $timestamp The timestamp to format.
+     *
+     * @return string The formatted date.
+     */
+    private function formatStrftimeIntl($format, $timestamp)
+    {
+        $locale = $this->getOutputDateLocale();
+        $timezone = date_default_timezone_get();
+        $length = strlen($format);
+        $output = '';
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $format[$i];
+            if ($char !== '%' || $i + 1 >= $length) {
+                $output .= $char;
+                continue;
+            }
+
+            $token = $format[$i + 1];
+            $i++;
+
+            switch ($token) {
+                case '%':
+                    $output .= '%';
+                    break;
+                case 'a':
+                    $output .= $this->intlDatePattern($timestamp, 'EEE', $locale, $timezone);
+                    break;
+                case 'A':
+                    $output .= $this->intlDatePattern($timestamp, 'EEEE', $locale, $timezone);
+                    break;
+                case 'h':
+                case 'b':
+                    $output .= $this->intlDatePattern($timestamp, 'MMM', $locale, $timezone);
+                    break;
+                case 'B':
+                    $output .= $this->intlDatePattern($timestamp, 'MMMM', $locale, $timezone);
+                    break;
+                case 'p':
+                    $output .= $this->intlDatePattern($timestamp, 'a', $locale, $timezone);
+                    break;
+                case 'P':
+                    $output .= strtolower($this->intlDatePattern($timestamp, 'a', $locale, $timezone));
+                    break;
+                case 'c':
+                    $output .= $this->intlDateTime(
+                        $timestamp,
+                        \IntlDateFormatter::LONG,
+                        \IntlDateFormatter::MEDIUM,
+                        $locale,
+                        $timezone
+                    );
+                    break;
+                case 'x':
+                    $output .= $this->intlDateTime(
+                        $timestamp,
+                        \IntlDateFormatter::SHORT,
+                        \IntlDateFormatter::NONE,
+                        $locale,
+                        $timezone
+                    );
+                    break;
+                case 'X':
+                    $output .= $this->intlDateTime(
+                        $timestamp,
+                        \IntlDateFormatter::NONE,
+                        \IntlDateFormatter::MEDIUM,
+                        $locale,
+                        $timezone
+                    );
+                    break;
+                case 'r':
+                    $output .= $this->intlDatePattern($timestamp, 'hh:mm:ss a', $locale, $timezone);
+                    break;
+                case 'C':
+                    $output .= sprintf('%02d', floor((int) date('Y', $timestamp) / 100));
+                    break;
+                case 'd':
+                    $output .= date('d', $timestamp);
+                    break;
+                case 'D':
+                    $output .= date('m/d/y', $timestamp);
+                    break;
+                case 'e':
+                    $output .= sprintf('%2d', (int) date('j', $timestamp));
+                    break;
+                case 'F':
+                    $output .= date('Y-m-d', $timestamp);
+                    break;
+                case 'g':
+                    $output .= date('y', $timestamp);
+                    break;
+                case 'G':
+                    $output .= date('Y', $timestamp);
+                    break;
+                case 'H':
+                    $output .= date('H', $timestamp);
+                    break;
+                case 'I':
+                    $output .= date('h', $timestamp);
+                    break;
+                case 'j':
+                    $output .= sprintf('%03d', ((int) date('z', $timestamp)) + 1);
+                    break;
+                case 'l':
+                    $output .= date('g', $timestamp);
+                    break;
+                case 'm':
+                    $output .= date('m', $timestamp);
+                    break;
+                case 'M':
+                    $output .= date('i', $timestamp);
+                    break;
+                case 'n':
+                    $output .= "\n";
+                    break;
+                case 'R':
+                    $output .= date('H:i', $timestamp);
+                    break;
+                case 's':
+                    $output .= date('U', $timestamp);
+                    break;
+                case 'S':
+                    $output .= date('s', $timestamp);
+                    break;
+                case 't':
+                    $output .= "\t";
+                    break;
+                case 'T':
+                    $output .= date('H:i:s', $timestamp);
+                    break;
+                case 'u':
+                    $output .= date('N', $timestamp);
+                    break;
+                case 'U':
+                case 'V':
+                case 'W':
+                    $output .= date('W', $timestamp);
+                    break;
+                case 'w':
+                    $output .= date('w', $timestamp);
+                    break;
+                case 'y':
+                    $output .= date('y', $timestamp);
+                    break;
+                case 'Y':
+                    $output .= date('Y', $timestamp);
+                    break;
+                case 'z':
+                    $output .= date('O', $timestamp);
+                    break;
+                case 'Z':
+                    $output .= date('T', $timestamp);
+                    break;
+                default:
+                    $output .= '%' . $token;
+                    break;
+            }
+        }
+
+        return $output;
+    }
+
+    /**
+     * Formats a timestamp with an ICU pattern.
+     *
+     * @param int $timestamp The timestamp to format.
+     * @param string $pattern The ICU pattern.
+     * @param string $locale The locale to use.
+     * @param string $timezone The timezone to use.
+     *
+     * @return string The formatted value.
+     */
+    private function intlDatePattern($timestamp, $pattern, $locale, $timezone)
+    {
+        $formatter = new \IntlDateFormatter(
+            $locale,
+            \IntlDateFormatter::NONE,
+            \IntlDateFormatter::NONE,
+            $timezone,
+            null,
+            $pattern
+        );
+        if ($formatter === null) {
+            throw new \RuntimeException('Unable to create IntlDateFormatter.');
+        }
+        $formatted = $formatter->format($timestamp);
+        if ($formatted === false) {
+            throw new \RuntimeException('Unable to format date with IntlDateFormatter.');
+        }
+
+        return $formatted;
+    }
+
+    /**
+     * Formats a timestamp with predefined Intl date/time styles.
+     *
+     * @param int $timestamp The timestamp to format.
+     * @param int $dateType The Intl date type.
+     * @param int $timeType The Intl time type.
+     * @param string $locale The locale to use.
+     * @param string $timezone The timezone to use.
+     *
+     * @return string The formatted value.
+     */
+    private function intlDateTime($timestamp, $dateType, $timeType, $locale, $timezone)
+    {
+        $formatter = new \IntlDateFormatter($locale, $dateType, $timeType, $timezone);
+        if ($formatter === null) {
+            throw new \RuntimeException('Unable to create IntlDateFormatter.');
+        }
+        $formatted = $formatter->format($timestamp);
+        if ($formatted === false) {
+            throw new \RuntimeException('Unable to format date with IntlDateFormatter.');
+        }
+
+        return $formatted;
+    }
+
+    /**
+     * Resolves the locale used for localized date output.
+     *
+     * @return string
+     */
+    private function getOutputDateLocale()
+    {
+        $locale = (string) $this->modx->getOption('locale', null, '', true);
+        if ($locale === '' || $locale === '0') {
+            $locale = (string) setlocale(LC_ALL, '0');
+        }
+
+        $parts = preg_split('/[;,]/', $locale);
+        $locale = is_array($parts) && !empty($parts[0]) ? trim($parts[0]) : $locale;
+        $locale = preg_replace('/\..*$/', '', $locale);
+        $locale = preg_replace('/@.*$/', '', $locale);
+        $locale = trim((string) $locale);
+
+        if ($locale === '' || $locale === '0' || $locale === 'C' || $locale === 'POSIX') {
+            return 'en_US';
+        }
+
+        return $locale;
+    }
+
+    /**
+     * Formats a legacy strftime() format without the intl extension.
+     *
+     * PHP date() has no 1-based day-of-year, century or space-padded day
+     * specifiers, so those strftime tokens are replaced by placeholders and
+     * filled in after formatting.
+     *
+     * @param string $format The strftime() format.
+     * @param int $timestamp The timestamp to format.
+     *
+     * @return string The formatted date.
+     */
+    private function formatStrftimeDateFallback($format, $timestamp)
+    {
+        $converted = self::convertDateFormat($format);
+        $output = date($converted, $timestamp);
+
+        $replacements = [];
+        if (strpos($converted, "\x01") !== false) {
+            $replacements["\x01"] = sprintf('%03d', ((int) date('z', $timestamp)) + 1);
+        }
+        if (strpos($converted, "\x02") !== false) {
+            $replacements["\x02"] = sprintf('%02d', floor((int) date('Y', $timestamp) / 100));
+        }
+        if (strpos($converted, "\x03") !== false) {
+            $replacements["\x03"] = sprintf('%2d', (int) date('j', $timestamp));
+        }
+        if (empty($replacements)) {
+            return $output;
+        }
+
+        return str_replace(array_keys($replacements), $replacements, $output);
+    }
+
+    /**
+     * Converts a legacy strftime() format to a PHP date() format.
+     *
+     * date() formats are returned unchanged so a system setting such as
+     * manager_date_format can be passed directly to the filter. Literal text
+     * in strftime() formats is escaped, because date() treats many plain
+     * letters as specifiers.
+     *
+     * Tokens without an exact date() equivalent (%U, %W, %g, %G) are
+     * approximated with ISO week / calendar year. Locale-specific names and
+     * representations (%A, %b, %c, %x, %X) follow the C locale, since date()
+     * does not honour setlocale(). Mixing date() escape sequences with
+     * strftime tokens in one format is not supported.
+     *
+     * @param string $format The format supplied to the date filter.
+     *
+     * @return string A date() compatible format string.
+     */
+    private static function convertDateFormat($format)
+    {
+        $tokens = [
+            'a' => 'D',
+            'A' => 'l',
+            'b' => 'M',
+            'B' => 'F',
+            'c' => 'D M d H:i:s Y',
+            'C' => "\x02",
+            'd' => 'd',
+            'D' => 'm/d/y',
+            'e' => "\x03",
+            'F' => 'Y-m-d',
+            'g' => 'y',
+            'G' => 'Y',
+            'h' => 'M',
+            'H' => 'H',
+            'I' => 'h',
+            'j' => "\x01",
+            'l' => 'g',
+            'm' => 'm',
+            'M' => 'i',
+            'n' => "\n",
+            'p' => 'A',
+            'P' => 'a',
+            'r' => 'h:i:s A',
+            'R' => 'H:i',
+            's' => 'U',
+            'S' => 's',
+            't' => "\t",
+            'T' => 'H:i:s',
+            'u' => 'N',
+            'U' => 'W',
+            'V' => 'W',
+            'w' => 'w',
+            'W' => 'W',
+            'x' => 'm/d/y',
+            'X' => 'H:i:s',
+            'y' => 'y',
+            'Y' => 'Y',
+            'z' => 'O',
+            'Z' => 'T',
+        ];
+
+        if (strpos($format, '%') === false) {
+            return $format;
+        }
+
+        /* Characters date() interprets as specifiers, plus its escape character. */
+        $dateChars = 'dDjlNSwzWFmMntLoYyaAgGhHisuveIOPTZcrUBXpx\\';
+        $length = strlen($format);
+        $converted = '';
+        for ($i = 0; $i < $length; $i++) {
+            $char = $format[$i];
+
+            if ($char === '%' && $i + 1 < $length) {
+                $next = $format[$i + 1];
+                $i++;
+                if ($next === '%') {
+                    $converted .= '\\%';
+                } elseif (isset($tokens[$next])) {
+                    $converted .= $tokens[$next];
+                } else {
+                    /* An unsupported token is literal text. */
+                    $converted .= '\\%';
+                    if (strpos($dateChars, $next) !== false) {
+                        $converted .= '\\';
+                    }
+                    $converted .= $next;
+                }
+                continue;
+            }
+
+            if ($char === '%' || strpos($dateChars, $char) !== false) {
+                $converted .= '\\';
+            }
+            $converted .= $char;
+        }
+
+        return $converted;
     }
 
     /**

@@ -509,6 +509,99 @@ goes here'
     }
 
     /**
+     * Tests the :date filter with both date() and legacy strftime() formats.
+     *
+     * @param string $value
+     * @param string $format
+     * @param string $expected
+     *
+     * @dataProvider providerDate
+     */
+    public function testDate($value, $format, $expected)
+    {
+        $this->modx->setPlaceholder('utp', $value);
+        $this->tag->set('name', 'utp:date=`' . $format . '`');
+        $o = $this->tag->process();
+        $this->assertEquals($expected, $o);
+    }
+
+    /**
+     * @return array
+     */
+    public function providerDate()
+    {
+        return [
+            ['2026-12-04 10:30:00', 'Y-m-d', '2026-12-04'],
+            ['2026-12-04 10:30:00', '%Y-%m-%d', '2026-12-04'],
+            ['2026-12-04 10:30:00', '%H:%M', '10:30'],
+            ['2026-12-04 10:30:00', '%Y-%m-%d at %H:%M', '2026-12-04 at 10:30'],
+            ['2026-12-04 10:30:00', '%Y-%m-%dT%H:%M:%S', '2026-12-04T10:30:00'],
+            ['2026-12-04 10:30:00', '%d/%m/%Y (Test)', '04/12/2026 (Test)'],
+            ['2026-12-04 10:30:00', '%Y%%', '2026%'],
+            ['2026-12-04 10:30:00', '50% off %Y', '50% off 2026'],
+            ['2026-12-04 10:30:00', '%j', '338'],
+            ['2026-12-04 10:30:00', '%C', '20'],
+            ['2026-12-04 10:30:00', '%%', '%'],
+            ['2026-12-04 10:30:00', '100%%', '100%'],
+            ['2026-12-04 10:30:00', '%i', '%i'],
+            ['2026-12-04 10:30:00', 'Expires %Y', 'Expires 2026'],
+            ['2026-12-04 10:30:00', 'Team B %Y', 'Team B 2026'],
+            ['2026-12-04 10:30:00', 'Box %Y', 'Box 2026'],
+            ['2026-12-04 10:30:00', 'Xmas %Y', 'Xmas 2026'],
+            ['2026-12-04 10:30:00', '%Y p', '2026 p'],
+        ];
+    }
+
+    /**
+     * Tests that the legacy :strftime alias keeps working.
+     */
+    public function testStrftimeAlias()
+    {
+        $this->modx->setPlaceholder('utp', '2026-12-04 10:30:00');
+        $this->tag->set('name', 'utp:strftime=`%Y-%m-%d`');
+        $this->assertEquals('2026-12-04', $this->tag->process());
+    }
+
+    /**
+     * Tests the :fuzzydate filter with a legacy strftime format.
+     */
+    public function testFuzzydate()
+    {
+        $this->modx->setPlaceholder('utp', '2020-01-01 10:30:00');
+        $this->tag->set('name', 'utp:fuzzydate=`%b %e`');
+        $this->assertEquals('Jan  1', $this->tag->process());
+    }
+
+    /**
+     * Tests that locale-dependent strftime tokens use the MODX locale.
+     */
+    public function testDateUsesSiteLocaleForStrftimeNames()
+    {
+        if (!class_exists(\IntlDateFormatter::class)) {
+            $this->markTestSkipped('intl extension is required for localized strftime output.');
+        }
+
+        $previousLocale = $this->modx->getOption('locale');
+        $this->modx->setOption('locale', 'ru_RU.UTF-8');
+
+        try {
+            $this->modx->setPlaceholder('utp', '2026-12-04 10:30:00');
+            $this->tag->set('name', 'utp:date=`%A, %d %B %Y`');
+            $output = $this->tag->process();
+
+            $timestamp = strtotime('2026-12-04 10:30:00');
+            $timezone = date_default_timezone_get();
+            $day = (new \IntlDateFormatter('ru_RU', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'EEEE'))->format($timestamp);
+            $month = (new \IntlDateFormatter('ru_RU', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'MMMM'))->format($timestamp);
+            $expected = $day . ', 04 ' . $month . ' 2026';
+
+            $this->assertEquals($expected, $output);
+        } finally {
+            $this->modx->setOption('locale', $previousLocale);
+        }
+    }
+
+    /**
      * Tests the :default filter
      *
      * @param string $value
@@ -754,7 +847,7 @@ goes here'
         $this->tag->set('name','utp:jsToBottom=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->jscripts);
         unset($this->modx->jscripts[$value]);
@@ -783,7 +876,7 @@ goes here'
         $this->tag->set('name','utp:jsToHead=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->sjscripts);
         unset($this->modx->sjscripts[$value]);
