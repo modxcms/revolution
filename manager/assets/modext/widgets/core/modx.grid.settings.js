@@ -216,6 +216,11 @@ MODx.grid.SettingsGrid = function(config = {}) {
                     }
                 }
                 var o = MODx.load(xt);
+                if (o instanceof Ext.form.ComboBox) {
+                    // Keep the value if the text doesn't match a label on blur (remote store not loaded yet,
+                    // or label cleared when the editor opens) instead of clearing the setting
+                    o.assertValue = MODx.grid.SettingsGrid.prototype.keepValueOnBlur;
+                }
                 return new Ext.grid.GridEditor(o);
             }
             return Ext.grid.ColumnModel.prototype.getCellEditor.call(this, colIndex, rowIndex);
@@ -389,21 +394,60 @@ Ext.extend(MODx.grid.SettingsGrid,MODx.grid.Grid,{
             f = MODx.grid.Grid.prototype.rendPassword;
             return this.renderEditableColumn(f)(v,md,rec,ri,ci,s,g);
         } else if (r.xtype.substr(0,5) == 'combo' || r.xtype.substr(0,10) == 'modx-combo') {
-            var cm = g.getColumnModel();
-            var ed = cm.getCellEditor(ci,ri);
-            if (!ed) {
-                var o = Ext.ComponentMgr.create({xtype: r.xtype || 'textfield'});
-                ed = new Ext.grid.GridEditor(o);
-                cm.setEditor(ci,ed);
-            }
-            if (ed.store && !ed.store.isLoaded && ed.config.mode != 'local') {
-                ed.store.load();
-                ed.store.isLoaded = true;
-            }
-            f = Ext.util.Format.comboRenderer(ed.field,v);
+            f = Ext.util.Format.comboRenderer(this.getRendererCombo(r.xtype),v);
             return this.renderEditableColumn(f)(v,md,rec,ri,ci,s,g);
         }
         return this.renderEditableColumn()(v,md,rec,ri,ci,s,g);
+    }
+
+    /**
+     * Gets the combo box that is used to render the values of an xtype. It is
+     * created only once, and its remote store is loaded before the grid is
+     * refreshed to show the display values.
+     *
+     * @param {String} xtype
+     *
+     * @returns {Ext.form.ComboBox}
+     */
+    ,getRendererCombo: function(xtype) {
+        this.rendererCombos = this.rendererCombos || {};
+        var combo = this.rendererCombos[xtype];
+        if (!combo) {
+            combo = this.rendererCombos[xtype] = Ext.ComponentMgr.create({xtype: xtype});
+            if (combo.store && combo.mode !== 'local') {
+                combo.store.load({
+                    params: {start: 0, limit: 0}
+                    ,scope: this
+                    ,callback: function() {
+                        if (!this.isDestroyed) {
+                            this.getView().refresh();
+                        }
+                    }
+                });
+            }
+        }
+        return combo;
+    }
+
+    /**
+     * assertValue replacement for the combo boxes used as cell editors (called in the scope of the combo box).
+     * Keeps the current value when the text doesn't match a label on blur, e.g. because the remote store isn't
+     * loaded yet or the label was cleared when the editor opened, instead of clearing the setting.
+     */
+    ,keepValueOnBlur: function() {
+        var v = this.value;
+        if (this.forceSelection && v !== undefined && v !== null && v !== ''
+            && !this.findRecord(this.displayField, this.getRawValue())) {
+            var rec = this.findRecord(this.valueField, v);
+            if (rec) {
+                this.setRawValue(rec.get(this.displayField));
+                return;
+            }
+            if (this.mode == 'remote' && !this.store.getCount()) {
+                return;
+            }
+        }
+        return Ext.form.ComboBox.prototype.assertValue.apply(this, arguments);
     }
 
     /**
