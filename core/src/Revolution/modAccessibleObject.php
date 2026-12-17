@@ -318,7 +318,7 @@ class modAccessibleObject extends xPDOObject
     /**
      * Find access policies applicable to this object in a specific context.
      *
-     * @access protected
+     * @access public
      *
      * @param string $context A key identifying a specific context to use when
      *                        searching for the applicable policies. If not provided, the current
