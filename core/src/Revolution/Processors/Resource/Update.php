@@ -75,6 +75,7 @@ use MODX\Revolution\modX;
 class Update extends UpdateProcessor
 {
     use ActionAccessTrait;
+    use Trash\GetDeletedResourcesTrait;
 
     public $classKey = modResource::class;
     public $languageTopics = ['resource'];
@@ -936,6 +937,10 @@ class Update extends UpdateProcessor
         }
 
         $returnArray['preview_url'] = $this->object->getPreviewUrl();
+
+        if (!empty($this->resourceUnDeleted) || !empty($this->resourceDeleted)) {
+            $this->updateDeletedResourceCount($returnArray);
+        }
 
         return $this->success('', $returnArray);
     }
