@@ -245,6 +245,23 @@ class modElementTest extends MODxTestCase {
                 ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar', 'options' => [['value' => 'a']]],
                 '',
             ],
+            'non-array option' => [
+                ['name' => 'foo', 'type' => 'textfield', 'value' => 'bar', 'options' => ['scalar-option']],
+                '',
+            ],
         ];
+    }
+
+    /**
+     * Non-array property definitions are skipped instead of raising a PHP error.
+     */
+    public function testNonArrayPropertyDefinitionIsSkipped()
+    {
+        foreach ([modElement::class, modPropertySet::class] as $class) {
+            $object = $this->modx->newObject($class);
+            $object->set('properties', ['not-an-array']);
+
+            $this->assertSame(['not-an-array'], $object->get('properties'));
+        }
     }
 }
