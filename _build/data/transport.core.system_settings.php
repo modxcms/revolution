@@ -446,8 +446,8 @@ $settings['photo_profile_source']->fromArray([
 $settings['default_per_page'] = $xpdo->newObject(modSystemSetting::class);
 $settings['default_per_page']->fromArray([
   'key' => 'default_per_page',
-  'value' => '20',
-  'xtype' => 'textfield',
+  'value' => 20,
+  'xtype' => 'numberfield',
   'namespace' => 'core',
   'area' => 'manager',
   'editedon' => null,
@@ -1648,8 +1648,8 @@ $settings['session_cookie_samesite']->fromArray(array (
 $settings['session_gc_maxlifetime'] = $xpdo->newObject(modSystemSetting::class);
 $settings['session_gc_maxlifetime']->fromArray([
   'key' => 'session_gc_maxlifetime',
-  'value' => '604800',
-  'xtype' => 'textfield',
+  'value' => 604800,
+  'xtype' => 'numberfield',
   'namespace' => 'core',
   'area' => 'session',
   'editedon' => null,
@@ -2134,24 +2134,6 @@ $settings['error_log_filepath']->fromArray([
 $settings['passwordless_activated'] = $xpdo->newObject(modSystemSetting::class);
 $settings['passwordless_activated']->fromArray([
     'key' => 'passwordless_activated',
-    'value' => true,
-    'xtype' => 'combo-boolean',
-    'namespace' => 'core',
-    'area' => 'authentication',
-    'editedon' => null,
-], '', true, true);
-$settings['passwordless_expiration'] = $xpdo->newObject(modSystemSetting::class);
-$settings['passwordless_expiration']->fromArray([
-    'key' => 'passwordless_expiration',
-    'value' => '3600',
-    'xtype' => 'textfield',
-    'namespace' => 'core',
-    'area' => 'authentication',
-    'editedon' => null,
-], '', true, true);
-$settings['passwordless_activated'] = $xpdo->newObject(modSystemSetting::class);
-$settings['passwordless_activated']->fromArray([
-    'key' => 'passwordless_activated',
     'value' => false,
     'xtype' => 'combo-boolean',
     'namespace' => 'core',
@@ -2161,8 +2143,8 @@ $settings['passwordless_activated']->fromArray([
 $settings['passwordless_expiration'] = $xpdo->newObject(modSystemSetting::class);
 $settings['passwordless_expiration']->fromArray([
     'key' => 'passwordless_expiration',
-    'value' => '3600',
-    'xtype' => 'textfield',
+    'value' => 3600,
+    'xtype' => 'numberfield',
     'namespace' => 'core',
     'area' => 'authentication',
     'editedon' => null,
