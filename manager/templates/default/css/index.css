@@ -30032,3 +30032,13 @@ html[dir=rtl] .x-hide-offsets {
 .x-datetime-inline-editor .x-datetime-wrap {
     margin-top: 0 !important;
 }
+/* Manager header: keep all headnav icons on one row when the update badge is present. */
+@media screen and (max-width: 640px) {
+    #modx-navbar #modx-headnav li {
+        flex-basis: 25%;
+    }
+    #modx-navbar #modx-updates-badge {
+        height: 40px;
+        width: auto;
+    }
+}
