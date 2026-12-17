@@ -28,11 +28,7 @@ class modDashboardSnippetWidget extends modDashboardWidgetInterface
         );
         if ($snippet) {
             $snippet->setCacheable(false);
-            $content = $snippet->process(
-                [
-                'controller' => $this->controller,
-                ]
-            );
+            $content = $snippet->process($this->getScriptProperties());
         } else {
             $content = '';
         }

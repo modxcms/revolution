@@ -30,9 +30,19 @@ class Update extends UpdateProcessor
      */
     public function beforeSet()
     {
-        if ($properties = $this->getProperty('properties')) {
+        $properties = $this->getProperty('properties');
+        if ($properties !== null) {
             if (is_string($properties)) {
-                $properties = json_decode($properties, true);
+                if ($properties === '') {
+                    $properties = null;
+                } else {
+                    $decoded = json_decode($properties, true);
+                    if (json_last_error() !== JSON_ERROR_NONE) {
+                        /* Invalid JSON: leave the stored properties untouched. */
+                        return parent::beforeSet();
+                    }
+                    $properties = $decoded;
+                }
             }
             $this->setProperty('properties', $properties);
         }

@@ -152,7 +152,28 @@ abstract class modDashboardWidgetInterface
     }
 
     /**
+     * Get the properties configured on this widget, parsed and merged with the base
+     * script properties available to every widget.
+     *
+     * Widget properties take precedence over the properties defined on the element
+     * being processed. A widget property named "controller" is always overridden by
+     * the currently loaded manager controller.
+     *
+     * @return array
+     */
+    protected function getScriptProperties()
+    {
+        $properties = $this->modx->getParser()->parseProperties($this->widget->get('properties'));
+        $properties['controller'] = $this->controller;
+
+        return $properties;
+    }
+
+    /**
      * Render the widget content as if it were a Snippet
+     *
+     * Widget properties are made available as variables; variables that already
+     * exist in the closure scope (e.g. $content) take precedence over them.
      *
      * @param string $content
      * @return string
@@ -172,8 +193,6 @@ abstract class modDashboardWidgetInterface
             return eval($content);
         };
 
-        return $closure([
-            'controller' => $this->controller,
-        ]);
+        return $closure($this->getScriptProperties());
     }
 }
