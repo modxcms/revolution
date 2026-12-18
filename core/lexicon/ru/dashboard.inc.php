@@ -31,6 +31,8 @@ $_lang['updates_available'] = 'Доступны обновления';
 $_lang['updates_update'] = 'Обновить';
 $_lang['updates_ok'] = 'Актуальный';
 $_lang['updates_extras'] = 'Пакеты';
+$_lang['updates_upgrade_modx'] = 'Обновить MODX';
+$_lang['updates_upgrading'] = 'Обновление MODX...';
 
 $_lang['quicklinks'] = 'Быстрые ссылки';
 $_lang['security_notices'] = 'Безопасность';

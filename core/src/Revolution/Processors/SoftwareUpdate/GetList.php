@@ -26,7 +26,13 @@ use MODX\Revolution\modX;
  */
 class GetList extends Base
 {
+    public $permission = 'packages';
     public $installedVersionData;
+
+    public function checkPermissions()
+    {
+        return $this->modx->hasPermission('upgrade_core') || $this->modx->hasPermission('packages');
+    }
 
     public function initialize()
     {
@@ -85,32 +91,37 @@ class GetList extends Base
         $categoryData = [];
         if ($listData) {
             $listData = json_decode($listData, true);
-            $upgrades = $listData['upgrades'];
-            $selectedUpgrade = null;
-            if (!empty($upgrades)) {
+            $upgrades = is_array($listData) ? ($listData['upgrades'] ?? null) : null;
+            if (is_array($upgrades)) {
+                $selectedUpgrade = null;
                 $i = 0;
                 $upgradesCount = count($upgrades);
                 if ($upgradesCount === 1) {
                     $categoryData['updateable'] = 1;
                     $selectedUpgrade = $upgrades[array_key_first($upgrades)];
-                } else {
+                } elseif ($upgradesCount > 1) {
                     foreach ($upgrades as $upgrade) {
                         $selectedUpgrade = $upgrade;
                         break;
                     }
                     $categoryData['updateable'] = (int)version_compare($this->installedVersionData['full_version'], $upgrade['version'], '<');
                 }
-                if ($categoryData['updateable']) {
-                    /*
-                        NOTE: This is superfluous now, but is done in preparation
-                        for iterating through multiple displayable versions
-                    */
-                    $categoryData['versions'][$i]['version'] = $selectedUpgrade['version'];
-                    $urlSegments = explode('/', trim($selectedUpgrade['url'], '/'));
-                    $categoryData['versions'][$i]['downloadId'] = $urlSegments[count($urlSegments) - 2];
+                if (!empty($selectedUpgrade) && !empty($categoryData['updateable'])) {
+                    $version = isset($selectedUpgrade['version']) ? (string) $selectedUpgrade['version'] : '';
+                    $url = isset($selectedUpgrade['url']) ? (string) $selectedUpgrade['url'] : '';
+                    $urlSegments = explode('/', trim($url, '/'));
+                    $downloadId = count($urlSegments) > 1 ? $urlSegments[count($urlSegments) - 2] : '';
+                    if ($version !== '' && $downloadId !== '') {
+                        /*
+                            NOTE: This is superfluous now, but is done in preparation
+                            for iterating through multiple displayable versions
+                        */
+                        $categoryData['versions'][$i]['version'] = $version;
+                        $categoryData['versions'][$i]['downloadId'] = $downloadId;
 
-                    $categoryData['latest']['version'] = $categoryData['versions'][0]['version'];
-                    $categoryData['latest']['downloadId'] = $categoryData['versions'][0]['downloadId'];
+                        $categoryData['latest']['version'] = $categoryData['versions'][0]['version'];
+                        $categoryData['latest']['downloadId'] = $categoryData['versions'][0]['downloadId'];
+                    }
                 }
             }
         }

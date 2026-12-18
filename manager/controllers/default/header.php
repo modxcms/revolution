@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of MODX Revolution.
  *
@@ -10,6 +11,7 @@
 
 use MODX\Revolution\modManagerController;
 use MODX\Revolution\modMenu;
+use MODX\Revolution\SoftwareUpdate\UpdateCache;
 use xPDO\xPDO;
 use xPDO\Cache\xPDOCacheManager;
 
@@ -111,7 +113,27 @@ class TopMenu
             'userImage' => $this->getUserImage(),
         ];
 
+        $updateCount = $this->getUpdatesCount();
+        $placeholders['updates_total'] = $updateCount['total'];
+        $placeholders['updates_has_updates'] = $updateCount['total'] > 0;
+
         $this->controller->setPlaceholders($placeholders);
+    }
+
+    /**
+     * Get update counts from cache (same as dashboard updates widget) for navbar badge.
+     *
+     * @return array{modx: int, extras: int, total: int}
+     */
+    protected function getUpdatesCount()
+    {
+        $canUpgradeCore = $this->modx->hasPermission('upgrade_core');
+        $canManagePackages = $this->modx->hasPermission('packages');
+        if (!$canUpgradeCore && !$canManagePackages) {
+            return ['modx' => 0, 'extras' => 0, 'total' => 0];
+        }
+
+        return UpdateCache::getCounts(UpdateCache::getData($this->modx), $canUpgradeCore, $canManagePackages);
     }
 
     /**

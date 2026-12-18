@@ -845,3 +845,14 @@ $_lang['setting_passwordless_expiration_desc'] = 'How long a one-time login link
 
 $_lang['setting_static_elements_html_extension'] = 'Static elements html extension';
 $_lang['setting_static_elements_html_extension_desc'] = 'The extension for files used by static elements with HTML content.';
+
+$_lang['invalid_download_id'] = 'Invalid download ID.';
+$_lang['software_update_err_retrieve'] = 'Could not retrieve upgrade package URL.';
+$_lang['software_update_err_temp_dir'] = 'Could not create or write to temporary directory.';
+$_lang['software_update_err_download'] = 'Could not download upgrade package.';
+$_lang['software_update_err_checksum'] = 'Downloaded package checksum verification failed.';
+$_lang['software_update_err_extract'] = 'Could not extract upgrade package.';
+$_lang['software_update_err_archive_structure'] = 'Upgrade archive has unexpected structure.';
+$_lang['software_update_err_copy'] = 'Could not copy upgrade files.';
+$_lang['software_update_err_prepare_setup'] = 'Could not prepare setup (unlock or flush sessions).';
+$_lang['software_update_err_busy'] = 'Another core upgrade is already running. Try again in a moment.';

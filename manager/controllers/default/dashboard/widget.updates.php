@@ -4,7 +4,7 @@ use MODX\Revolution\modX;
 use MODX\Revolution\modDashboardWidgetInterface;
 use MODX\Revolution\Processors\SoftwareUpdate\GetList as SoftwareUpdateGetList;
 use MODX\Revolution\Smarty\modSmarty;
-use xPDO\xPDO;
+use MODX\Revolution\SoftwareUpdate\UpdateCache;
 
 /**
  * @package modx
@@ -20,21 +20,8 @@ class modDashboardWidgetUpdates extends modDashboardWidgetInterface
      */
     public function render()
     {
-        $updateCacheKey = 'mgr/providers/updates/modx-core';
-        $updateCacheOptions = [
-            xPDO::OPT_CACHE_KEY => $this->modx->cacheManager->getOption(
-                'cache_packages_key',
-                null,
-                'packages'
-            ),
-            xPDO::OPT_CACHE_HANDLER => $this->modx->cacheManager->getOption(
-                'cache_packages_handler',
-                null,
-                $this->modx->cacheManager->getOption(xPDO::OPT_CACHE_HANDLER)
-            ),
-        ];
-
-        if (!$data = $this->modx->cacheManager->get($updateCacheKey, $updateCacheOptions)) {
+        $data = UpdateCache::getData($this->modx);
+        if (empty($data)) {
             $data = [
                 'modx' => [],
                 'extras' => []
@@ -52,10 +39,13 @@ class modDashboardWidgetUpdates extends modDashboardWidgetInterface
                 $data['extras'] = $extrasData;
             }
 
-            $this->modx->cacheManager->set($updateCacheKey, $data, $this->updatesCacheExpire, $updateCacheOptions);
+            UpdateCache::setData($this->modx, $data, $this->updatesCacheExpire);
         }
 
         $this->modx->getService('smarty', modSmarty::class);
+        $this->modx->smarty->assign('can_upgrade_core', $this->modx->hasPermission('upgrade_core'));
+        $this->modx->smarty->assign('can_manage_packages', $this->modx->hasPermission('packages'));
+        $this->modx->smarty->assign('can_workspaces', $this->modx->hasPermission('workspaces'));
         foreach ($data as $key => $value) {
             $this->modx->smarty->assign($key, $value);
         }
