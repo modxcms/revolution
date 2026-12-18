@@ -152,29 +152,13 @@ abstract class CreateProcessor extends ModelProcessor
      */
     public function fireBeforeSaveEvent()
     {
-        $preventSave = false;
-        if (!empty($this->beforeSaveEvent)) {
-            /** @var boolean|array $OnBeforeFormSave */
-            $OnBeforeFormSave = $this->modx->invokeEvent($this->beforeSaveEvent, [
-                'mode' => modSystemEvent::MODE_NEW,
-                'data' => $this->object->toArray(),
-                $this->primaryKeyField => 0,
-                $this->objectType => &$this->object,
-                'object' => &$this->object,
-            ]);
-            if (is_array($OnBeforeFormSave)) {
-                $preventSave = false;
-                foreach ($OnBeforeFormSave as $msg) {
-                    if (!empty($msg)) {
-                        $preventSave .= $msg . "\n";
-                    }
-                }
-            } else {
-                $preventSave = $OnBeforeFormSave;
-            }
-        }
-
-        return $preventSave;
+        return $this->invokeSaveEvent(
+            $this->beforeSaveEvent,
+            $this->object,
+            modSystemEvent::MODE_NEW,
+            0,
+            $this->object->toArray()
+        );
     }
 
     /**
@@ -184,14 +168,12 @@ abstract class CreateProcessor extends ModelProcessor
      */
     public function fireAfterSaveEvent()
     {
-        if (!empty($this->afterSaveEvent)) {
-            $this->modx->invokeEvent($this->afterSaveEvent, [
-                'mode' => modSystemEvent::MODE_NEW,
-                $this->primaryKeyField => $this->object->get($this->primaryKeyField),
-                $this->objectType => &$this->object,
-                'object' => &$this->object,
-            ]);
-        }
+        $this->invokeSaveEvent(
+            $this->afterSaveEvent,
+            $this->object,
+            modSystemEvent::MODE_NEW,
+            $this->object->get($this->primaryKeyField)
+        );
     }
 
     /**

@@ -43,4 +43,45 @@ abstract class ModelProcessor extends Processor
     {
         return $this->languageTopics;
     }
+
+    /**
+     * Invoke a save event for an object and collect the output of its plugins.
+     *
+     * A non-empty return value is the concatenated plugin output and means the
+     * save should be prevented.
+     *
+     * @param string $eventName The event to invoke.
+     * @param xPDOObject $object The object being saved.
+     * @param string $mode The event mode, one of the modSystemEvent::MODE_* constants.
+     * @param mixed $primaryKeyValue The primary key value, 0 before the object is saved.
+     * @param array|null $data Optional data snapshot to pass to the event.
+     * @return boolean|string False when nothing prevented the save.
+     */
+    protected function invokeSaveEvent($eventName, &$object, $mode, $primaryKeyValue, $data = null)
+    {
+        $preventSave = false;
+        if (!empty($eventName)) {
+            $params = [
+                'mode' => $mode,
+                $this->primaryKeyField => $primaryKeyValue,
+                $this->objectType => &$object,
+                'object' => &$object,
+            ];
+            if ($data !== null) {
+                $params['data'] = $data;
+            }
+            $results = $this->modx->invokeEvent($eventName, $params);
+            if (is_array($results)) {
+                foreach ($results as $msg) {
+                    if (!empty($msg)) {
+                        $preventSave .= $msg . "\n";
+                    }
+                }
+            } else {
+                $preventSave = $results;
+            }
+        }
+
+        return $preventSave;
+    }
 }
