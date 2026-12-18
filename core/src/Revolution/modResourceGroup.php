@@ -56,7 +56,7 @@ class modResourceGroup extends modAccessibleSimpleObject
     public function remove(array $ancestors = [])
     {
         if ($this->xpdo instanceof modX) {
-            $this->xpdo->invokeEvent('OnBeforeResourceGroupRemove', [
+            $this->xpdo->invokeEvent('OnResourceGroupBeforeRemove', [
                 'resourceGroup' => &$this,
                 'ancestors' => $ancestors,
             ]);

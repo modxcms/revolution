@@ -920,6 +920,8 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
         }
 
         $this->xpdo->invokeEvent('OnFileManagerFileRemove', [
+            'path' => $path,
+            // Deprecated alias: this event used to pass the file path as 'directory'.
             'directory' => $path,
             'source' => &$this,
         ]);
