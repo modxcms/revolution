@@ -306,7 +306,7 @@ $events['OnUserGroupRemove']->fromArray([
 ], '', true, true);
 $events['OnUserGroupBeforeFormSave']= $xpdo->newObject(modEvent::class);
 $events['OnUserGroupBeforeFormSave']->fromArray([
-    'name' => 'OnBeforeUserGroupFormSave',
+    'name' => 'OnUserGroupBeforeFormSave',
     'service' => 1,
     'groupname' => 'User Groups',
 ], '', true, true);
@@ -318,13 +318,13 @@ $events['OnUserGroupFormSave']->fromArray([
 ], '', true, true);
 $events['OnUserGroupBeforeFormRemove']= $xpdo->newObject(modEvent::class);
 $events['OnUserGroupBeforeFormRemove']->fromArray([
-    'name' => 'OnBeforeUserGroupFormRemove',
+    'name' => 'OnUserGroupBeforeFormRemove',
     'service' => 1,
     'groupname' => 'User Groups',
 ], '', true, true);
 $events['OnUserGroupFormRemove']= $xpdo->newObject(modEvent::class);
 $events['OnUserGroupFormRemove']->fromArray([
-    'name' => 'OnBeforeUserGroupFormRemove',
+    'name' => 'OnUserGroupFormRemove',
     'service' => 1,
     'groupname' => 'User Groups',
 ], '', true, true);
@@ -1040,6 +1040,12 @@ $events['OnContextSave']->fromArray([
 $events['OnContextBeforeSave']= $xpdo->newObject(modEvent::class);
 $events['OnContextBeforeSave']->fromArray([
     'name' => 'OnContextBeforeSave',
+    'service' => 1,
+    'groupname' => 'Contexts',
+], '', true, true);
+$events['OnContextUpdate'] = $xpdo->newObject(modEvent::class);
+$events['OnContextUpdate']->fromArray([
+    'name' => 'OnContextUpdate',
     'service' => 1,
     'groupname' => 'Contexts',
 ], '', true, true);

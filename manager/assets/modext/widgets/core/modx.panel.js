@@ -45,6 +45,7 @@ MODx.FormPanel = function(config = {}) {
         beforeSubmit: true,
         success: true,
         failure: true,
+        failureSubmit: true,
         save: true,
         actionNew: true,
         actionContinue: true,
