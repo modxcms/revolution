@@ -156,29 +156,13 @@ abstract class UpdateProcessor extends ModelProcessor
      */
     public function fireBeforeSaveEvent()
     {
-        $preventSave = false;
-        if (!empty($this->beforeSaveEvent)) {
-            /** @var boolean|array $OnBeforeFormSave */
-            $OnBeforeFormSave = $this->modx->invokeEvent($this->beforeSaveEvent, [
-                'mode' => modSystemEvent::MODE_UPD,
-                'data' => $this->object->toArray(),
-                $this->primaryKeyField => $this->object->get($this->primaryKeyField),
-                $this->objectType => &$this->object,
-                'object' => &$this->object,
-            ]);
-            if (is_array($OnBeforeFormSave)) {
-                $preventSave = false;
-                foreach ($OnBeforeFormSave as $msg) {
-                    if (!empty($msg)) {
-                        $preventSave .= $msg . "\n";
-                    }
-                }
-            } else {
-                $preventSave = $OnBeforeFormSave;
-            }
-        }
-
-        return $preventSave;
+        return $this->invokeSaveEvent(
+            $this->beforeSaveEvent,
+            $this->object,
+            modSystemEvent::MODE_UPD,
+            $this->object->get($this->primaryKeyField),
+            $this->object->toArray()
+        );
     }
 
     /**
@@ -188,14 +172,12 @@ abstract class UpdateProcessor extends ModelProcessor
      */
     public function fireAfterSaveEvent()
     {
-        if (!empty($this->afterSaveEvent)) {
-            $this->modx->invokeEvent($this->afterSaveEvent, [
-                'mode' => modSystemEvent::MODE_UPD,
-                $this->primaryKeyField => $this->object->get($this->primaryKeyField),
-                $this->objectType => &$this->object,
-                'object' => &$this->object,
-            ]);
-        }
+        $this->invokeSaveEvent(
+            $this->afterSaveEvent,
+            $this->object,
+            modSystemEvent::MODE_UPD,
+            $this->object->get($this->primaryKeyField)
+        );
     }
 
     /**

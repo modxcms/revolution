@@ -12,6 +12,7 @@ namespace MODX\Revolution\Processors\Model;
 
 
 use MODX\Revolution\modAccessibleObject;
+use MODX\Revolution\modSystemEvent;
 use MODX\Revolution\Processors\ModelProcessor;
 use MODX\Revolution\Sources\modFileMediaSource;
 use xPDO\Om\xPDOObject;
@@ -31,6 +32,10 @@ abstract class DuplicateProcessor extends ModelProcessor
     public $newObject;
     public $nameField = 'name';
     public $staticfileField = 'static_file';
+    /** @var string $beforeSaveEvent The name of the event to fire before saving */
+    public $beforeSaveEvent = '';
+    /** @var string $afterSaveEvent The name of the event to fire after saving */
+    public $afterSaveEvent = '';
     /**
      * @var string $newNameField The name of field that used for filling new name of object.
      * If defined, duplication error will be attached to field with this name
@@ -100,6 +105,11 @@ abstract class DuplicateProcessor extends ModelProcessor
             return $this->failure($canSave);
         }
 
+        $preventSave = $this->fireBeforeSaveEvent();
+        if (!empty($preventSave)) {
+            return $this->failure($preventSave);
+        }
+
         /* save new object */
         if ($this->saveObject() === false) {
             $this->modx->error->checkValidation($this->newObject);
@@ -108,6 +118,7 @@ abstract class DuplicateProcessor extends ModelProcessor
         }
 
         $this->afterSave();
+        $this->fireAfterSaveEvent();
         $this->logManagerAction();
 
         return $this->cleanup();
@@ -162,6 +173,37 @@ abstract class DuplicateProcessor extends ModelProcessor
     public function afterSave()
     {
         return true;
+    }
+
+    /**
+     * Fire before save event. Return a non-empty value to prevent saving.
+     *
+     * @return boolean|string
+     */
+    public function fireBeforeSaveEvent()
+    {
+        return $this->invokeSaveEvent(
+            $this->beforeSaveEvent,
+            $this->newObject,
+            modSystemEvent::MODE_NEW,
+            0,
+            $this->newObject->toArray()
+        );
+    }
+
+    /**
+     * Fire the after save event
+     *
+     * @return void
+     */
+    public function fireAfterSaveEvent()
+    {
+        $this->invokeSaveEvent(
+            $this->afterSaveEvent,
+            $this->newObject,
+            modSystemEvent::MODE_NEW,
+            $this->newObject->get($this->primaryKeyField)
+        );
     }
 
     /**
