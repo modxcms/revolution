@@ -51,6 +51,8 @@
             <directory>Tests/Processors/Resource</directory>
             <directory>Tests/Processors/Security</directory>
             <directory>Tests/Processors/System</directory>
+            <file>Tests/Processors/ResourceUpdateDeleteCascadeTest.php</file>
+            <file>Tests/Processors/ResourceTrashHierarchyTest.php</file>
         </testsuite>
         <testsuite name="Transport">
             <directory>Tests/Transport</directory>
