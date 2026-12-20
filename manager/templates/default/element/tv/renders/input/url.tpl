@@ -28,7 +28,21 @@ Ext.onReady(function() {
         ,allowBlank: true
         ,msgTarget: 'under'
         ,listeners: {
-            select: {
+            select: { 
+                fn: function(cmp, record, index) {
+                    const
+                        urlField = Ext.getCmp('modx-panel-resource').getForm().findField('tv{$tv->id}'),
+                        urlValue = urlField?.getValue()
+                    ;
+                    if (urlValue && urlValue.indexOf(':') !== -1) {
+                        const newUrl = urlValue.replace(/^([a-z][a-z]+)(:)(\/\/)?/, '');
+                        urlField.setValue(newUrl);
+                        
+                    }
+                },
+                scope: this
+            },
+            change: {
                 fn: MODx.fireResourceFormChange,
                 scope: this
             }
@@ -48,6 +62,28 @@ Ext.onReady(function() {
         ,listeners: {
             keydown: {
                 fn: MODx.fireResourceFormChange,
+                scope: this
+            },
+            change: {
+                fn: function(cmp, newValue, oldValue) {
+                    const
+                        protocolField = Ext.getCmp('tv{$tv->id}_prefix'),
+                        protocolValue = protocolField?.getValue(),
+                        protocolEmptyValue = '--',
+                        protocols = protocolField?.getStore().data.keys.filter(key => key !== protocolEmptyValue),
+                        urlValue = cmp.getValue()
+                    ;
+                    if (urlValue && urlValue.indexOf(':') !== -1) {
+                        const urlProtocol = urlValue.match(/^([a-z][a-z]+)(:)(\/\/)?/);
+                        if (urlProtocol && protocols.includes(urlProtocol[0])) {
+                            protocolField.setValue(urlProtocol[0]);
+                            cmp.setValue(urlValue.replace(urlProtocol[0], ''));
+                        } else {
+                            protocolField.setValue(protocolEmptyValue);
+                        }
+                    }
+                    MODx.fireResourceFormChange(cmp, newValue, oldValue);
+                },
                 scope: this
             }
         }
