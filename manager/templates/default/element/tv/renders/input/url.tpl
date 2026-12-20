@@ -35,7 +35,7 @@ Ext.onReady(function() {
                         urlValue = urlField?.getValue()
                     ;
                     if (urlField && urlValue && urlValue.indexOf(':') !== -1) {
-                        const newUrl = urlValue.replace(/^([a-z][a-z]+)(:)(\/\/)?/, '');
+                        const newUrl = urlValue.replace(/^([a-z][a-z]+)(:)(\/\/)?/i, '');
                         urlField.setValue(newUrl);
                     }
                 },
@@ -73,13 +73,19 @@ Ext.onReady(function() {
                         urlValue = cmp.getValue()
                     ;
                     if (protocolField && urlValue && urlValue.indexOf(':') !== -1) {
-                        const urlProtocol = urlValue.match(/^([a-z][a-z]+)(:)(\/\/)?/);
-                        if (urlProtocol && protocols.includes(urlProtocol[0])) {
-                            protocolField.setValue(urlProtocol[0]);
-                            cmp.setValue(urlValue.replace(urlProtocol[0], ''));
+                        const
+                            foundProtocol = urlValue.match(/^([a-z][a-z]+)(:)(\/\/)?/i),
+                            protocol = foundProtocol ? foundProtocol[0].toLowerCase() : null
+                        ;
+                        if (protocol && protocols.includes(protocol)) {
+                            protocolField.setValue(protocol);
+                            // Note we're wanting to replace the unchanged found protocol (foundProtocol[0])
+                            cmp.setValue(urlValue.replace(foundProtocol[0], ''));
                         } else {
                             protocolField.setValue(protocolEmptyValue);
                         }
+                    } else if (Ext.isEmpty(urlValue)) {
+                        protocolField.setValue(protocolEmptyValue);
                     }
                     MODx.fireResourceFormChange(cmp, newValue, oldValue);
                 },
