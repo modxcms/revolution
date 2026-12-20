@@ -60,7 +60,11 @@ class SecurityLoginManagerController extends modManagerController
     public function process(array $scriptProperties = [])
     {
         $this->handleForgotLoginHash();
-        $this->handleMagicLoginLink();
+        /* Only the emailed hash in the URL opens the confirmation page; a POST
+           (confirm or any other login action) must not re-open it. */
+        if (!$this->isPostRequest()) {
+            $this->showMagicLinkConfirmation();
+        }
         $this->preserveReturnUrl();
 
         if (!empty($this->scriptProperties)) {
@@ -292,31 +296,75 @@ class SecurityLoginManagerController extends modManagerController
      */
     private function buildMagicLinkPendingUrl($hash)
     {
-        return $this->modx->getOption('url_scheme', null, MODX_URL_SCHEME) .
-            $this->modx->getOption('http_host', null, MODX_HTTP_HOST) .
+        return $this->getHostUrl() .
             $this->modx->getOption('manager_url', null, MODX_MANAGER_URL) .
-            '?magiclink_pending=' . $hash;
+            '?magiclink_pending=' . rawurlencode($hash);
+    }
+
+    /**
+     * Absolute URL prefix (scheme and host) of this request.
+     *
+     * @return string
+     */
+    private function getHostUrl()
+    {
+        return $this->modx->getOption('url_scheme', null, MODX_URL_SCHEME) .
+            $this->modx->getOption('http_host', null, MODX_HTTP_HOST);
+    }
+
+    /**
+     * Whether the current request is a POST.
+     *
+     * @return bool
+     */
+    private function isPostRequest()
+    {
+        return isset($_SERVER['REQUEST_METHOD']) && strtoupper($_SERVER['REQUEST_METHOD']) === 'POST';
+    }
+
+    /**
+     * Whether a URL is a local path (no scheme, host or protocol-relative target).
+     *
+     * @param mixed $url
+     * @return bool
+     */
+    private function isLocalUrl($url)
+    {
+        return is_string($url)
+            && $url !== ''
+            && $url[0] === '/'
+            && (!isset($url[1]) || ($url[1] !== '/' && $url[1] !== '\\'));
     }
 
     /**
      * Show confirmation UI for a magic login hash without touching the registry.
      * Covers new emails (?magiclink_pending=) and legacy emails (?magiclink=).
-     * Token is consumed only after POST confirm_magiclink (see handlePost).
+     * The token is consumed only by a POST confirm_magiclink (see handlePost).
      *
      * @return void
      */
-    public function handleMagicLoginLink()
+    public function showMagicLinkConfirmation()
     {
-        $hash = '';
-        if (!empty($_GET['magiclink_pending'])) {
-            $hash = $this->modx->sanitizeString($_GET['magiclink_pending']);
-        } elseif (!empty($_GET['magiclink'])) {
-            $hash = $this->modx->sanitizeString($_GET['magiclink']);
-        }
-
+        $hash = $this->getMagicLinkHash($_GET);
         if ($hash !== '') {
             $this->setPlaceholder('magiclink_pending_hash', $hash);
         }
+    }
+
+    /**
+     * Get a validated magic link hash from request data.
+     *
+     * @param array $request
+     * @return string Empty when no valid hash is present
+     */
+    private function getMagicLinkHash(array $request)
+    {
+        $hash = $request['magiclink_pending'] ?? $request['magiclink'] ?? '';
+        if (!is_string($hash) || !preg_match('/^[A-Za-z0-9_-]{16,128}$/', $hash)) {
+            return '';
+        }
+
+        return $hash;
     }
 
     /**
@@ -328,19 +376,22 @@ class SecurityLoginManagerController extends modManagerController
     private function consumeMagicLoginLink($hash)
     {
         $key = PasswordResetToken::storageKey($hash);
-        /** @var modDbRegister $registry */
-        $registry = $this->modx->getService('registry', 'registry.modRegistry')
-            ->getRegister('user', 'registry.modDbRegister');
-        $registry->connect();
-        $registry->subscribe('/pwd/magiclink/' . $key);
+        /** @var modDbRegister $register */
+        $register = $this->modx->getService('registry', modRegistry::class)
+            ->getRegister('user', modDbRegister::class);
+        $register->connect();
+        $register->subscribe('/pwd/magiclink/' . $key);
 
-        $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
+        /* Claim the token first: read() removes it, so a concurrent request
+           cannot consume the same link twice. */
+        $record = $register->read(['poll_limit' => 1, 'remove_read' => true]);
         $value = !empty($record) ? reset($record) : null;
 
         /** @var modUser $user */
         if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/magiclink/', $key, $value)) {
-            $this->setPlaceholder('magiclink_pending_hash', $hash);
-            $this->modx->smarty->assign('error_message', $this->modx->lexicon('login_magiclink_err'));
+            /* Drop the pending hash so the request form is shown again with the error. */
+            $this->setPlaceholder('magiclink_pending_hash', '');
+            $this->setPlaceholder('error_message', $this->modx->lexicon('login_magiclink_err'));
 
             return;
         }
@@ -357,22 +408,19 @@ class SecurityLoginManagerController extends modManagerController
 
         $this->scriptProperties['username'] = $user->get('username');
         $this->scriptProperties['password'] = $password;
-        $registry->read(['poll_limit' => 1, 'remove_read' => true]);
 
         /** @var ProcessorResponse $response */
-        $response = $this->modx->runProcessor('security/login', $this->scriptProperties);
+        $response = $this->modx->runProcessor(\MODX\Revolution\Processors\Security\Login::class, $this->scriptProperties);
         if (($response instanceof ProcessorResponse)) {
             if (!$response->isError()) {
                 $url = !empty($this->scriptProperties['returnUrl'])
                     ? $this->scriptProperties['returnUrl']
                     : $this->modx->getOption('manager_url', null, MODX_MANAGER_URL);
-                $url = $this->modx->getOption('url_scheme', null, MODX_URL_SCHEME) .
-                    $this->modx->getOption('http_host', null, MODX_HTTP_HOST) . rtrim($url, '/');
-                $this->modx->sendRedirect($url);
+                $this->modx->sendRedirect($this->getHostUrl() . rtrim($url, '/'));
             } else {
                 $errors = $response->getAllErrors();
                 $error_message = implode("\n", $errors);
-                $this->setPlaceholder('magiclink_pending_hash', $hash);
+                $this->setPlaceholder('magiclink_pending_hash', '');
                 $this->setPlaceholder('error_message', $error_message);
             }
         }
@@ -387,6 +435,9 @@ class SecurityLoginManagerController extends modManagerController
         if (!empty($_SERVER['REQUEST_URI'])) {
             $chars = ["'",'"','(',')',';','>','<','!'];
             $returnUrl = str_replace($chars, '', $_SERVER['REQUEST_URI']);
+            /* One-time magic link hashes must not leak into the post-login URL. */
+            $returnUrl = preg_replace('/([?&])(?:amp;)?magiclink(?:_pending)?=[^&]*/', '$1', $returnUrl);
+            $returnUrl = rtrim(rtrim($returnUrl, '&'), '?');
             $this->setPlaceholder('returnUrl', $returnUrl);
         }
     }
@@ -429,13 +480,21 @@ class SecurityLoginManagerController extends modManagerController
             }
         }
 
+        /* returnUrl is client-controlled: allow local paths only */
+        if (isset($this->scriptProperties['returnUrl']) && !$this->isLocalUrl($this->scriptProperties['returnUrl'])) {
+            unset($this->scriptProperties['returnUrl']);
+        }
+
         /* handle login */
         if (!empty($this->scriptProperties['login'])) {
             $this->handleLogin();
         } elseif (!empty($this->scriptProperties['forgotlogin']) && $this->modx->getOption('allow_manager_login_forgot_password', null, true)) {
             $this->handleForgotLogin();
-        } elseif (!empty($this->scriptProperties['confirm_magiclink']) && !empty($this->scriptProperties['magiclink'])) {
-            $this->consumeMagicLoginLink($this->modx->sanitizeString($this->scriptProperties['magiclink']));
+        } elseif ($this->isPostRequest() && !empty($this->scriptProperties['confirm_magiclink'])) {
+            $hash = $this->getMagicLinkHash(['magiclink' => $this->scriptProperties['magiclink'] ?? '']);
+            if ($hash !== '') {
+                $this->consumeMagicLoginLink($hash);
+            }
         } elseif (!empty($this->scriptProperties['passwordless_login_email']) && $this->modx->getOption('passwordless_activated', null, false)) {
             $this->handlePasswordlessLoginRequest();
         }
@@ -498,9 +557,7 @@ class SecurityLoginManagerController extends modManagerController
                 $url = !empty($this->scriptProperties['returnUrl'])
                     ? $this->scriptProperties['returnUrl']
                     : $this->modx->getOption('manager_url', null, MODX_MANAGER_URL);
-                $url = $this->modx->getOption('url_scheme', null, MODX_URL_SCHEME) .
-                    $this->modx->getOption('http_host', null, MODX_HTTP_HOST) . rtrim($url, '/');
-                $this->modx->sendRedirect($url);
+                $this->modx->sendRedirect($this->getHostUrl() . rtrim($url, '/'));
             } else {
                 $errors = $response->getAllErrors();
                 $error_message = implode("\n", $errors);
@@ -635,7 +692,7 @@ class SecurityLoginManagerController extends modManagerController
             $this->modx->placeholders = $ph;
 
             // Non-EN lexicons may still hardcode ?magiclink=; rewrite to the pending URL.
-            $message = str_replace('?magiclink=', '?magiclink_pending=', $message);
+            $message = preg_replace('/([?&](?:amp;)?)magiclink=/', '$1magiclink_pending=', $message);
 
             $this->modx->smarty->assign('config', $this->modx->config);
             $this->modx->smarty->assign('content', $message);

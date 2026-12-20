@@ -34,18 +34,14 @@
 
                 {if $magiclink_pending_hash|default}
                     {* Confirmation step so email link scanners do not consume the one-time token *}
-                    <form id="modx-magiclink-confirm-form" class="c-form" action="" method="post">
+                    <form id="modx-magiclink-confirm-form" class="c-form" action="{$_config.manager_url}" method="post">
                         <input type="hidden" name="login_context" value="mgr">
-                        <input type="hidden" name="returnUrl" value="{$returnUrl}">
+                        <input type="hidden" name="returnUrl" value="{$returnUrl|escape}">
                         <input type="hidden" name="magiclink" value="{$magiclink_pending_hash|escape}">
 
-                        <p class="lead">{$_lang.login_magiclink_confirm_note}</p>
+                        <p class="lead">{$_lang.login_note}</p>
 
-                        {if $error_message|default}
-                            <p class="is-error">{$error_message|default}</p>
-                        {/if}
-
-                        <button class="c-button" name="confirm_magiclink" type="submit" value="1" id="modx-magiclink-confirm-btn">{$_lang.login_magiclink_confirm_button}</button>
+                        <button class="c-button" name="confirm_magiclink" type="submit" value="1" id="modx-magiclink-confirm-btn" autofocus>{$_lang.login_button}</button>
                     </form>
                 {elseif $_config.passwordless_activated}
                     {*
