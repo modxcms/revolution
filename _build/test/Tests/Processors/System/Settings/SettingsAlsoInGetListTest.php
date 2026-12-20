@@ -115,6 +115,17 @@ class SettingsAlsoInGetListTest extends MODxTestCase
 
     public function testUserSettingsListDoesNotAddAlsoInFlags()
     {
+        $user = $this->modx->newObject(modUserSetting::class);
+        $user->fromArray([
+            'user' => 1,
+            'key' => self::KEY,
+            'value' => 'user',
+            'xtype' => 'textfield',
+            'namespace' => 'core',
+            'area' => 'system',
+        ], '', true, true);
+        $this->assertTrue((bool)$user->save());
+
         $result = $this->modx->runProcessor(UserSettingGetList::class, [
             'user' => 1,
             'limit' => 5,
@@ -126,11 +137,11 @@ class SettingsAlsoInGetListTest extends MODxTestCase
         }
 
         $results = $this->getResults($result);
+        $this->assertNotEmpty($results);
         foreach ($results as $row) {
             $this->assertArrayNotHasKey('has_context_override', $row);
             $this->assertArrayNotHasKey('has_user_override', $row);
         }
-        $this->assertTrue(true);
     }
 
     private function cleanupFixtures(): void
@@ -159,7 +170,7 @@ class SettingsAlsoInGetListTest extends MODxTestCase
     private function findSettingRow($result, string $key): ?array
     {
         foreach ($this->getResults($result) as $row) {
-            if (($row['oldkey'] ?? $row['key'] ?? null) === $key || ($row['key'] ?? null) === $key) {
+            if (in_array($key, [$row['oldkey'] ?? null, $row['key'] ?? null], true)) {
                 return $row;
             }
         }

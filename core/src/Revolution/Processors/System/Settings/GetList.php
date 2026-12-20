@@ -38,11 +38,11 @@ class GetList extends GetListProcessor
 
     private modManagerDateFormatter $formatter;
 
-    /** @var array<string, bool> Keys that exist in context_setting (overrides) */
-    private array $contextOverrideKeys = [];
+    /** @var array<string, array<string, bool>> Override keys by row flag */
+    private array $overrideKeys = [];
 
-    /** @var array<string, bool> Keys that exist in user_settings (overrides) */
-    private array $userOverrideKeys = [];
+    /** @var bool Whether the listed settings are system settings */
+    private bool $isSystemSettings = false;
 
     /**
      * @return bool
@@ -72,7 +72,8 @@ class GetList extends GetListProcessor
      */
     public function iterate(array $data)
     {
-        if ($this->classKey === modSystemSetting::class) {
+        $this->isSystemSettings = $this->classKey === modSystemSetting::class;
+        if ($this->isSystemSettings) {
             $keys = [];
             foreach ($data['results'] as $object) {
                 $key = $object->get('key');
@@ -94,14 +95,18 @@ class GetList extends GetListProcessor
      */
     protected function loadOverrideKeys(array $keys)
     {
-        $this->contextOverrideKeys = [];
-        $this->userOverrideKeys = [];
+        $this->overrideKeys = [];
         if (empty($keys)) {
             return;
         }
 
-        $this->contextOverrideKeys = $this->fetchDistinctSettingKeys(modContextSetting::class, $keys);
-        $this->userOverrideKeys = $this->fetchDistinctSettingKeys(modUserSetting::class, $keys);
+        $classes = [
+            'has_context_override' => modContextSetting::class,
+            'has_user_override' => modUserSetting::class,
+        ];
+        foreach ($classes as $flag => $class) {
+            $this->overrideKeys[$flag] = $this->fetchDistinctSettingKeys($class, $keys);
+        }
     }
 
     /**
@@ -111,29 +116,17 @@ class GetList extends GetListProcessor
      */
     protected function fetchDistinctSettingKeys(string $class, array $keys): array
     {
-        $table = $this->modx->getTableName($class);
-        if ($table === '' || $table === null) {
+        $query = $this->modx->newQuery($class);
+        $query->select($this->modx->escape('key'));
+        $query->where(['key:IN' => $keys]);
+        if (!$query->prepare() || !$query->stmt->execute()) {
             return [];
         }
 
-        $quotedKeys = [];
-        foreach ($keys as $key) {
-            $quotedKeys[] = $this->modx->quote((string)$key);
-        }
+        $found = $query->stmt->fetchAll(\PDO::FETCH_COLUMN);
 
-        $statement = $this->modx->query(
-            'SELECT DISTINCT `key` FROM ' . $table . ' WHERE `key` IN (' . implode(',', $quotedKeys) . ')'
-        );
-        if (!$statement) {
-            return [];
-        }
-
-        $found = $statement->fetchAll(\PDO::FETCH_COLUMN);
-        if (!is_array($found) || empty($found)) {
-            return [];
-        }
-
-        return array_fill_keys($found, true);
+        /* Lowercase both sides: MySQL compares keys case-insensitively. */
+        return array_fill_keys(array_map('strtolower', $found ?: []), true);
     }
 
     /**
@@ -145,7 +138,7 @@ class GetList extends GetListProcessor
         $query = $this->getProperty('query', false);
         $data = [];
 
-        /** @var xPDOQuery $criteria */
+        /** @var array $criteria */
         $criteria = $this->prepareCriteria();
         if (!empty($query)) {
             $criteria[] = [
@@ -252,10 +245,10 @@ class GetList extends GetListProcessor
             : $this->formatter->formatDateTime($editedOn)
             ;
 
-        if ($this->classKey === modSystemSetting::class) {
-            $settingKey = $object->get('key');
-            $settingArray['has_context_override'] = isset($this->contextOverrideKeys[$settingKey]);
-            $settingArray['has_user_override'] = isset($this->userOverrideKeys[$settingKey]);
+        if ($this->isSystemSettings) {
+            $settingKey = strtolower((string)$object->get('key'));
+            $settingArray['has_context_override'] = isset($this->overrideKeys['has_context_override'][$settingKey]);
+            $settingArray['has_user_override'] = isset($this->overrideKeys['has_user_override'][$settingKey]);
         }
 
         return $settingArray;

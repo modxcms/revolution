@@ -172,17 +172,22 @@ MODx.grid.SettingsGrid = function(config = {}) {
     ];
     if (settingsType === 'system') {
         systemSettingsColumns.push({
-            header: _('setting_also_in'),
+            header: _('setting_also_in') || _('context') + ' / ' + _('user'),
             dataIndex: 'has_context_override',
             sortable: false,
             editable: false,
             width: 100,
             renderer: function(value, meta, record) {
-                const ctx = record.get('has_context_override');
-                const usr = record.get('has_user_override');
-                const parts = [];
-                if (ctx) parts.push(_('setting_also_in_context'));
-                if (usr) parts.push(_('setting_also_in_user'));
+                const
+                    ctx = record.get('has_context_override'),
+                    usr = record.get('has_user_override'),
+                    parts = [];
+                if (ctx) {
+                    parts.push(_('context'));
+                }
+                if (usr) {
+                    parts.push(_('user'));
+                }
                 return parts.length ? parts.join(', ') : '';
             }
         });
