@@ -14,7 +14,7 @@
 namespace MODX\Revolution\Tests\Processors\Browser;
 
 use MODX\Revolution\MODxTestCase;
-use MODX\Revolution\Processors\Browser\File\Remove;
+use MODX\Revolution\Processors\Browser\Browser;
 
 /**
  * Regression for #16663: Browser::sanitize must keep double dots inside filenames.
@@ -26,8 +26,8 @@ use MODX\Revolution\Processors\Browser\File\Remove;
  */
 class BrowserSanitizeTest extends MODxTestCase
 {
-    /** @var Remove */
-    private $processor;
+    /** @var Browser */
+    private $browser;
 
     /**
      * @before
@@ -35,7 +35,12 @@ class BrowserSanitizeTest extends MODxTestCase
     public function setUpFixtures()
     {
         parent::setUpFixtures();
-        $this->processor = new Remove($this->modx);
+        $this->browser = new class ($this->modx) extends Browser {
+            public function process()
+            {
+                return '';
+            }
+        };
     }
 
     /**
@@ -43,9 +48,9 @@ class BrowserSanitizeTest extends MODxTestCase
      * @param string $input
      * @param string $expected
      */
-    public function testSanitizePreservesFilenameDotsAndTrailingSlash($input, $expected)
+    public function testSanitize($input, $expected)
     {
-        $this->assertSame($expected, $this->processor->sanitize($input));
+        $this->assertSame($expected, $this->browser->sanitize($input));
     }
 
     public function providerSanitize()

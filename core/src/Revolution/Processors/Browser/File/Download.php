@@ -12,6 +12,8 @@ namespace MODX\Revolution\Processors\Browser\File;
 
 
 use Exception;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToRetrieveMetadata;
 use MODX\Revolution\Processors\Browser\Browser;
 
 /**
@@ -40,7 +42,12 @@ class Download extends Browser
 
         // Manager asks for file url
         if (!$this->getProperty('download')) {
-            if ($this->source->getFilesystem()->fileExists($file)) {
+            try {
+                $exists = $this->source->getFilesystem()->fileExists($file);
+            } catch (FilesystemException | UnableToRetrieveMetadata $e) {
+                return $this->failure($this->modx->lexicon('file_err_nf') . ': ' . $file);
+            }
+            if ($exists) {
                 return $this->success('', ['url' => rawurlencode($file)]);
             } else {
                 return $this->failure($this->modx->lexicon('file_err_nf') . ': ' . $file);

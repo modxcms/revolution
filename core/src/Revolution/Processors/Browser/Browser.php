@@ -150,7 +150,6 @@ abstract class Browser extends Processor
             $file = preg_replace('/^(\.)([\s\/]*)(.*)/', '$1$3', $file);
         }
         $file = preg_replace('/\/{2,}/', '/', $file);
-        $file = strip_tags($file);
 
         return $file;
     }
