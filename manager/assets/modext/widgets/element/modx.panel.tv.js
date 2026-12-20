@@ -763,11 +763,11 @@ Ext.extend(MODx.panel.TV, MODx.FormPanel, {
 
     success: function(r) {
         const data = r.result.object;
-        if (MODx.reloadIfStaticFileChanged(data)) { return; }
         Ext.getCmp('modx-grid-tv-template').getStore().commitChanges();
         Ext.getCmp('modx-grid-tv-security').getStore().commitChanges();
         Ext.getCmp('modx-grid-element-sources').getStore().commitChanges();
         if (MODx.request.id) { Ext.getCmp('modx-grid-element-properties').save(); }
+        if (MODx.reloadIfStaticFileChanged(data)) { return; }
         this.getForm().setValues(data);
 
         const t = Ext.getCmp('modx-tree-element');

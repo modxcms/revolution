@@ -880,6 +880,7 @@ MODx.LayoutMgr = function() {
                 }
 
                 window.location.href = url;
+                return true;
             }
             return false;
         },
@@ -911,10 +912,9 @@ MODx.changeMenu = MODx.LayoutMgr.changeMenu;
  * @param {Object} resultObject - response.result.object from element update processor
  * @returns {boolean} true if page reload was triggered
  */
-MODx.reloadIfStaticFileChanged = function(resultObject) {
+MODx.reloadIfStaticFileChanged = function reloadIfStaticFileChanged(resultObject) {
     if (resultObject && resultObject.static_file_changed) {
-        MODx.loadPage(MODx.request.a, `id=${resultObject.id}`);
-        return true;
+        return MODx.loadPage(MODx.request.a, `id=${resultObject.id}`) === true;
     }
     return false;
 };

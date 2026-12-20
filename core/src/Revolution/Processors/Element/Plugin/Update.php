@@ -89,10 +89,6 @@ class Update extends \MODX\Revolution\Processors\Element\Update
         }
     }
 
-    public function cleanup()
-    {
-        return $this->success('', $this->getCleanupData([
-            'id', 'name', 'description', 'locked', 'category', 'disabled', 'plugincode',
-        ]));
-    }
+    /** @var array Fields returned to the manager after an update */
+    protected array $cleanupFields = ['id', 'description', 'locked', 'category', 'disabled', 'plugincode'];
 }

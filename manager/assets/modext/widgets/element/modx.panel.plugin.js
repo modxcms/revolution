@@ -462,9 +462,9 @@ Ext.extend(MODx.panel.Plugin, MODx.FormPanel, {
 
     success: function(o) {
         const data = o.result.object;
-        if (MODx.reloadIfStaticFileChanged(data)) { return; }
         if (MODx.request.id) { Ext.getCmp('modx-grid-element-properties').save(); }
         Ext.getCmp('modx-grid-plugin-event').getStore().commitChanges();
+        if (MODx.reloadIfStaticFileChanged(data)) { return; }
         this.getForm().setValues(data);
 
         const t = Ext.getCmp('modx-tree-element');

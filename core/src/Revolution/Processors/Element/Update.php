@@ -28,8 +28,11 @@ abstract class Update extends UpdateProcessor
     public $previousCategory;
     /** @var modElement $object */
     public $object;
-    /** @var bool Whether static source identity changed (path/source/static); triggers manager reload */
+    /** @var bool Whether the static source identity changed (path, source or static flag); triggers a manager reload */
     protected bool $staticFileChanged = false;
+
+    /** @var array Fields returned to the manager after an update */
+    protected array $cleanupFields = ['id', 'description', 'locked', 'category', 'content'];
 
     public function beforeSet()
     {
@@ -82,7 +85,7 @@ abstract class Update extends UpdateProcessor
         }
 
         /* Reload manager form when static source identity changes (path, media source, or static flag). */
-        $this->staticFileChanged = $this->object->staticSourceChanged();
+        $this->staticFileChanged = $this->object->staticSourceChanged() || $this->object->isDirty('static');
 
         return !$this->hasErrors();
     }
@@ -121,7 +124,7 @@ abstract class Update extends UpdateProcessor
 
     public function cleanup()
     {
-        $fields = ['id', 'description', 'locked', 'category', 'content'];
+        $fields = $this->cleanupFields;
         $fields[] = ($this->classKey == modTemplate::class ? 'templatename' : 'name');
 
         return $this->success('', $this->getCleanupData($fields));

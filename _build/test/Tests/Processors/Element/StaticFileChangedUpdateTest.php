@@ -61,15 +61,10 @@ class StaticFileChangedUpdateTest extends MODxTestCase
                 modTemplateVar::class,
             ] as $class
         ) {
-            $objects = $this->modx->getCollection($class, [
-                'name:LIKE' => 'UnitTestStaticFile%',
-            ]);
-            if ($class === modTemplate::class) {
-                $objects = $this->modx->getCollection($class, [
-                    'templatename:LIKE' => 'UnitTestStaticFile%',
-                ]);
-            }
-            foreach ($objects as $object) {
+            $criteria = $class === modTemplate::class
+                ? ['templatename:LIKE' => 'UnitTestStaticFile%']
+                : ['name:LIKE' => 'UnitTestStaticFile%'];
+            foreach ($this->modx->getCollection($class, $criteria) as $object) {
                 $object->remove();
             }
         }
@@ -140,6 +135,15 @@ class StaticFileChangedUpdateTest extends MODxTestCase
         $this->assertFalse(
             (bool)$object['static_file_changed'],
             'Expected static_file_changed=false when path unchanged for ' . $classKey
+        );
+
+        $payload['static'] = 0;
+        $result = $this->modx->runProcessor($processor, $payload);
+        $this->assertTrue($this->checkForSuccess($result), $result->getMessage());
+        $object = $result->getObject();
+        $this->assertTrue(
+            (bool)$object['static_file_changed'],
+            'Expected static_file_changed=true when static is turned off for ' . $classKey
         );
     }
 
