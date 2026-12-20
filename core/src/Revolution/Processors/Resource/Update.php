@@ -739,8 +739,7 @@ class Update extends UpdateProcessor
                 switch ($tv->get('type')) {
                     case 'url':
                         $prefix = $this->getProperty($tvKey . '_prefix', '');
-                        if ($prefix != '--') {
-                            $value = str_replace(['ftp://', 'http://'], '', $value);
+                        if ($prefix !== '--') {
                             $value = $prefix . $value;
                         }
                         break;

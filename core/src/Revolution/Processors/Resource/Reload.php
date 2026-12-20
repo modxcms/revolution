@@ -65,8 +65,7 @@ class Reload extends Processor
                     switch ($tv->get('type')) {
                         case 'url':
                             $prefix = $this->getProperty($key . '_prefix', '');
-                            if ($prefix != '--') {
-                                $value = str_replace(['ftp://', 'http://'], '', $value);
+                            if ($prefix !== '--') {
                                 $value = $prefix . $value;
                             }
                             break;
