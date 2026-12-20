@@ -1155,26 +1155,9 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
             }
 
             if ((bool)$this->xpdo->getOption('upload_translit')) {
-                $uploadRegex = $this->xpdo->getOption('upload_translit_restrict_chars_pattern');
-                $options = !empty($uploadRegex)
-                    ? [
-                        'friendly_alias_restrict_chars' => 'pattern',
-                        'friendly_alias_restrict_chars_pattern' => $uploadRegex
-                    ]
-                    : []
-                    ;
-                $newName = $this->xpdo->filterPathSegment($file['name'], $options);
-
-                // If the file name is different after filtering, call OnFileManagerFileRename
-                // so the change can be tracked by plugins
-                if ($newName !== $file['name']) {
-                    $path = $container . $this->sanitizePath($newName);
-                    $file['name'] = $newName;
-
-                    $this->xpdo->invokeEvent('OnFileManagerFileRename', [
-                        'path' => $path,
-                        'source' => &$this,
-                    ]);
+                if (!$this->applyUploadTranslitToFile($file, $container)) {
+                    $this->addError('path', $this->xpdo->lexicon('file_err_upload'));
+                    continue;
                 }
             }
 
@@ -1217,6 +1200,78 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
         return !$this->hasErrors();
     }
 
+    /**
+     * Applies transliteration to an uploaded file name; updates $file['name'] and may fire OnFileManagerFileRename.
+     *
+     * Only the basename is filtered via filterPathSegment; the original extension
+     * is reattached afterwards, so FURL rules cannot alter or strip it. The
+     * extension is allowlisted and exempt from the FURL character restrictions,
+     * and the FURL max-length option is budgeted so the extension always fits.
+     * See #16787.
+     *
+     * @param array $file File record (by reference; 'name' may be updated)
+     * @param string $container Target container path
+     *
+     * @return bool False when the name filters to an empty string and the upload should be rejected
+     */
+    protected function applyUploadTranslitToFile(array &$file, $container)
+    {
+        $options = [];
+        $uploadRegex = $this->xpdo->getOption('upload_translit_restrict_chars_pattern');
+        if (!empty($uploadRegex)) {
+            $options['friendly_alias_restrict_chars'] = 'pattern';
+            $options['friendly_alias_restrict_chars_pattern'] = $uploadRegex;
+        }
+
+        $pathInfo = pathinfo($file['name']);
+        $basename = isset($pathInfo['filename']) ? $pathInfo['filename'] : $pathInfo['basename'];
+        $extension = isset($pathInfo['extension']) ? '.' . $pathInfo['extension'] : '';
+
+        /* The extension bypasses the filter, so only keep it when it consists of
+           safe characters; otherwise filter the whole name as before. */
+        if ($extension !== '' && !preg_match('/^\.[\p{L}\p{N}_-]+\z/u', $extension)) {
+            $basename = $pathInfo['basename'];
+            $extension = '';
+        }
+
+        /* Reserve room for the extension so the FURL length cap still applies
+           to the filtered basename. */
+        $maxLength = (int)$this->xpdo->getOption('friendly_alias_max_length', null, 0);
+        if ($extension !== '' && $maxLength > 0) {
+            $options['friendly_alias_max_length'] = max(1, $maxLength - strlen($extension));
+        }
+
+        $filteredBasename = $this->xpdo->filterPathSegment($basename, $options);
+        if ($filteredBasename === null || $filteredBasename === '') {
+            /* Fall back to filtering the whole name, as uploads did before. */
+            $extension = '';
+            $filteredBasename = $this->xpdo->filterPathSegment($pathInfo['basename'], $options);
+        }
+        if ($filteredBasename === null || $filteredBasename === '') {
+            return false;
+        }
+
+        if ((bool)$this->xpdo->getOption('friendly_alias_lowercase_only', $options, true)) {
+            $extension = function_exists('mb_strtolower')
+                ? mb_strtolower($extension, 'UTF-8')
+                : strtolower($extension);
+        }
+
+        $newName = $filteredBasename . $extension;
+        if ($newName === $file['name']) {
+            return true;
+        }
+
+        $path = $container . $this->sanitizePath($newName);
+        $file['name'] = $newName;
+
+        $this->xpdo->invokeEvent('OnFileManagerFileRename', [
+            'path' => $path,
+            'source' => &$this,
+        ]);
+
+        return true;
+    }
 
     /**
      * @param string $path ~ relative path of file/directory
