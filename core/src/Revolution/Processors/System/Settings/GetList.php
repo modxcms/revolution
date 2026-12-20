@@ -12,11 +12,12 @@
 namespace MODX\Revolution\Processors\System\Settings;
 
 use MODX\Revolution\Formatter\modManagerDateFormatter;
+use MODX\Revolution\modContextSetting;
 use MODX\Revolution\modNamespace;
 use MODX\Revolution\modSystemSetting;
+use MODX\Revolution\modUserSetting;
 use MODX\Revolution\Processors\Model\GetListProcessor;
 use xPDO\Om\xPDOObject;
-use xPDO\Om\xPDOQuery;
 
 /**
  * Get a list of system settings
@@ -36,6 +37,12 @@ class GetList extends GetListProcessor
     public $defaultSortField = 'key';
 
     private modManagerDateFormatter $formatter;
+
+    /** @var array<string, array<string, bool>> Override keys by row flag */
+    private array $overrideKeys = [];
+
+    /** @var bool Whether the listed settings are system settings */
+    private bool $isSystemSettings = false;
 
     /**
      * @return bool
@@ -60,6 +67,69 @@ class GetList extends GetListProcessor
     }
 
     /**
+     * {@inheritDoc}
+     * For system settings only, preload which keys also exist as context/user overrides.
+     */
+    public function iterate(array $data)
+    {
+        $this->isSystemSettings = $this->classKey === modSystemSetting::class;
+        if ($this->isSystemSettings) {
+            $keys = [];
+            foreach ($data['results'] as $object) {
+                $key = $object->get('key');
+                if ($key !== null && $key !== '') {
+                    $keys[] = $key;
+                }
+            }
+            $this->loadOverrideKeys(array_values(array_unique($keys)));
+        }
+
+        return parent::iterate($data);
+    }
+
+    /**
+     * Build set maps of override keys without hydrating xPDO objects.
+     *
+     * @param array $keys
+     * @return void
+     */
+    protected function loadOverrideKeys(array $keys)
+    {
+        $this->overrideKeys = [];
+        if (empty($keys)) {
+            return;
+        }
+
+        $classes = [
+            'has_context_override' => modContextSetting::class,
+            'has_user_override' => modUserSetting::class,
+        ];
+        foreach ($classes as $flag => $class) {
+            $this->overrideKeys[$flag] = $this->fetchDistinctSettingKeys($class, $keys);
+        }
+    }
+
+    /**
+     * @param string $class
+     * @param array $keys
+     * @return array<string, bool>
+     */
+    protected function fetchDistinctSettingKeys(string $class, array $keys): array
+    {
+        $query = $this->modx->newQuery($class);
+        $query->select($this->modx->escape('key'));
+        $query->where(['key:IN' => $keys]);
+        if (!$query->prepare() || !$query->stmt->execute()) {
+            return [];
+        }
+
+        $found = $query->stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        /* Lowercase both sides: MySQL compares keys case-insensitively. */
+        return array_fill_keys(array_map('strtolower', $found ?: []), true);
+    }
+
+    /**
      * Get a collection of modSystemSetting objects
      * @return array
      */
@@ -68,7 +138,7 @@ class GetList extends GetListProcessor
         $query = $this->getProperty('query', false);
         $data = [];
 
-        /** @var xPDOQuery $criteria */
+        /** @var array $criteria */
         $criteria = $this->prepareCriteria();
         if (!empty($query)) {
             $criteria[] = [
@@ -174,6 +244,12 @@ class GetList extends GetListProcessor
             ? $this->formatter->format($editedOn, $customFormat)
             : $this->formatter->formatDateTime($editedOn)
             ;
+
+        if ($this->isSystemSettings) {
+            $settingKey = strtolower((string)$object->get('key'));
+            $settingArray['has_context_override'] = isset($this->overrideKeys['has_context_override'][$settingKey]);
+            $settingArray['has_user_override'] = isset($this->overrideKeys['has_user_override'][$settingKey]);
+        }
 
         return $settingArray;
     }

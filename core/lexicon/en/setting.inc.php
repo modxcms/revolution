@@ -55,6 +55,7 @@ $_lang['settings_ui'] = 'Interface &amp; Features';
 $_lang['settings_users'] = 'User';
 $_lang['system_settings'] = 'System Settings';
 $_lang['usergroup'] = 'User Group';
+$_lang['setting_also_in'] = 'Also in';
 
 // user settings
 $_lang['setting_access_category_enabled'] = 'Check Category Access';
