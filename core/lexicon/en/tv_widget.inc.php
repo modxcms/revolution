@@ -175,6 +175,8 @@ $_lang['resourcelist_limit_desc'] = 'The maximum number of Resources shown in th
 $_lang['resourcelist_listempty_text_desc'] = 'Disabled; selections will always match the list.';
 $_lang['resourcelist_parents'] = 'Parents';
 $_lang['resourcelist_parents_desc'] = 'If specified, this TV’s listing will include only the child resources from this comma-separated set of resource IDs (containers).';
+$_lang['resourcelist_shownone'] = 'Show None';
+$_lang['resourcelist_shownone_desc'] = 'Select “Yes” to include an empty choice in the list. (Default: “Yes”) This only controls the empty choice; “Allow Blank” controls whether an empty value is valid.';
 $_lang['resourcelist_where'] = 'Where Conditions';
 $_lang['resourcelist_where_desc'] = '
     <p>A JSON object of one or more Resource fields to filter this TV’s listing of Resources.</p>
