@@ -245,11 +245,7 @@ class Update extends \MODX\Revolution\Processors\Element\Update
         }
     }
 
-    public function cleanup()
-    {
-        return $this->success('',
-            array_merge($this->object->get(['id', 'name', 'description', 'locked', 'category', 'default_text']),
-                ['previous_category' => $this->previousCategory]));
-    }
+    /** @var array Fields returned to the manager after an update */
+    protected array $cleanupFields = ['id', 'description', 'locked', 'category', 'default_text'];
 }
 

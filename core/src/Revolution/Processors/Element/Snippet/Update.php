@@ -52,10 +52,6 @@ class Update extends \MODX\Revolution\Processors\Element\Update
         return parent::beforeSave();
     }
 
-    public function cleanup()
-    {
-        return $this->success('',
-            array_merge($this->object->get(['id', 'name', 'description', 'locked', 'category', 'snippet']),
-                ['previous_category' => $this->previousCategory]));
-    }
+    /** @var array Fields returned to the manager after an update */
+    protected array $cleanupFields = ['id', 'description', 'locked', 'category', 'snippet'];
 }

@@ -880,6 +880,7 @@ MODx.LayoutMgr = function() {
                 }
 
                 window.location.href = url;
+                return true;
             }
             return false;
         },
@@ -905,3 +906,15 @@ MODx.loadPage = MODx.LayoutMgr.loadPage;
 MODx.showDashboard = MODx.LayoutMgr.showDashboard;
 MODx.hideDashboard = MODx.LayoutMgr.hideDashboard;
 MODx.changeMenu = MODx.LayoutMgr.changeMenu;
+
+/**
+ * If the element update response indicates static_file path changed, reload the page and return true.
+ * @param {Object} resultObject - response.result.object from element update processor
+ * @returns {boolean} true if page reload was triggered
+ */
+MODx.reloadIfStaticFileChanged = function reloadIfStaticFileChanged(resultObject) {
+    if (resultObject && resultObject.static_file_changed) {
+        return MODx.loadPage(MODx.request.a, `id=${resultObject.id}`) === true;
+    }
+    return false;
+};
