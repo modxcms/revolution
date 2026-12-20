@@ -173,15 +173,15 @@ class Create extends CreateProcessor
         $table = $this->modx->getTableName(modMediaSourceElement::class);
         $tvClass = modTemplateVar::class;
 
-        $sql = "INSERT INTO {$table} (`source`, `object_class`, `object`, `context_key`)
-            SELECT DISTINCT ?, mse.`object_class`, mse.`object`, ?
+        $sql = "INSERT INTO {$table} (source, object_class, object, context_key)
+            SELECT DISTINCT ?, mse.object_class, mse.object, ?
             FROM {$table} AS mse
-            WHERE mse.`object_class` = ?
+            WHERE mse.object_class = ?
               AND NOT EXISTS (
                 SELECT 1 FROM {$table} AS existing
-                WHERE existing.`object` = mse.`object`
-                  AND existing.`object_class` = mse.`object_class`
-                  AND existing.`context_key` = ?
+                WHERE existing.object = mse.object
+                  AND existing.object_class = mse.object_class
+                  AND existing.context_key = ?
               )";
 
         $stmt = $this->modx->prepare($sql);

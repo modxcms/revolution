@@ -135,10 +135,14 @@ class ContextCreateMediaSourceTest extends MODxTestCase
             (int)$created->get('source'),
             'New context binding must use default_media_source, not a custom source.'
         );
-        $this->assertNotEquals(
-            (int)$customSource->get('id'),
-            (int)$created->get('source'),
-            'Custom source from existing contexts must not be copied on context create.'
+        /* The frontend resolves the source through modElement::getSource() for the context. */
+        $freshTv = $this->modx->getObject(modTemplateVar::class, $tv->get('id'));
+        $contextSource = $freshTv->getSource($this->contextKey);
+        $this->assertInstanceOf(modMediaSource::class, $contextSource);
+        $this->assertSame(
+            $defaultSourceId,
+            (int)$contextSource->get('id'),
+            'The TV must resolve to the default media source in the new context without a re-save.'
         );
     }
 }
