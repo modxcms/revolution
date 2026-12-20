@@ -32,7 +32,18 @@
 
                 <h1>{$greeting}</h1>
 
-                {if $_config.passwordless_activated}
+                {if $magiclink_pending_hash|default}
+                    {* Confirmation step so email link scanners do not consume the one-time token *}
+                    <form id="modx-magiclink-confirm-form" class="c-form" action="{$_config.manager_url}" method="post">
+                        <input type="hidden" name="login_context" value="mgr">
+                        <input type="hidden" name="returnUrl" value="{$returnUrl|escape}">
+                        <input type="hidden" name="magiclink" value="{$magiclink_pending_hash|escape}">
+
+                        <p class="lead">{$_lang.login_note}</p>
+
+                        <button class="c-button" name="confirm_magiclink" type="submit" value="1" id="modx-magiclink-confirm-btn" autofocus>{$_lang.login_button}</button>
+                    </form>
+                {elseif $_config.passwordless_activated}
                     {*
                         If we have passwordless login, we don't need a username or a password. Instead we
                         only need the email address of the user to send our login-link.
