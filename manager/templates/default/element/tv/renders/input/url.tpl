@@ -38,11 +38,11 @@ Ext.onReady(function() {
                         const newUrl = urlValue.replace(/^([a-z][a-z]+)(:)(\/\/)?/i, '');
                         urlField.setValue(newUrl);
                     }
+                    if (cmp.isDirty()) {
+                        /** @todo: This should really be more nuanced, as once this triggers dirty on the form, it does not get reset if changing the protocol field back to its original value */
+                        MODx.fireResourceFormChange(cmp);
+                    }
                 },
-                scope: this
-            },
-            change: {
-                fn: MODx.fireResourceFormChange,
                 scope: this
             }
         }
@@ -77,12 +77,14 @@ Ext.onReady(function() {
                             foundProtocol = urlValue.match(/^([a-z][a-z]+)(:)(\/\/)?/i),
                             protocol = foundProtocol ? foundProtocol[0].toLowerCase() : null
                         ;
-                        if (protocol && protocols.includes(protocol)) {
-                            protocolField.setValue(protocol);
-                            // Note we're wanting to replace the unchanged found protocol (foundProtocol[0])
-                            cmp.setValue(urlValue.replace(foundProtocol[0], ''));
-                        } else {
-                            protocolField.setValue(protocolEmptyValue);
+                        if (protocol) {
+                            if (protocols.includes(protocol)) {
+                                protocolField.setValue(protocol);
+                                // Note we're wanting to replace the unchanged found protocol (foundProtocol[0])
+                                cmp.setValue(urlValue.replace(foundProtocol[0], ''));
+                            } else {
+                                protocolField.setValue(protocolEmptyValue);
+                            }
                         }
                     } else if (Ext.isEmpty(urlValue)) {
                         protocolField.setValue(protocolEmptyValue);
