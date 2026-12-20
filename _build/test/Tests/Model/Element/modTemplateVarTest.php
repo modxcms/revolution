@@ -29,6 +29,12 @@ class modTemplateVarTest extends MODxTestCase {
     /** @var modTemplateVar $tv */
     public $tv;
 
+    /** @var mixed Saved manager controller */
+    private $savedController;
+
+    /** @var bool Whether a test replaced the manager controller */
+    private $controllerOverridden = false;
+
     /**
      * Setup fixtures before each test.
      *
@@ -55,8 +61,32 @@ class modTemplateVarTest extends MODxTestCase {
      * @after
      */
     public function tearDownFixtures() {
+        if ($this->controllerOverridden) {
+            $this->modx->controller = $this->savedController;
+            $this->controllerOverridden = false;
+        }
+        unset($this->modx->tvRenders['output']['unit-test-empty-output']);
         parent::tearDownFixtures();
         $this->tv = null;
+    }
+
+    /**
+     * Replace the manager controller with a minimal stub and restore it afterwards.
+     */
+    private function useControllerStub()
+    {
+        $this->savedController = $this->modx->controller;
+        $this->controllerOverridden = true;
+        $this->modx->controller = new class {
+            public function setPlaceholder($k, $v)
+            {
+            }
+
+            public function fetchTemplate($tpl)
+            {
+                return 'template:' . $tpl;
+            }
+        };
     }
 
     /**
@@ -121,24 +151,105 @@ class modTemplateVarTest extends MODxTestCase {
      */
     public function testRenderInputFallsBackForDeprecatedAndMissingTypes()
     {
-        $this->modx->controller = new class {
-            public function setPlaceholder($k, $v)
-            {
-            }
-
-            public function fetchTemplate($tpl)
-            {
-                return '<textarea id="tv-stub"></textarea>';
-            }
-        };
+        $this->useControllerStub();
 
         $paths = $this->tv->getRenderDirectories('OnTVInputRenderList', 'input');
 
         $deprecated = $this->tv->getRender([], 'line one', $paths, 'input', 0, 'textareamini');
-        $this->assertStringContainsString('textarea', strtolower($deprecated));
+        $this->assertStringContainsString('template:element/tv/renders/input/textarea.tpl', $deprecated);
 
         $missing = $this->tv->getRender([], 'custom value', $paths, 'input', 0, 'removed-custom-tv-type');
-        $this->assertStringContainsString('textarea', strtolower($missing));
+        $this->assertStringContainsString('template:element/tv/renders/input/textarea.tpl', $missing);
+    }
+
+    /**
+     * A registered render class that no longer exists falls back to textarea.
+     */
+    public function testRenderInputFallsBackWhenRegisteredClassIsMissing()
+    {
+        $this->useControllerStub();
+        $this->tv->registerRenderMethod('unit-test-missing-class', 'input', 'ThisClassDoesNotExist');
+
+        $paths = $this->tv->getRenderDirectories('OnTVInputRenderList', 'input');
+        $output = $this->tv->getRender([], 'value', $paths, 'input', 0, 'unit-test-missing-class');
+        $this->assertStringContainsString('template:element/tv/renders/input/textarea.tpl', $output);
+    }
+
+    /**
+     * An empty input type still defaults to the plain text input.
+     */
+    public function testRenderInputEmptyTypeDefaultsToText()
+    {
+        $this->useControllerStub();
+
+        $paths = $this->tv->getRenderDirectories('OnTVInputRenderList', 'input');
+        $output = $this->tv->getRender([], 'value', $paths, 'input', 0, '');
+        $this->assertStringContainsString('template:element/tv/renders/input/textbox.tpl', $output);
+    }
+
+    /**
+     * A missing output type falls back to the text output render.
+     */
+    public function testRenderOutputFallsBackForMissingType()
+    {
+        $paths = $this->tv->getRenderDirectories('OnTVOutputRenderList', 'output');
+        $output = $this->tv->getRender([], 'custom value', $paths, 'output', 0, 'removed-custom-tv-type');
+        $this->assertSame('custom value', $output);
+    }
+
+    /**
+     * Every deprecated type must no longer have a core input render file.
+     */
+    public function testDeprecatedInputTypesHaveNoRenderFile()
+    {
+        $path = MODX_CORE_PATH . 'src/Revolution/Processors/Element/TemplateVar/Renders/mgr/input/';
+        foreach (modTemplateVar::getDeprecatedInputTypeKeys() as $key) {
+            $this->assertFileDoesNotExist($path . $key . '.class.php');
+        }
+    }
+
+    /**
+     * A render file that does not declare a TV render class falls back without a fatal error.
+     */
+    public function testFileRenderWithInvalidClassFallsBack()
+    {
+        $this->useControllerStub();
+        $dir = sys_get_temp_dir() . '/tv-render-' . uniqid() . '/';
+        mkdir($dir, 0777, true);
+        file_put_contents(
+            $dir . 'unit-test-invalid-file.class.php',
+            '<?php return \stdClass::class;'
+        );
+        try {
+            $output = $this->tv->getRender([], 'value', [$dir], 'input', 0, 'unit-test-invalid-file');
+            $this->assertStringContainsString('template:element/tv/renders/input/textarea.tpl', $output);
+        } finally {
+            unlink($dir . 'unit-test-invalid-file.class.php');
+            rmdir($dir);
+        }
+    }
+
+    /**
+     * A file-based render that returns an empty string must be preserved.
+     */
+    public function testFileRenderEmptyOutputIsPreserved()
+    {
+        $dir = sys_get_temp_dir() . '/tv-render-' . uniqid() . '/';
+        mkdir($dir, 0777, true);
+        $class = 'modTemplateVarEmptyOutputRenderFileStub' . str_replace('.', '', uniqid('', true));
+        file_put_contents(
+            $dir . 'unit-test-empty-file.class.php',
+            '<?php class ' . $class . ' extends \\MODX\\Revolution\\modTemplateVarOutputRender {'
+            . ' public function process($value, array $params = []) { return \'\'; } }'
+            . ' return ' . var_export($class, true) . ';'
+        );
+        try {
+            $output = $this->tv->getRender([], 'ignored', [$dir], 'output', 0, 'unit-test-empty-file');
+            $this->assertSame('', $output);
+        } finally {
+            unlink($dir . 'unit-test-empty-file.class.php');
+            rmdir($dir);
+        }
     }
 
     /**
@@ -155,16 +266,5 @@ class modTemplateVarTest extends MODxTestCase {
         $paths = $this->tv->getRenderDirectories('OnTVOutputRenderList', 'output');
         $output = $this->tv->getRender([], 'ignored', $paths, 'output', 0, 'unit-test-empty-output');
         $this->assertSame('', $output);
-    }
-}
-
-/**
- * Stub output render used by modTemplateVarTest::testRegisteredRenderEmptyOutputIsPreserved.
- */
-class modTemplateVarEmptyOutputRenderStub extends \MODX\Revolution\modTemplateVarOutputRender
-{
-    public function process($value, array $params = [])
-    {
-        return '';
     }
 }
