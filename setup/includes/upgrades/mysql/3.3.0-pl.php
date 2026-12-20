@@ -1,8 +1,10 @@
 <?php
+
 /**
  * Specific upgrades for Revolution 3.3.0-pl
  *
  * @var modX $modx
+ * @var modInstallVersion $this
  * @package setup
  * @subpackage upgrades
  */

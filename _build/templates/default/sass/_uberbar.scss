@@ -4,7 +4,7 @@
   padding: 10px 10px 5px;
   height: 38px;
   min-width: 100px;
-  background: $searchResultsBg;
+  background: var(--modx-mgr-color-canvas-inset);
   border-radius: $borderRadius $borderRadius 0 0;
 
   .x-form-text {
@@ -19,7 +19,7 @@
   outline: none !important;
 
   .x-form-text {
-    color: $searchResultsColor;
+    color: var(--modx-mgr-color-fg-default);
     letter-spacing: 0;
     text-shadow: none;
     font-weight: normal;
@@ -36,9 +36,9 @@
 
 /* this is an .x-combo-list element with special styles */
 .modx-manager-search-results {
-  background: $subnavBorder;
+  background: var(--modx-mgr-color-tree-node-over-bg);
   border-radius: 0 0 $borderRadius $borderRadius;
-  border: 1px solid $subnavBorder;
+  border: 1px solid var(--modx-mgr-color-border-default);
   box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.2);
   position: relative;
   width: 402px !important;
@@ -47,7 +47,7 @@
 
   .loading-indicator {
     background: none;
-    color: $searchResultsColor;
+    color: var(--modx-mgr-color-form-item-label-fg);
     font-size: 14px;
     margin: 10px 0;
     text-align: center;
@@ -61,7 +61,7 @@
   }
 
   .x-combo-list-inner {
-    background: $searchResultsBg;
+    background: var(--modx-mgr-color-canvas-overlay);
     border: 0;
     margin: 0;
     overflow: auto;
@@ -91,14 +91,14 @@
 
   h3,
   .x-combo-list-item {
-    color: $searchResultsColor;
+    color: var(--modx-mgr-color-fg-default);
     line-height: 18px;
     margin: 0;
     padding: 4px 6px;
   }
 
   h3 {
-    color: $searchResultsHeadingColor;
+    color: var(--modx-mgr-color-generic-fg);
     font-size: 11px;
     line-height: 11px;
     font-weight: normal;
@@ -155,7 +155,7 @@
       }
 
       a {
-        color: $searchResultsColor;
+        color: var(--modx-mgr-color-generic-fg-13);
       }
     }
   }

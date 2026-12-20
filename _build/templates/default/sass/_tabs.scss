@@ -81,8 +81,8 @@
 }
 
 ul.x-tab-strip li {
-  background-color: $tabInactiveBg;
-  color: $tabInactiveText;
+  background-color: var(--modx-mgr-color-border-layout-ct-bg);
+  color: var(--modx-mgr-color-generic-fg-2);
   border-top-left-radius: $borderRadius;
   border-top-right-radius: $borderRadius;
   cursor: pointer;
@@ -102,13 +102,13 @@ ul.x-tab-strip li {
   }
 
   &:hover {
-    background-color: $tabInactiveBgHover;
-    color: $tabInactiveTextHover;
+    background-color: var(--modx-mgr-color-generic-bg-4);
+    color: var(--modx-mgr-color-hover-fg);
   }
 
   &.x-tab-strip-active {
-    color: $tabActiveText;
-    background-color: $tabActiveBg;
+    color: var(--modx-mgr-color-tab-strip-active-fg);
+    background-color: var(--modx-mgr-color-modx-browser-rte-bg);
     cursor: default;
 
     .vertical-tabs-header & {
@@ -116,7 +116,7 @@ ul.x-tab-strip li {
     }
 
     &:hover {
-      background-color: $tabActiveBgHover;
+      background-color: var(--modx-mgr-color-modx-browser-rte-bg);
     }
   }
 
@@ -175,7 +175,7 @@ ul.x-tab-strip-bottom {
 }
 
 .x-tab-panel-body {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-modx-browser-rte-bg);
   border: 0;
   overflow: visible;
 }
@@ -188,7 +188,7 @@ ul.x-tab-strip-bottom {
     @extend %pseudo-font;
 
     box-sizing: border-box;
-    color: $treeColor;
+    color: var(--modx-mgr-color-tab-scroller-left-fg);
     content: '';
     font-size: 28px;
     margin-top: -20px; /* half of the height to center vertically with top 50% */
@@ -212,7 +212,7 @@ ul.x-tab-strip-bottom {
     cursor: default;
 
     &:before {
-      color: $treeColor;
+      color: var(--modx-mgr-color-scroller-left-disabled-fg);
       opacity: .4;
       filter: alpha(opacity=100); /* for IE <= 8 */
     }
@@ -233,7 +233,7 @@ ul.x-tab-strip-bottom {
 
 .x-tab-panel-bbar .x-toolbar,
 .x-tab-panel-tbar .x-toolbar {
-  border-color: $alto;
+  border-color: var(--modx-mgr-color-news-article-border-bottom);
 }
 
 .x-tab-panel-body-noborder .x-panel-body-noheader:first-child {
@@ -250,7 +250,7 @@ ul.x-tab-strip-bottom {
 
 /* vertical tabs */
 .vertical-tabs-panel {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-modx-browser-rte-bg);
   margin: 0;
   display: flex;
   @include grid-media($mobile) {
@@ -258,12 +258,12 @@ ul.x-tab-strip-bottom {
   }
 
   &.wrapped {
-    border: 1px solid $borderColor;
+    border: 1px solid var(--modx-mgr-color-border-default);
   }
 
   .vertical-tabs-header {
-    background: $coreFieldBg !important;
-    border-right: var(--modx-mgr-border-size-region-divider) solid $borderColor !important;
+    background: var(--modx-mgr-color-modx-browser-thumb-bg) !important;
+    border-right: var(--modx-mgr-border-size-region-divider) solid var(--modx-mgr-color-border-default) !important;
     width: auto !important;
     .x-tab-scroller-left,
     .x-tab-scroller-right {
@@ -318,8 +318,8 @@ ul.x-tab-strip-bottom {
         top: 0;
         width: var(--modx-mgr-vertical-tabs-categories-width) !important;
         >li {
-          border-bottom: 1px solid $borderColor;
-          color: $coreFieldLabelColor;
+          border-bottom: 1px solid var(--modx-mgr-color-generic-border-bottom);
+          color: var(--modx-mgr-color-form-item-label-fg);
           line-height: 1;
           margin: 0;
           overflow: hidden;
@@ -332,14 +332,14 @@ ul.x-tab-strip-bottom {
           }
 
           &:hover {
-            background: $white;
+            background: var(--modx-mgr-color-canvas-overlay);
           }
 
           &.x-tab-strip-active {
-            background: $white;
+            background: var(--modx-mgr-color-canvas-overlay);
             border-color: $borderColorHover;
             box-shadow: none; /* removes the active tab strip on top */
-            color: $tabActiveText;
+            color: var(--modx-mgr-color-tab-strip-active-fg);
           }
           @include grid-media($gtMobile) {
             &.x-tab-strip-active {
@@ -355,7 +355,7 @@ ul.x-tab-strip-bottom {
                 right: -1px;
                 width: 1px;
                 height: 100%;
-                background-color: #fff;
+                background-color: var(--modx-mgr-color-modx-browser-rte-bg);
               }
             }
           }
@@ -396,7 +396,7 @@ ul.x-tab-strip-bottom {
             border-bottom-width: 2px;
             &.x-tab-strip-active {
               width: unset !important;
-              background: #fff;
+              background: var(--modx-mgr-color-canvas-overlay);
               border: none;
               a {
                 color: $tabActiveText;
@@ -418,7 +418,7 @@ ul.x-tab-strip-bottom {
     h4 {
       background: $white; /*border-right: 1px solid $borderColor;*/
       border-bottom: 1px solid $borderColor;
-      color: $darkestGray;
+      color: var(--modx-mgr-color-generic-fg);
       font-size: 16px;
       padding: 15px 0 15px 15px;
     }

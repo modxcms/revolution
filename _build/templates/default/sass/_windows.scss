@@ -1,5 +1,5 @@
 .x-window {
-  box-shadow: $boxShadowBig;
+  box-shadow: var(--modx-mgr-window-shadow);
   border-radius: $borderRadius;
   opacity: 0;
   filter: alpha(opacity=0); /* for IE <= 8 */
@@ -42,10 +42,10 @@
     z-index: 1;
 
     .x-window-header {
-      background-color: $winHeaderBg;
+      background-color: var(--modx-mgr-color-window-header-bg);
       border-bottom: 1px solid $winHeaderBorderColor;
       border-radius: $borderRadius $borderRadius 0 0;
-      color: $darkGray;
+      color: var(--modx-mgr-color-fg-default);
       font: $fontNavbar;
       font-weight: bold;
       padding: 8px;
@@ -141,7 +141,7 @@
   .x-window-with-tabs {
 
     .x-window-body {
-      background-color: $lightestGray !important; /* override !important rule from above */
+      background-color: var(--modx-mgr-color-generic-bg-3) !important; /* override !important rule from above */
       overflow: visible; /* prevent box-shadow from tabs and panel being cut off */
     }
 
@@ -173,7 +173,7 @@
 
   /* the window form / content container */
   .x-tab-panel-bwrap {
-    background: $white;
+    background: var(--modx-mgr-color-canvas-overlay);
     box-shadow: $boxShadow;
     padding: 10px;
 
@@ -198,8 +198,8 @@
   .x-window-bc {
 
     .x-window-footer {
-      background-color: $winFooterBg;
-      border-top: 1px solid $winFooterBorderColor;
+      background-color: var(--modx-mgr-color-modx-browser-thumb-bg);
+      border-top: 1px solid var(--modx-mgr-color-window-footer-border-top);
       border-radius: 0 0 $borderRadius $borderRadius;
       box-sizing: border-box; /* don't count padding in width: 100%; */
       padding: 5px 15px 15px ; /* make sure the padding also stays when maximized */
@@ -275,19 +275,19 @@
 /* the progress bar (ex. saving a resource), usually in a window too */
 .x-progress-wrap {
   width: 100% !important;
-  border: 1px solid $green;
+  border: 1px solid var(--modx-mgr-color-form-cb-label-border);
 
   .x-progress-inner {
     background-color: $lightGreen;
   }
 
   .x-progress-bar {
-    background-color: $green;
+    background-color: var(--modx-mgr-color-success-emphasis);
     border: 0;
   }
 
   .x-progress-text {
-    color: $colorSplashContrast;
+    color: var(--modx-mgr-color-generic-fg-3);
     font-size: 11px;
     font-weight: bold;
   }
@@ -299,7 +299,7 @@
 
 /* the window modal mask, but also the mask that covers a grid when reloading for example */
 .ext-el-mask {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-canvas-inset);
   opacity: 0;
   filter: alpha(opacity=0); /* for IE <= 8 */
   transition: opacity .25s;
@@ -373,9 +373,9 @@
 
 /* this is the little box showing if a grid is locked, refreshing etc. */
 .ext-el-mask-msg {
-  background-color: $white;
-  border: 1px solid $softGray;
-  box-shadow: $boxShadow;
+  background-color: var(--modx-mgr-color-canvas-overlay);
+  border: 1px solid var(--modx-mgr-color-after-border);
+  box-shadow: var(--modx-mgr-el-mask-msg-shadow);
   border-radius: $borderRadius;
   padding: 5px;
   z-index: 10; /* the mask has 9, prevents overlapping the topnav dropdowns */
@@ -384,13 +384,13 @@
 .ext-el-mask-msg div {
   background-color: transparent;
   border: 0;
-  color: $darkGray;
+  color: var(--modx-mgr-color-fg-default);
   cursor: default; /* no need to show a wait cursor here */
   font: $fontSmall;
 }
 
 .ext-el-mask-msg .modx-lockmask div {
-  color: $red;
+  color: var(--modx-mgr-color-generic-fg-14);
 }
 
 /* the loading indicator when refreshing a grid or component */

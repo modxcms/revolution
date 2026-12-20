@@ -1,5 +1,5 @@
 .nobg .x-panel-body {
-  background: transparent;
+  background: var(--modx-mgr-color-modx-action-buttons-bg);
   padding-right: 1.5em;
 }
 
@@ -46,11 +46,11 @@
 }
 
 #managerbuttons ul li a {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-modx-browser-thumb-bg);
   border-radius: $borderRadius;
-  border: 1px solid $borderColor;
-  box-shadow: 0 1px 0 $borderColor;
-  color: $darkestGray;
+  border: 1px solid var(--modx-mgr-color-border-default);
+  box-shadow: var(--modx-mgr-generic-shadow-2);
+  color: var(--modx-mgr-color-generic-fg);
   display: table-cell; /* MODX 2.x.x Manager Button Styles */
   font: $fontSmall;
   font-weight: bold;
@@ -82,14 +82,14 @@
 }
 
 #managerbuttons ul li a:hover span.icon {
-  color: $colorSplash;
+  color: var(--modx-mgr-color-link-fg);
 }
 
 #helpBanner,
 #contactus {
   box-sizing: border-box;
-  background: $white;
-  border: 1px solid $borderColor;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
+  border: 1px solid var(--modx-mgr-color-border-default);
   box-shadow: 0 1px 0 $borderColor;
   margin: 0.75em 0 1.75em;
   padding: 18px;
@@ -142,7 +142,7 @@
   }
 
   p {
-    color: lighten($mainText, 15%);
+    color: var(--modx-mgr-color-generic-fg-10);
     margin: 1em 0;
   }
 
@@ -152,7 +152,7 @@
 }
 
 #contactus a {
-  color: $mainText;
+  color: var(--modx-mgr-color-generic-fg-11);
   text-decoration: none;
 
   &:hover {
@@ -180,7 +180,7 @@
 
 #aboutMODX {
   box-sizing: border-box;
-  background: $lighterGray;
+  background: var(--modx-mgr-color-aboutmodx-bg);
   float: left;
   margin: 1em 0 0 2%;
   min-height: 300px;
@@ -193,12 +193,12 @@
   }
 
   a {
-    color: $colorSplash;
+    color: var(--modx-mgr-color-link-fg);
     margin: -2px -4px;
     padding: 2px 4px;
 
     &:hover {
-      background-color: $colorSplash;
+      background-color: var(--modx-mgr-color-accent-emphasis);
       color: $white;
       text-decoration: none;
     }

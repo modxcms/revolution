@@ -73,6 +73,13 @@ class modX extends xPDO {
      */
     const SESSION_STATE_EXTERNAL = 2;
     /**
+     * Allowed manager theme modes (`manager_dark_mode` user setting,
+     * `manager_dark_mode_default` system setting).
+     *
+     * @const MANAGER_THEME_MODES
+     */
+    public const MANAGER_THEME_MODES = ['light', 'dark', 'system'];
+    /**
      * @var Container The DI services container.
      */
     public $services;
@@ -1489,6 +1496,68 @@ class modX extends xPDO {
             $this->log(modX::LOG_LEVEL_ERROR, 'Could not reload core MODX configuration!');
         }
         return $this->config;
+    }
+
+    /**
+     * Normalizes a manager theme mode.
+     *
+     * Returns $mode when it is valid, otherwise $default (also validated,
+     * with 'light' as the last resort).
+     *
+     * @param mixed $mode
+     * @param mixed $default
+     * @return string
+     */
+    public static function normalizeManagerThemeMode($mode, $default = 'light')
+    {
+        if (!is_string($mode) || !in_array($mode, self::MANAGER_THEME_MODES, true)) {
+            $mode = (is_string($default) && in_array($default, self::MANAGER_THEME_MODES, true))
+                ? $default
+                : 'light';
+        }
+        return $mode;
+    }
+
+    /**
+     * Drops cached user config so it is reloaded from the database.
+     *
+     * User settings are merged into the per-context session cache
+     * (`modx.{ctx}.user.config`); with no argument all contexts are cleared.
+     * The in-request copy is dropped and reloaded too, so later readers do
+     * not keep the values merged in before the change.
+     *
+     * @param string $contextKey Context key (e.g. 'mgr'). Empty = all contexts.
+     */
+    public function invalidateUserConfigCache($contextKey = '')
+    {
+        if (is_string($contextKey) && $contextKey !== '') {
+            unset($_SESSION["modx.{$contextKey}.user.config"]);
+        } else {
+            $session = $_SESSION ?? [];
+            foreach (array_keys($session) as $key) {
+                if (preg_match('/^modx\..+\.user\.config$/', (string) $key)) {
+                    unset($_SESSION[$key]);
+                }
+            }
+        }
+
+        if ($this->context !== null) {
+            $currentKey = $this->context->get('key');
+            if (is_string($currentKey) && $currentKey !== '') {
+                foreach (array_keys($this->_userConfig) as $key) {
+                    unset($this->config[$key]);
+                }
+                $this->_userConfig = [];
+                if ($this->user !== null && (int) $this->user->get('id') > 0) {
+                    /* getUser() reloads through getSettings(), and the
+                       UserSettings collection is cached on the user object:
+                       rows created or changed in this request are missing
+                       from it. */
+                    $this->user->_relatedObjects['UserSettings'] = [];
+                    $this->getUser($currentKey, true);
+                }
+            }
+        }
     }
 
     /**

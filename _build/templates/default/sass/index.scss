@@ -29,6 +29,7 @@ $fa-css-prefix: icon;
 $fa-css-prefix: fa;
 
 @import "colors-and-vars";
+@import "theme-tokens";
 
 :root {
   // dimensioning
@@ -73,6 +74,7 @@ $fa-css-prefix: fa;
 /* needs to come after the button styles! */
 @import "tabs";
 @import "navbar";
+@import "theme-switcher";
 @import "uberbar";
 @import "breadcrumbs";
 @import "toolbars";
@@ -90,16 +92,16 @@ $fa-css-prefix: fa;
 }
 
 body {
-  color: $mainText;
+  color: var(--modx-mgr-color-browser-detail-thumb-fg);
   font: $baseText;
   -webkit-font-smoothing: antialiased;
-  scrollbar-color: #e1e3e6 rgba(0, 0, 0, 0);
+  scrollbar-color: var(--modx-mgr-generic-scrollbar);
 
   a {
-    color: $colorSplash;
+    color: var(--modx-mgr-color-link-fg);
 
     &:hover {
-      color: darken($colorSplash, 10%);
+      color: var(--modx-mgr-color-hover-fg-2);
     }
   }
 }
@@ -107,7 +109,7 @@ body {
 /* TODO: convert font heirarchy into a vertical rhythm formula */
 h2,
 h3 {
-  color: $treeHeaderText;
+  color: var(--modx-mgr-color-fg-default);
   font: $fontH2;
   margin: 0 0 8px -1px;
   /* align main titles with treetabs and left panel edge */
@@ -215,7 +217,7 @@ hr {
 
 .x-form-text,
 textarea.x-form-field {
-  border-color: $borderColor;
+  border-color: var(--modx-mgr-color-generic-border);
 }
 
 /* panel setups */
@@ -295,7 +297,7 @@ textarea.x-form-field {
 #modx-container {
   min-height: 100vh;
   width: 100%;
-  background: $mainBg;
+  background: var(--modx-mgr-color-modx-container-bg);
 
   @include grid-media($desktop) {
     height: auto;
@@ -493,7 +495,7 @@ textarea.x-form-field {
 
   &.drag-over {
     .x-form-field {
-      background: transparent;
+      background: var(--modx-mgr-color-border-layout-ct-bg);
     }
 
     &:after {
@@ -582,7 +584,7 @@ textarea.x-form-field {
 .modx-protected-row {
     .x-grid3-cell-inner {
         font-style: italic;
-        color: $colorSplash;
+        color: var(--modx-mgr-color-occurred-date-fg);
     }
 }
 
@@ -798,8 +800,8 @@ textarea.x-form-field {
 
     .error_container {
       padding: 10px;
-      border: 2px solid $red;
-      background: #f99;
+      border: 2px solid var(--modx-mgr-color-danger-fg);
+      background: var(--modx-mgr-color-error-container-bg);
       @include border-top-radius(3px);
       @include border-bottom-radius(3px);
 
@@ -868,7 +870,7 @@ textarea.x-form-field {
 }
 
 .x-portlet .x-panel-body {
-  background: $white;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
 }
 
 .x-portlet .x-panel-mc {
@@ -918,7 +920,7 @@ textarea.x-form-field {
 
 .x-column-tree .x-tree-node .x-tree-selected a span {
   background: transparent;
-  color: $darkGray;
+  color: var(--modx-mgr-color-fg-default);
 }
 
 .x-tree-col {
@@ -1391,10 +1393,10 @@ textarea.x-form-field {
   display: flex;
   column-gap: 12px;
   align-items: center;
-  background: $statusMessageBg;
+  background: var(--modx-mgr-color-modx-status-msg-bg);
   border-radius: $borderRadius;
   box-sizing: border-box;
-  color: $statusMessageText;
+  color: var(--modx-mgr-color-modx-status-msg-fg);
   padding: 15px;
   position: fixed;
   bottom: 20px;
@@ -1404,9 +1406,9 @@ textarea.x-form-field {
   z-index: 20000;
 
   &:before {
-    background: $statusMessageIconBg;
+    background: var(--modx-mgr-color-generic-border-2);
     border-radius: 50%;
-    color: $statusMessageIconText;
+    color: var(--modx-mgr-color-icon-fg);
     @extend %pseudo-font;
     content: fa-content($fa-var-check);
     font-size: 16px;
@@ -1422,7 +1424,7 @@ textarea.x-form-field {
   }
 
   h3 {
-    color: $statusMessageText;
+    color: var(--modx-mgr-color-modx-status-msg-fg);
     margin: 0;
   }
 }
@@ -1613,9 +1615,9 @@ iframe[classname="x-hidden"] {
 
 /* Panel description text */
 .panel-desc {
-  border-bottom: 1px solid $lighterGray;
+  border-bottom: 1px solid var(--modx-mgr-color-title-wrapper-border-bottom);
   border-radius: 0;
-  color: $darkestGray;
+  color: var(--modx-mgr-color-generic-fg-2);
   line-height: 1.5;
   padding: 15px !important;
 
@@ -1681,7 +1683,7 @@ iframe[classname="x-hidden"] {
     h2 {
       order: 1;
       font: normal 20px $bodyfonts;
-      color: $darkestGray;
+      color: var(--modx-mgr-color-generic-fg);
       margin: 0 !important;
       padding-left: 0;
     }
@@ -1718,7 +1720,7 @@ iframe[classname="x-hidden"] {
 
     li {
       font: normal 18px $bodyfonts;
-      color: $darkestGray;
+      color: var(--modx-mgr-color-generic-fg-2);
 
       a {
         font: normal 18px $bodyfonts;
@@ -1728,7 +1730,7 @@ iframe[classname="x-hidden"] {
           font-style: $hiddenText;
 
           &:hover {
-            color: darken($colorSplash, 10%);
+            color: var(--modx-mgr-color-hover-menu-hidden-fg);
           }
         }
 
@@ -1736,7 +1738,7 @@ iframe[classname="x-hidden"] {
           color: $unpublished;
 
           &:hover {
-            color: darken($colorSplash, 10%);
+            color: var(--modx-mgr-color-hover-menu-hidden-fg);
           }
         }
 
@@ -1745,7 +1747,7 @@ iframe[classname="x-hidden"] {
           text-decoration: $delTextDeco;
 
           &:hover {
-            color: darken($colorSplash, 10%);
+            color: var(--modx-mgr-color-hover-menu-hidden-fg);
           }
         }
       }
@@ -2132,7 +2134,7 @@ iframe[classname="x-hidden"] {
 }
 
 .x-grid3-cell-inner .x-grid3-col-main h3 {
-  color: #555555;
+  color: var(--modx-mgr-color-generic-fg-18);
   font: $baseText;
   font-size: 20px;
   line-height: 1;
@@ -2226,7 +2228,7 @@ iframe[classname="x-hidden"] {
 .home-panel ol li button {
   background-color: transparent;
   border: 0 none;
-  color: $darkestGray;
+  color: var(--modx-mgr-color-generic-fg);
   cursor: pointer;
   display: block;
   font-size: 15px;
@@ -2237,7 +2239,7 @@ iframe[classname="x-hidden"] {
 }
 
 .home-panel ol li:hover button {
-  color: $colorSplash;
+  color: var(--modx-mgr-color-link-fg);
 
   &:before {
     @extend %pseudo-font;
@@ -2257,14 +2259,14 @@ iframe[classname="x-hidden"] {
 }
 
 .home-panel ol li .highlighted {
-  color: #909090;
+  color: var(--modx-mgr-color-highlighted-fg);
   float: right;
   font-size: 10px;
   padding: 13px 10px 0;
 }
 
 .home-panel ol li button .ct {
-  color: #aaa;
+  color: var(--modx-mgr-color-ct-fg);
   margin-right: 10px;
 }
 
@@ -2282,7 +2284,7 @@ iframe[classname="x-hidden"] {
 }
 
 .home-panel .provider_name {
-  background-color: #9bb3bf;
+  background-color: var(--modx-mgr-color-provider-name-bg);
   line-height: 1.8;
 }
 
@@ -2297,7 +2299,7 @@ iframe[classname="x-hidden"] {
 }
 
 .home-panel .stats p {
-  color: #777777;
+  color: var(--modx-mgr-color-generic-fg-19);
   font-size: 12px;
   font-style: italic;
   line-height: 1.5;
@@ -2398,7 +2400,7 @@ iframe[classname="x-hidden"] {
 }
 
 .aside-details h4 {
-  color: $darkestGray;
+  color: var(--modx-mgr-color-generic-fg);
   font-size: 14px;
   margin: 10px 0;
   text-transform: uppercase;
@@ -2669,3 +2671,5 @@ iframe[classname="x-hidden"] {
     margin-top: 0 !important;
   }
 }
+
+@import "ext-widgets";
