@@ -71,6 +71,47 @@ class modTemplateVar extends modElement
     private static $_renderPaths = [];
 
     /**
+     * Render class names returned by already included render files, keyed by file path.
+     *
+     * @var array
+     */
+    private static $_includedRenderFiles = [];
+
+    /**
+     * Deprecated input types mapped to their fallback type (e.g. removed or legacy types).
+     * Used to avoid fatal errors when editing resources with TVs that reference missing render files.
+     *
+     * The map is intentionally not extensible at runtime: a deprecated type is always
+     * remapped and hidden from the input type picker, even if a plugin still registers
+     * a render for it. Add an entry here when a core input render is removed.
+     *
+     * @var array<string, string>
+     */
+    private static $deprecatedInputTypes = [
+        'textareamini' => 'textarea',
+    ];
+
+    /**
+     * Returns deprecated input types mapped to their fallback types.
+     *
+     * @return array
+     */
+    public static function getDeprecatedInputTypes()
+    {
+        return self::$deprecatedInputTypes;
+    }
+
+    /**
+     * Returns the list of deprecated input type keys (so they can be excluded from type lists).
+     *
+     * @return array
+     */
+    public static function getDeprecatedInputTypeKeys()
+    {
+        return array_keys(self::$deprecatedInputTypes);
+    }
+
+    /**
      * Creates a modTemplateVar instance, and sets the token of the class to *
      *
      * {@inheritdoc}
@@ -448,9 +489,13 @@ class modTemplateVar extends modElement
      */
     public function getRender($params, $value, array $paths, $method, $resourceId = 0, $type = 'text')
     {
+        if ($method === 'input' && isset(self::$deprecatedInputTypes[$type])) {
+            $type = self::$deprecatedInputTypes[$type];
+        }
         if (empty($type)) {
             $type = 'text';
         }
+
         if (empty($this->xpdo->resource)) {
             if (!empty($resourceId)) {
                 $this->xpdo->resource = $this->xpdo->getObject(modResource::class, $resourceId);
@@ -461,46 +506,88 @@ class modTemplateVar extends modElement
             }
         }
 
-        $output = '';
-        if ($className = $this->checkForRegisteredRenderMethod($type, $method)) {
-            /** @var modTemplateVarOutputRender $render */
-            $render = new $className($this);
-            $output = $render->render($value, $params);
-        } else {
-            $render = null;
-            foreach ($paths as $path) {
-                $renderFile = $path . $type . '.class.php';
-                if (file_exists($renderFile)) {
-                    $className = include $renderFile;
-                    $this->registerRenderMethod($type, $method, $className);
-                    if (class_exists($className)) {
-                        /** @var modTemplateVarOutputRender $render */
-                        $render = new $className($this);
-                    }
-                    break;
-                }
-            }
-
-            if ($render instanceof modTemplateVarRender) {
-                $output = $render->render($value, $params);
-            }
-
-            /* if no output, fallback to text */
-            if (empty($output)) {
-                $p = $this->xpdo->getOption('processors_path') . 'Element/TemplateVar/Renders/mgr/' . $method . '/';
-                $className = $method == 'output' ? 'modTemplateVarOutputRenderText' : 'modTemplateVarInputRenderText';
-                if (!class_exists($className, false) && file_exists($p . 'text.class.php')) {
-                    $className = include $p . 'text.class.php';
-                    $this->registerRenderMethod('text', $method, $className);
-                }
-                if (class_exists($className, false)) {
-                    $render = new $className($this);
-                    $output = $render->render($value, $params);
+        $className = $this->resolveRenderClass($type, $method, $paths);
+        $fallbackType = $method === 'input' ? 'textarea' : 'text';
+        if (!$className) {
+            /* Missing or removed type: fall back to textarea (input) or text (output). */
+            $className = $this->resolveRenderClass($fallbackType, $method, $paths);
+        }
+        if (!$className) {
+            /* Last resort: the core fallback render that ships with MODX. */
+            $p = $this->xpdo->getOption('processors_path') . 'Element/TemplateVar/Renders/'
+                . ($method === 'input' ? 'mgr' : 'web') . '/' . $method . '/';
+            $fallbackFile = $p . $fallbackType . '.class.php';
+            if (file_exists($fallbackFile)) {
+                $className = self::includeRenderFile($fallbackFile);
+                if ($className && is_subclass_of($className, modTemplateVarRender::class)) {
+                    $this->registerRenderMethod($fallbackType, $method, $className);
+                } else {
+                    $className = null;
                 }
             }
         }
+        if ($className) {
+            /** @var modTemplateVarRender $render */
+            $render = new $className($this);
 
-        return $output;
+            return $render->render($value, $params);
+        }
+
+        return '';
+    }
+
+    /**
+     * Resolve a render class for a type, validating both registered and file-based renders.
+     *
+     * @param string $type
+     * @param string $method
+     * @param array $paths
+     *
+     * @return string|null
+     */
+    private function resolveRenderClass($type, $method, array $paths)
+    {
+        $className = $this->checkForRegisteredRenderMethod($type, $method);
+        if ($className && class_exists($className) && is_subclass_of($className, modTemplateVarRender::class)) {
+            return $className;
+        }
+
+        foreach ($paths as $path) {
+            $renderFile = $path . $type . '.class.php';
+            if (!file_exists($renderFile)) {
+                continue;
+            }
+            $className = self::includeRenderFile($renderFile);
+            if ($className && is_subclass_of($className, modTemplateVarRender::class)) {
+                $this->registerRenderMethod($type, $method, $className);
+
+                return $className;
+            }
+
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Include a render file once and remember what it returned.
+     *
+     * @param string $renderFile
+     *
+     * @return string|null The render class name declared by the file
+     */
+    private static function includeRenderFile($renderFile)
+    {
+        if (!array_key_exists($renderFile, self::$_includedRenderFiles)) {
+            self::$_includedRenderFiles[$renderFile] = include $renderFile;
+        }
+        $className = self::$_includedRenderFiles[$renderFile];
+        if (!is_string($className) || !class_exists($className)) {
+            return null;
+        }
+
+        return $className;
     }
 
     /**
