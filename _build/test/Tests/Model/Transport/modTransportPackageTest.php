@@ -36,7 +36,6 @@ class modTransportPackageTest extends MODxTestCase
     public function setUpFixtures()
     {
         parent::setUpFixtures();
-        modTransportPackage::resetUtf8mb4SupportCache();
         $existing = $this->modx->getObject(modTransportPackage::class, ['signature' => $this->signature]);
         if ($existing) {
             $existing->remove();
@@ -52,7 +51,6 @@ class modTransportPackageTest extends MODxTestCase
         if ($existing) {
             $existing->remove();
         }
-        modTransportPackage::resetUtf8mb4SupportCache();
         parent::tearDownFixtures();
     }
 
@@ -84,6 +82,18 @@ class modTransportPackageTest extends MODxTestCase
         $this->assertSame($malformed, $attributes['raw']);
     }
 
+    public function testSanitizeLeavesInvalidSupplementaryBytesAlone()
+    {
+        $package = $this->newForceSanitizingPackage(true);
+        $overlong = "bad \xF0\x80\x80\x80 bytes";
+        $tooHigh = "bad \xF4\x90\x80\x80 bytes";
+        $package->set('metadata', ['readme' => $overlong, 'other' => $tooHigh]);
+
+        $metadata = $package->get('metadata');
+        $this->assertSame($overlong, $metadata['readme']);
+        $this->assertSame($tooHigh, $metadata['other']);
+    }
+
     public function testSanitizeIsIdempotent()
     {
         $package = $this->newForceSanitizingPackage(true);
@@ -111,59 +121,62 @@ class modTransportPackageTest extends MODxTestCase
             $this->markTestSkipped('No active workspace in the test database.');
         }
 
-        $package = $this->modx->newObject(modTransportPackage::class);
-        $package->fromArray([
-            'signature' => $this->signature,
-            'created' => date('Y-m-d H:i:s'),
-            'installed' => null,
-            'state' => 1,
-            'workspace' => (int)$workspace->get('id'),
-            'provider' => 0,
-            'disabled' => false,
-            'source' => $this->signature . '.transport.zip',
-            'package_name' => 'unittest-emoji',
-            'version_major' => 0,
-            'version_minor' => 0,
-            'version_patch' => 1,
-            'release' => 'pl',
-            'release_index' => 0,
-        ], '', true, true);
-        // Use set() so non-utf8mb4 sanitization runs (fromArray rawValues bypasses it).
-        $package->set('metadata', [
-            'name' => 'UnitTest Emoji',
-            'readme' => "Install me 🚀 please",
-        ]);
-        $package->set('attributes', [
-            'readme' => "Local readme with 🎉",
-        ]);
+        /* Force a utf8mb3 connection so the test does not depend on the install charset. */
+        $statement = $this->modx->query('SELECT @@character_set_connection');
+        $originalCharset = $statement ? $statement->fetchColumn() : 'utf8mb4';
+        $this->modx->exec('SET NAMES utf8');
+        try {
+            $package = $this->modx->newObject(modTransportPackage::class);
+            $package->fromArray([
+                'signature' => $this->signature,
+                'created' => date('Y-m-d H:i:s'),
+                'installed' => null,
+                'state' => 1,
+                'workspace' => (int)$workspace->get('id'),
+                'provider' => 0,
+                'disabled' => false,
+                'source' => $this->signature . '.transport.zip',
+                'package_name' => 'unittest-emoji',
+                'version_major' => 0,
+                'version_minor' => 0,
+                'version_patch' => 1,
+                'release' => 'pl',
+                'release_index' => 0,
+            ], '', true, true);
+            // Use set() so non-utf8mb4 sanitization runs (fromArray rawValues bypasses it).
+            $package->set('metadata', [
+                'name' => 'UnitTest Emoji',
+                'readme' => 'Install me 🚀 please',
+            ]);
+            $package->set('attributes', [
+                'readme' => 'Local readme with 🎉',
+            ]);
 
-        $metadataBeforeSave = $package->get('metadata');
-        $this->assertSame(
-            'Install me &#x1f680; please',
-            $metadataBeforeSave['readme'],
-            'CI uses charset=utf8; emoji must be entity-encoded before INSERT.'
-        );
+            $this->assertSame(
+                'Install me &#x1f680; please',
+                $package->get('metadata')['readme'],
+                'Emoji must be entity-encoded before INSERT on a non-utf8mb4 connection.'
+            );
 
-        $this->assertTrue((bool)$package->save(), 'Package with emoji metadata should save on non-utf8mb4.');
+            $this->assertTrue((bool)$package->save(), 'Package with emoji metadata should save on non-utf8mb4.');
 
-        modTransportPackage::resetUtf8mb4SupportCache();
-        /** @var modTransportPackage $reloaded */
-        $reloaded = $this->modx->getObject(modTransportPackage::class, ['signature' => $this->signature]);
-        $this->assertInstanceOf(modTransportPackage::class, $reloaded);
-
-        $metadata = $reloaded->get('metadata');
-        $attributes = $reloaded->get('attributes');
-        $this->assertSame('Install me &#x1f680; please', $metadata['readme']);
-        $this->assertSame('Local readme with &#x1f389;', $attributes['readme']);
+                /** @var modTransportPackage $reloaded */
+            $reloaded = $this->modx->getObject(modTransportPackage::class, ['signature' => $this->signature]);
+            $this->assertInstanceOf(modTransportPackage::class, $reloaded);
+            $this->assertSame('Install me &#x1f680; please', $reloaded->get('metadata')['readme']);
+            $this->assertSame('Local readme with &#x1f389;', $reloaded->get('attributes')['readme']);
+        } finally {
+            $this->modx->exec('SET NAMES ' . $originalCharset);
+        }
     }
 
     /**
-     * @param bool $requiresSanitization
+     * @param bool $forceSanitization
      * @return modTransportPackage
      */
-    private function newForceSanitizingPackage($requiresSanitization)
+    private function newForceSanitizingPackage($forceSanitization)
     {
-        $package = new class ($this->modx, $requiresSanitization) extends modTransportPackage {
+        $package = new class ($this->modx, $forceSanitization) extends modTransportPackage {
             /** @var bool */
             private $forceRequiresSanitization;
 

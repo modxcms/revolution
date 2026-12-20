@@ -104,13 +104,6 @@ class modTransportPackage extends xPDOObject
     }
 
     /**
-     * Cached per-connection result: whether package text columns can store utf8mb4.
-     *
-     * @var bool|null
-     */
-    private static $supportsUtf8mb4 = null;
-
-    /**
      * Overrides xPDOObject::set. Checks if signature is set, and if so,
      * parses it and sets the source if is a new package.
      * On databases that cannot store utf8mb4, converts 4-byte UTF-8 characters
@@ -154,38 +147,34 @@ class modTransportPackage extends xPDOObject
 
     /**
      * Detects whether the active MySQL connection/column charset can store 4-byte UTF-8.
-     * Result is cached for the request. Non-MySQL drivers are treated as capable.
+     *
+     * Not cached: a connection charset can change at runtime (SET NAMES), and a stale
+     * "supported" result would reintroduce the save failure. Non-MySQL drivers are
+     * treated as capable. Detection is inconclusive -> sanitize (utf8mb3-safe).
      *
      * @return bool
      */
     protected function connectionSupportsUtf8mb4()
     {
-        if (self::$supportsUtf8mb4 !== null) {
-            return self::$supportsUtf8mb4;
-        }
-
-        // Default to sanitizing when detection is inconclusive (utf8mb3-safe).
-        self::$supportsUtf8mb4 = false;
         if (!$this->xpdo instanceof xPDO) {
-            return self::$supportsUtf8mb4;
+            return false;
         }
 
         try {
             $driver = (string)$this->xpdo->getOption('dbtype', null, '');
             if ($driver !== '' && stripos($driver, 'mysql') === false) {
-                self::$supportsUtf8mb4 = true;
-                return self::$supportsUtf8mb4;
+                return true;
             }
 
             $charset = $this->resolvePackageTextCharset();
-            if ($charset !== null) {
-                self::$supportsUtf8mb4 = (stripos($charset, 'utf8mb4') !== false);
+            if ($charset === null) {
+                return false;
             }
-        } catch (Throwable $e) {
-            self::$supportsUtf8mb4 = false;
-        }
 
-        return self::$supportsUtf8mb4;
+            return stripos($charset, 'utf8mb4') !== false;
+        } catch (Throwable $e) {
+            return false;
+        }
     }
 
     /**
@@ -198,6 +187,7 @@ class modTransportPackage extends xPDOObject
     protected function resolvePackageTextCharset()
     {
         $charsets = [];
+        $columnCharsets = [];
 
         $tableName = trim((string)$this->xpdo->getTableName(static::class), '`"');
         if ($tableName !== '') {
@@ -206,16 +196,22 @@ class modTransportPackage extends xPDOObject
                  FROM information_schema.COLUMNS
                  WHERE TABLE_SCHEMA = DATABASE()
                    AND TABLE_NAME = " . $this->xpdo->quote($tableName) . "
-                   AND COLUMN_NAME = 'metadata'
-                 LIMIT 1"
+                   AND COLUMN_NAME IN ('metadata', 'attributes')"
             );
             if ($statement) {
-                $columnCharset = $statement->fetchColumn();
-                if (is_string($columnCharset) && $columnCharset !== '') {
-                    $charsets[] = $columnCharset;
+                while (($columnCharset = $statement->fetchColumn()) !== false) {
+                    if (is_string($columnCharset) && $columnCharset !== '') {
+                        $columnCharsets[] = $columnCharset;
+                    }
                 }
             }
         }
+
+        /* Without column information the capability is unknown: callers must sanitize. */
+        if (empty($columnCharsets)) {
+            return null;
+        }
+        $charsets = $columnCharsets;
 
         $statement = $this->xpdo->query('SELECT @@character_set_connection');
         if ($statement) {
@@ -223,10 +219,6 @@ class modTransportPackage extends xPDOObject
             if (is_string($connectionCharset) && $connectionCharset !== '') {
                 $charsets[] = $connectionCharset;
             }
-        }
-
-        if (empty($charsets)) {
-            return null;
         }
 
         foreach ($charsets as $charset) {
@@ -274,22 +266,17 @@ class modTransportPackage extends xPDOObject
                     | (($bytes[3] & 0x3F) << 6)
                     | ($bytes[4] & 0x3F);
 
+                /* Keep malformed sequences (overlong or beyond U+10FFFF) untouched. */
+                if ($codePoint < 0x10000 || $codePoint > 0x10FFFF) {
+                    return $match[0];
+                }
+
                 return '&#x' . dechex($codePoint) . ';';
             },
             $value
         );
 
         return is_string($sanitized) ? $sanitized : $value;
-    }
-
-    /**
-     * Resets the cached utf8mb4 capability flag (for tests).
-     *
-     * @return void
-     */
-    public static function resetUtf8mb4SupportCache()
-    {
-        self::$supportsUtf8mb4 = null;
     }
 
     /**
