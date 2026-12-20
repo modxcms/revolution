@@ -91,7 +91,7 @@
 }
 
 .x-grid3 {
-  background-color: transparent;
+  background-color: var(--modx-mgr-color-modx-action-buttons-bg);
   background-image: none;
   border: 1px solid $gridBorderColor;
   border-radius: $borderRadius;
@@ -141,7 +141,7 @@
 .x-grid3-row {
   border-color: $white $white #EFEFEF;
   &.highlight-inserted {
-    background-color: scale-color($gridrowalt, $lightness: -8%);
+    background-color: var(--modx-mgr-color-row-highlight-inserted-bg);
   }
 }
 
@@ -157,7 +157,7 @@
 }
 
 .x-grid3-row-alt {
-  background-color: $gridrowalt;
+  background-color: var(--modx-mgr-color-grid3-row-alt-bg);
 }
 
 .x-panel-body-noheader .x-grid3-row {
@@ -174,7 +174,7 @@
 }
 
 .x-grid3-row-over {
-  background-color: #E0E8EF;
+  background-color: var(--modx-mgr-color-grid3-row-over-bg);
   background-image: none;
   border-bottom: 1px solid #D1D9DF;
 }
@@ -188,7 +188,7 @@
 }
 
 .x-grid3-header {
-  background: $gridHeaderBgColor;
+  background: var(--modx-mgr-color-modx-browser-thumb-bg);
   border-bottom: 1px solid $gridBorderColor !important;
   padding: 0;
 }
@@ -202,7 +202,7 @@
 }
 
 .x-grid3-header .x-grid3-hd-row td {
-  color: rgb(105, 105, 105);
+  color: var(--modx-mgr-color-generic-fg-15);
   font-weight: bold;
   text-align: initial;
 }
@@ -240,12 +240,12 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-panel-body-noheader .x-grid3-body {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-modx-browser-rte-bg);
 }
 
 .x-grid3-cell-text,
 .x-grid3-hd-text {
-  color: $darkGray;
+  color: var(--modx-mgr-color-fg-default);
 }
 
 .x-grid3-split {
@@ -253,11 +253,11 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-grid3-hd-text {
-  color: #464646;
+  color: var(--modx-mgr-color-grid3-hd-text-fg);
 }
 
 .x-dd-drag-proxy .x-grid3-hd-inner {
-  background-color: #f2f2f2;
+  background-color: var(--modx-mgr-color-grid3-hd-inner-bg);
   background-image: url($imgPath + 'modx-theme/grid/grid3-hrow-over.gif');
   border-color: #c8c8c8;
 }
@@ -271,11 +271,11 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-grid3-row-selected {
-  background-color: $lighterGray;
+  background-color: var(--modx-mgr-color-grid3-row-selected-bg);
   background-image: none;
   border-bottom: 1px solid $borderColor !important;
   border-top: 1px solid $borderColor !important;
-  color: #565550;
+  color: var(--modx-mgr-color-grid3-row-selected-fg);
 }
 
 .x-grid3-row-last,
@@ -284,8 +284,8 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-grid3-cell-selected {
-  background-color: #E0EAEF !important;
-  color: $darkGray;
+  background-color: var(--modx-mgr-color-grid3-cell-selected-bg) !important;
+  color: var(--modx-mgr-color-fg-default);
 }
 
 .x-grid3-cell-selected span {
@@ -293,7 +293,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-grid3-cell-selected .x-grid3-cell-text {
-  color: $darkGray;
+  color: var(--modx-mgr-color-fg-default);
 }
 
 .x-grid3-locked td.x-grid3-row-marker,
@@ -513,7 +513,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 
 .x-grid-group-hd div.x-grid-group-title {
   font: $fontSmall;
-  color: $darkestGray;
+  color: var(--modx-mgr-color-generic-fg);
   font-size: 12px;
   font-weight: bold;
   padding: 10px 0;
@@ -568,9 +568,9 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-dd-drag-ghost {
-  background-color: $white;
-  border-color: #ddd #bbb #bbb $alto;
-  color: $darkGray;
+  background-color: var(--modx-mgr-color-canvas-overlay);
+  border-color: var(--modx-mgr-dd-drag-ghost-border);
+  color: var(--modx-mgr-color-fg-default);
   font: $fontSmall;
 }
 
@@ -587,13 +587,13 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-view-selector {
-  background-color: #d8d8d8;
-  border-color: #8d8d8d;
+  background-color: var(--modx-mgr-color-view-selector-bg);
+  border-color: var(--modx-mgr-color-view-selector-border);
 }
 
 
 .x-tip {
-  background: darken($tipText, 60%);
+  background: var(--modx-mgr-color-tip-bg);
   border-radius: $borderRadius;
   padding: 5px;
   width: auto !important;
@@ -626,12 +626,12 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-tip .x-tip-header-text {
-  color: $tipText;
+  color: var(--modx-mgr-color-tip-header-text-fg);
   font: $fontNormal;
 }
 
 .x-tip .x-tip-body {
-  color: complement($tipText);
+  color: var(--modx-mgr-color-tip-header-text-fg);
   font: $fontMedium;
   width: auto !important; /* override ExtJS inline width */
 }
@@ -665,10 +665,10 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-menu {
-  background-color: $menuBg;
-  border: 1px solid $borderColor;
+  background-color: var(--modx-mgr-color-canvas-overlay);
+  border: 1px solid var(--modx-mgr-color-border-default);
   border-radius: $menuBorderRadius; /* TODO: replace with $borderRadius when merged */
-  box-shadow: $menuBoxShadow; /* TODO: replace with $boxShadow when merged */
+  box-shadow: var(--modx-mgr-el-mask-msg-shadow); /* TODO: replace with $boxShadow when merged */
 }
 
 .x-menu-list {
@@ -693,17 +693,17 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
     }
 
     a.x-menu-item {
-      color: $menuTextColor;
+      color: var(--modx-mgr-color-fg-default);
       font-size: 13px;
       padding: 3px 21px 3px 27px;
 
       &:hover {
-        color: $menuTextColor;
+        color: var(--modx-mgr-color-fg-default);
       }
     }
 
     &.x-menu-item-active {
-      background-color: $menuSelectedBg;
+      background-color: var(--modx-mgr-color-hover-bg);
 
       a {
         color: $menuTextColor;
@@ -734,7 +734,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-menu-sep {
-  background-color: $menuSeparatorColor;
+  background-color: var(--modx-mgr-color-border-default);
   border-bottom: none;
   margin: 2px 0;
 }
@@ -838,7 +838,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-box-blue .x-box-mc h3 {
-  color: #363636;
+  color: var(--modx-mgr-color-generic-fg-16);
 }
 
 .x-box-blue .x-box-ml {
@@ -850,7 +850,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 #x-debug-browser .x-tree .x-tree-node a span {
-  color: #333333;
+  color: var(--modx-mgr-color-generic-fg-17);
   font-family: $codefonts;
   font-size: 11px;
 }
@@ -883,7 +883,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-grid-panel .x-panel-body {
-  background-color: #F5F5F5;
+  background-color: var(--modx-mgr-color-panel-body-bg);
   border-bottom: 1px solid #E4E4E4;
   border-top: 1px solid $alabastersolid;
   border: 0 none;
@@ -896,7 +896,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-panel-tl .x-panel-header {
-  color: #6A6A6A;
+  color: var(--modx-mgr-color-panel-header-fg);
   font: $fontMedium;
   font-weight: bold;
 }
@@ -1241,12 +1241,12 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 }
 
 .x-border-layout-ct {
-  background-color: $alabastersolid;
+  background-color: var(--modx-mgr-color-border-layout-ct-bg-2);
 }
 
 .x-accordion-hd {
   background-image: url($imgPath + 'modx-theme/panel/light-hd.gif');
-  color: #222;
+  color: var(--modx-mgr-color-accordion-hd-fg);
   font-weight: normal;
 }
 
@@ -1374,7 +1374,7 @@ td.x-grid3-hd-menu-open .x-grid3-hd-inner {
 
 /* combo tpl stuff */
 .modx-combo-desc {
-  color: $darkGray;
+  color: var(--modx-mgr-color-form-item-label-fg);
   font-size: .9em;
   font-style: italic;
 }

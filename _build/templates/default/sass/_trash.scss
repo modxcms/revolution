@@ -1,23 +1,23 @@
 .trashrow {
-  background-color: $silver !important;
+  background-color: var(--modx-mgr-color-trashrow-bg) !important;
 }
 
 .x-btn-purge-all {
-  color: $red;
+  color: var(--modx-mgr-color-btn-purge-all-fg);
 
   &:hover {
-    background: $red;
+    background: var(--modx-mgr-color-danger-emphasis);
     box-shadow: 0 0 0 1px $red;
     color: $white;
   }
 }
 
 .x-btn-restore-all {
-  color: $green;
+  color: var(--modx-mgr-color-btn-restore-all-fg);
 
   &:hover {
-    background: $green;
+    background: var(--modx-mgr-color-superboxselect-item-green-bg);
     box-shadow: 0 0 0 1px $green;
-    color: $white;
+    color: var(--modx-mgr-color-generic-fg-3);
   }
 }

@@ -1,9 +1,9 @@
 .modx-browser-rte {
-  background: $white;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
 }
 
 .modx-browser-tree {
-  background: $white;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
   border-radius: $borderRadius;
 
   .x-window &,
@@ -15,7 +15,7 @@
 }
 
 .modx-browser-view-ct {
-  background: $white;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
   border-radius: $borderRadius;
   font: $fontSmall;
 
@@ -36,28 +36,28 @@
 
   &.x-view-over {
     .modx-browser-placeholder {
-      color: $darkGray;
+      color: var(--modx-mgr-color-fg-default);
     }
 
     .modx-browser-thumb {
-      border: 1px dotted $darkGray;
+      border: 1px dotted var(--modx-mgr-color-modx-browser-thumb-border);
     }
   }
 
   &.x-view-selected {
     .modx-browser-placeholder {
-      color: $brandSelectedColor;
+      color: var(--modx-mgr-color-link-fg);
     }
 
     .modx-browser-thumb {
-      border: 1px solid $brandSelectedColor;
+      border: 1px solid var(--modx-mgr-color-accent-emphasis);
     }
   }
 }
 
 .modx-browser-thumb {
-  background: $white;
-  border: 1px solid $borderColor;
+  background: var(--modx-mgr-color-modx-browser-thumb-bg);
+  border: 1px solid var(--modx-mgr-color-border-default);
   height: 100px;
   line-height: 100px;
   padding: 5px;
@@ -66,14 +66,14 @@
   img {
     max-width: 100%;
     vertical-align: middle;
-    background-color: $silver;
+    background-color: var(--modx-mgr-color-generic-bg-6);
     background-image: url($imgPath + 'modx-theme/transparency-pattern.png');
   }
 }
 
 .modx-browser-placeholder {
   font-size: 14px;
-  color: $softGray;
+  color: var(--modx-mgr-color-modx-browser-placeholder-fg);
 
   .details & {
     font-weight: bold;
@@ -92,7 +92,7 @@
 
   >span {
     background-position: center left !important;
-    border-bottom: 1px solid $borderColor;
+    border-bottom: 1px solid var(--modx-mgr-color-generic-border-bottom);
     clear: both;
     display: block;
     min-height: 16px;
@@ -123,14 +123,14 @@
 
   &.x-view-over {
     >span {
-      background: $lightestGray;
+      background: var(--modx-mgr-color-generic-bg-3);
     }
   }
 
   &.x-view-selected {
     >span {
-      background: $lightestGray;
-      color: $brandSelectedColor;
+      background: var(--modx-mgr-color-generic-bg-3);
+      color: var(--modx-mgr-color-link-fg);
     }
   }
 }
@@ -181,7 +181,7 @@
         box-sizing: border-box;
         border-radius: 0;
         border: 0;
-        border-top: 1px solid $lightGray;
+        border-top: 1px solid var(--modx-mgr-color-border-default);
         margin: 0 !important;
         padding-left: 30px; /* for the icon */
         width: 100%;
@@ -192,7 +192,7 @@
 }
 
 .modx-browser-details-ct {
-  background: $white;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
   border-radius: $borderRadius;
 
   .x-window &,
@@ -204,7 +204,7 @@
 }
 
 .modx-browser-detail-thumb {
-  color: $black;
+  color: var(--modx-mgr-color-browser-detail-thumb-fg);
   cursor: default;
   padding: 5px;
   position: relative;
@@ -241,19 +241,19 @@
     width: 100%;
     max-width: 100%;
     height: auto;
-    background-color: $silver;
+    background-color: var(--modx-mgr-color-generic-bg-6);
     background-image: url($imgPath + 'modx-theme/transparency-pattern.png');
   }
 }
 
 .modx-browser-details-info {
-  border-top: 1px solid $borderColor;
+  border-top: 1px solid var(--modx-mgr-color-border-default);
   font: $fontSmall;
   padding: 15px;
   text-align: left;
 
   b {
-    color: $darkestGray;
+    color: var(--modx-mgr-color-generic-fg-2);
     display: block;
     margin-bottom: 2px;
   }
@@ -273,7 +273,7 @@
     width: 100%;
     max-width: 100%;
     height: auto;
-    background-color: $silver;
+    background-color: var(--modx-mgr-color-generic-bg-6);
     background-image: url($imgPath + 'modx-theme/transparency-pattern.png');
   }
 }
@@ -289,7 +289,7 @@
     width: 100% !important;
     min-height: 700px;
     margin: 15px 0 !important;
-    background-color: $white !important;
+    background-color: var(--modx-mgr-color-modx-browser-rte-bg) !important;
   }
 
   .modx-browser-tree, .modx-browser-view-ct {

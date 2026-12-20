@@ -71,10 +71,10 @@ textarea[name="introtext"],
 textarea.x-form-field,
 .x-form-textarea {
   max-width: 100%;
-  background-color: $coreFieldBg;
+  background-color: var(--modx-mgr-color-canvas-inset);
   background-image: none;
   border-radius: $borderRadius;
-  border: 1px solid $borderColor;
+  border: 1px solid var(--modx-mgr-color-generic-border);
   position: relative;
   transition: border-color 0.25s;
 }
@@ -92,7 +92,7 @@ textarea.x-form-field,
 
 .x-form-invalid,
 textarea.x-form-invalid {
-  border-color: $red !important;
+  border-color: var(--modx-mgr-color-danger-fg) !important;
 }
 
 /* fix oversize of buttons in FF */
@@ -118,7 +118,7 @@ input::-moz-focus-inner {
 
   /* general styles for form labels, paddings for various form layouts are handled below */
   label.x-form-item-label {
-    color: $coreFieldLabelColor;
+    color: var(--modx-mgr-color-form-item-label-fg);
     font-size: 13px;
     font-weight: bold;
     position: relative; /* boundary for absolutely positioned elements */
@@ -244,12 +244,12 @@ input::-moz-focus-inner {
     &.modx-tv-type-listbox-multiple {
       .x-form-field-wrap {
         box-sizing: content-box;
-        border-color: #fff;
+        border-color: var(--modx-mgr-color-form-field-wrap-border);
         .x-form-text {
           max-width: 100%;
-          border: 1px solid $borderColor;
+          border: 1px solid var(--modx-mgr-color-generic-border);
           &.x-form-focus {
-            border-color: $mediumGray;
+            border-color: var(--modx-mgr-color-filter-form-focus-border);
           }
           ul {
             width: 100% !important;
@@ -431,7 +431,7 @@ input::-moz-focus-inner {
 
   &.disabled {
     label {
-        color: scale-color($coreFieldLabelColor, $lightness: 50%);
+        color: var(--modx-mgr-color-generic-fg-7);
     }
   }
 
@@ -439,7 +439,7 @@ input::-moz-focus-inner {
     padding: 0;
     font: $baseText;
     .x-form-invalid-icon {
-        color: $red;
+        color: var(--modx-mgr-color-danger-fg);
         &::before {
             @extend %pseudo-font;
             content: fa-content($fa-var-exclamation-triangle); /* : "\f071" */
@@ -644,7 +644,7 @@ input::-moz-focus-inner {
 }
 
 .x-fieldset {
-  border: 1px solid $borderColor;
+  border: 1px solid var(--modx-mgr-color-border-default);
   border-radius: $borderRadius !important; /* !important ensures the border radius, also when the fieldset has a class that sets it to 0 */
   margin: 15px 0 0 0;
   overflow: visible; /* allow the legend to be displayed correctly */
@@ -721,7 +721,7 @@ input::-moz-focus-inner {
   font-size: inherit;
 
   &.x-form-focus {
-    border-color: $borderColor !important;
+    border-color: var(--modx-mgr-color-field-form-focus-border) !important;
   }
 }
 
@@ -735,8 +735,8 @@ input::-moz-focus-inner {
 
 .x-form-field-wrap {
   max-width: 100%;
-  background: $coreFieldBg;
-  border: 1px solid $borderColor;
+  background: var(--modx-mgr-color-canvas-inset);
+  border: 1px solid var(--modx-mgr-color-generic-border);
   border-radius: $borderRadius; /*box-shadow: $shadowBorderField;*/
 
   .x-form-text:not(.x-form-invalid) {
@@ -1190,9 +1190,9 @@ input::-moz-focus-inner {
 
         /* focus styles need to be defined as the item is an li element which normally doesn't get :focus */
         &.x-superboxselect-item-focus {
-          background-color: $buttonBgHover;
+          background-color: var(--modx-mgr-color-superboxselect-item-focus-bg);
           box-shadow: $shadowBorderHover;
-          color: $buttonColorHover;
+          color: var(--modx-mgr-color-generic-fg-3);
         }
 
         .x-superboxselect-item-close {
@@ -1343,7 +1343,7 @@ input::-moz-focus-inner {
 .x-grid-editor {
   z-index: 9002 !important;
   .x-form-field-wrap {
-    background: #f6f2f7 url($imgPath + "modx-theme/form/combo-bck.png") repeat-x
+    background: var(--modx-mgr-color-form-field-wrap-bg) url($imgPath + "modx-theme/form/combo-bck.png") repeat-x
       scroll 0 100%;
     input {
   background-color: transparent !important;
@@ -1360,7 +1360,7 @@ input::-moz-focus-inner {
 }
 
 .x-form-invalid-msg {
-  color: $red;
+  color: var(--modx-mgr-color-danger-fg);
   font: $fontSmall;
   margin-top: 2px;
   position: relative;
@@ -1408,7 +1408,7 @@ input::-moz-focus-inner {
   overflow: visible; /* prevent the left/right borders of .x-combo-list-inner to be cut off */
 
   .x-combo-list-inner {
-    background-color: $dropdownBg;
+    background-color: var(--modx-mgr-color-canvas-overlay);
     border: 1px solid $mediumGray; /* apply the border here as we move this element 1px left to be in line with the combobox border */
     border-radius: $borderRadius;
     margin-left: -1px; /* we cannot use this on the .x-combo-list element as it's used for position calculation */
@@ -1417,7 +1417,7 @@ input::-moz-focus-inner {
 
   .x-combo-list-item {
     padding: 6px 8px;
-    color: $dropdownTextColor;
+    color: var(--modx-mgr-color-fg-default);
     min-height: $baseTextHeight;
     border: 0 !important;
     border-bottom: 1px solid $borderColor !important;
@@ -1428,8 +1428,8 @@ input::-moz-focus-inner {
     }
 
     &.x-combo-selected {
-      color: $borderColorFocus;
-      background-color: $brandHover;
+      color: var(--modx-mgr-color-item-combo-selected-fg);
+      background-color: var(--modx-mgr-color-item-combo-selected-bg);
       border: 0 !important;
       border-bottom: 1px solid $borderColor !important;
     }
@@ -1491,16 +1491,16 @@ input::-moz-focus-inner {
         &.x-btn-over,
         &:hover,
         &:focus {
-          color: $buttonBgHover;
+          color: var(--modx-mgr-color-btn-over-fg);
         }
 
         &.x-btn-click,
         &:active {
-          color: $buttonBgActive;
+          color: var(--modx-mgr-color-item-combo-selected-fg);
         }
 
         &.x-item-disabled {
-          color: $buttonColor;
+          color: var(--modx-mgr-color-btn-item-disabled-fg);
           opacity: 0.4;
         }
 
@@ -1513,7 +1513,7 @@ input::-moz-focus-inner {
       }
 
       .x-form-text {
-        background: $lightestGray;
+        background: var(--modx-mgr-color-form-text-bg);
         width: 23px;
       }
     }
@@ -1638,7 +1638,7 @@ input::-moz-focus-inner {
 /* The date TV calendar styles */
 .x-date-picker,
 .x-date-mp {
-  background-color: $lightestGray;
+  background-color: var(--modx-mgr-color-generic-bg-3);
 
   .x-btn,
   .x-date-mp-ok,
@@ -1723,7 +1723,7 @@ input::-moz-focus-inner {
 
 .x-date-inner th {
   border-bottom-color: $lightGray;
-  color: $darkGray;
+  color: var(--modx-mgr-color-form-item-label-fg);
   font: $fontSmall;
   font-weight: bold;
 }
@@ -1761,8 +1761,8 @@ td.x-date-mp-year a:hover {
 }
 
 .x-date-inner .x-date-disabled a {
-  background-color: $lightGray;
-  color: $mediumGray;
+  background-color: var(--modx-mgr-color-generic-bg-4);
+  color: var(--modx-mgr-color-generic-fg-8);
 }
 
 .x-date-inner .x-date-active {
@@ -1770,7 +1770,7 @@ td.x-date-mp-year a:hover {
 }
 
 .x-date-inner .x-date-today a {
-  border-color: $colorSplash;
+  border-color: var(--modx-mgr-color-link-fg);
 }
 
 .x-date-inner span {
@@ -1792,7 +1792,7 @@ td.x-date-mp-sel a {
 
 .x-date-inner .x-date-prevday a,
 .x-date-inner .x-date-nextday a {
-  color: $softGray;
+  color: var(--modx-mgr-color-generic-fg-9);
 }
 
 .x-date-bottom,
@@ -1815,7 +1815,7 @@ td.x-date-mp-sep {
 }
 
 .x-date-mmenu .x-menu-item {
-  color: $black;
+  color: var(--modx-mgr-color-browser-detail-thumb-fg);
   font: $fontSmall;
 }
 
@@ -1865,7 +1865,7 @@ td.x-date-mp-sep {
         .x-form-radio {
           &:checked {
             + .x-form-cb-label {
-              color: $borderColorFocus;
+              color: var(--modx-mgr-color-item-combo-selected-fg);
               background-color: $brandHover;
             }
           }
@@ -1874,7 +1874,7 @@ td.x-date-mp-sep {
         &:not(.x-item-disabled) {
           .x-form-cb-label {
             &:hover {
-              color: $borderColorFocus;
+              color: var(--modx-mgr-color-item-combo-selected-fg);
               background-color: $brandHover;
             }
           }

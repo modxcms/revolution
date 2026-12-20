@@ -1,7 +1,7 @@
 .x-toolbar {
-  background-color: #F7F7F7;
+  background-color: var(--modx-mgr-color-toolbar-bg);
   background-image: none;
-  border-color: $alto;
+  border-color: var(--modx-mgr-color-news-article-border-bottom);
 
   .xtb-text,
   .x-toolbar-cell label {
@@ -150,7 +150,7 @@
   }
 
   .x-toolbar {
-    background-color: transparent;
+    background-color: var(--modx-mgr-color-generic-bg);
     border: 0 none;
     overflow: hidden;
     padding: 2px 0; /* override extjs default theme style of 2px 2px */
@@ -216,7 +216,7 @@
 }
 
 .x-panel-tbar-noheader .x-toolbar {
-  background-color: transparent;
+  background-color: var(--modx-mgr-color-modx-action-buttons-bg);
   background-image: none;
   border: 0;
   padding: 5px 0;
@@ -236,7 +236,7 @@
 }
 
 .x-panel-noborder .x-panel-tbar-noborder .x-toolbar {
-  background-color: transparent;
+  background-color: var(--modx-mgr-color-modx-action-buttons-bg);
   border-bottom-color: transparent;
 }
 

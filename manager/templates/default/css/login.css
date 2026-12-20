@@ -15,6 +15,221 @@
 * General Public License along with MODX Revolution. If not, see <http://www.gnu.org/licenses/>.
 * 
 */
+:root {
+    --modx-mgr-color-canvas-default: #ffffff;
+    --modx-mgr-color-canvas-muted: #f4f4f4;
+    --modx-mgr-color-canvas-subtle: #eeeeee;
+    --modx-mgr-color-canvas-inset: #ffffff;
+    --modx-mgr-color-canvas-overlay: #ffffff;
+    --modx-mgr-color-fg-default: #515151;
+    --modx-mgr-color-fg-muted: #999999;
+    --modx-mgr-color-fg-subtle: #868b8f;
+    --modx-mgr-color-fg-on-emphasis: #ffffff;
+    --modx-mgr-color-border-default: #e4e4e4;
+    --modx-mgr-color-border-muted: #dcdcdc;
+    --modx-mgr-color-border-control: #cccccc;
+    --modx-mgr-color-accent-fg: #234368;
+    --modx-mgr-color-accent-emphasis: #234368;
+    --modx-mgr-color-accent-muted: #a8c3e2;
+    --modx-mgr-color-link-fg: #234368;
+    --modx-mgr-color-link-hover: #1b3451;
+    --modx-mgr-color-success-fg: #568e3b;
+    --modx-mgr-color-success-emphasis: #6cb24a;
+    --modx-mgr-color-success-muted: #fdfefd;
+    --modx-mgr-color-attention-fg: #cc981f;
+    --modx-mgr-color-attention-emphasis: #f0b429;
+    --modx-mgr-color-attention-muted: #fce588;
+    --modx-mgr-color-danger-fg: #cf1124;
+    --modx-mgr-color-danger-emphasis: #cf1124;
+    --modx-mgr-color-danger-muted: #ffeeee;
+    --modx-mgr-color-nav-control-hover: rgba(255, 255, 255, 0.12);
+    --modx-mgr-color-nav-focus-outline: rgba(255, 255, 255, 0.6);
+    --modx-mgr-color-focus-outline: #1b3451;
+    --modx-mgr-shadow-color: rgba(0, 0, 0, 0.12);
+    --modx-mgr-shadow-color-strong: rgba(0, 0, 0, 0.2);
+    --modx-mgr-color-aboutmodx-bg: #f0f0f0;
+    --modx-mgr-color-accordion-hd-fg: #222222;
+    --modx-mgr-color-after-border: #dcdcdc;
+    --modx-mgr-color-after-border-2: #fbfbfb;
+    --modx-mgr-color-body-fg: #444444;
+    --modx-mgr-color-border-layout-ct-bg: transparent;
+    --modx-mgr-color-border-layout-ct-bg-2: #fafafa;
+    --modx-mgr-color-browser-detail-thumb-fg: #000000;
+    --modx-mgr-color-btn-bg: #f1f1f1;
+    --modx-mgr-color-btn-border: transparent;
+    --modx-mgr-color-btn-fg: #383838;
+    --modx-mgr-color-btn-item-disabled-fg: #515151;
+    --modx-mgr-color-btn-over-bg: #dfdfdf;
+    --modx-mgr-color-btn-over-bg-2: #f0f0f0;
+    --modx-mgr-color-btn-over-border: #dbe0e4;
+    --modx-mgr-color-btn-over-fg: #234368;
+    --modx-mgr-color-btn-purge-all-fg: #cf1124;
+    --modx-mgr-color-btn-restore-all-fg: #6cb24a;
+    --modx-mgr-color-c-button-border: #568e3b;
+    --modx-mgr-color-c-button-ghost-fg: #4a90e2;
+    --modx-mgr-color-c-helplink-fg: #53595f;
+    --modx-mgr-color-crumb-wrapper-bg: #fbfbfb;
+    --modx-mgr-color-ct-fg: #aaaaaa;
+    --modx-mgr-color-dashboard-button-icon-bg: rgba(108, 178, 74, 0.2);
+    --modx-mgr-dd-drag-ghost-border: #dddddd #bbbbbb #bbbbbb #dfdfdf;
+    --modx-mgr-color-description-fg: #707070;
+    --modx-mgr-el-mask-msg-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+    --modx-mgr-color-error-container-bg: #ff9999;
+    --modx-mgr-color-field-form-focus-border: #e4e4e4;
+    --modx-mgr-color-filter-form-focus-border: #999999;
+    --modx-mgr-color-form-cb-label-bg: #e4e4e4;
+    --modx-mgr-color-form-cb-label-border: #6cb24a;
+    --modx-mgr-color-form-field-wrap-bg: #f6f2f7;
+    --modx-mgr-color-form-field-wrap-border: #ffffff;
+    --modx-mgr-color-form-item-label-fg: #515151;
+    --modx-mgr-color-form-text-bg: #fbfbfb;
+    --modx-mgr-color-generic-bg: transparent;
+    --modx-mgr-color-generic-bg-2: #fbfbfb;
+    --modx-mgr-color-generic-bg-3: #fbfbfb;
+    --modx-mgr-color-generic-bg-4: #e4e4e4;
+    --modx-mgr-color-generic-bg-5: #515151;
+    --modx-mgr-color-generic-bg-6: #cccccc;
+    --modx-mgr-color-generic-bg-7: #ffffff;
+    --modx-mgr-color-generic-border: #e4e4e4;
+    --modx-mgr-color-generic-border-2: #ffffff;
+    --modx-mgr-color-generic-border-3: #dddddd;
+    --modx-mgr-color-generic-border-bottom: #e4e4e4;
+    --modx-mgr-color-generic-border-bottom-2: #f0f0f0;
+    --modx-mgr-color-generic-fg: #53595f;
+    --modx-mgr-color-generic-fg-10: #132539;
+    --modx-mgr-color-generic-fg-11: #000000;
+    --modx-mgr-color-generic-fg-12: #b7b7b7;
+    --modx-mgr-color-generic-fg-13: #515151;
+    --modx-mgr-color-generic-fg-14: #cf1124;
+    --modx-mgr-color-generic-fg-15: #696969;
+    --modx-mgr-color-generic-fg-16: #363636;
+    --modx-mgr-color-generic-fg-17: #333333;
+    --modx-mgr-color-generic-fg-18: #555555;
+    --modx-mgr-color-generic-fg-19: #777777;
+    --modx-mgr-color-generic-fg-2: #53595f;
+    --modx-mgr-color-generic-fg-3: #ffffff;
+    --modx-mgr-color-generic-fg-4: #999999;
+    --modx-mgr-color-generic-fg-5: #919191;
+    --modx-mgr-color-generic-fg-6: #868b8f;
+    --modx-mgr-color-generic-fg-7: #a8a8a8;
+    --modx-mgr-color-generic-fg-8: #999999;
+    --modx-mgr-color-generic-fg-9: #dcdcdc;
+    --modx-mgr-generic-scrollbar: #e1e3e6 transparent;
+    --modx-mgr-generic-shadow: inset 0 0 0 1rem rgba(85, 108, 136, 0.1);
+    --modx-mgr-generic-shadow-2: 0 1px 0 #e4e4e4;
+    --modx-mgr-color-grid3-cell-selected-bg: #e0eaef;
+    --modx-mgr-color-grid3-hd-inner-bg: #f2f2f2;
+    --modx-mgr-color-grid3-hd-text-fg: #464646;
+    --modx-mgr-color-grid3-row-alt-bg: #f5f6f9;
+    --modx-mgr-color-grid3-row-over-bg: #e0e8ef;
+    --modx-mgr-color-grid3-row-selected-bg: #f0f0f0;
+    --modx-mgr-color-grid3-row-selected-fg: #565550;
+    --modx-mgr-color-highlighted-fg: #909090;
+    --modx-mgr-color-hover-before-first-fg: #ffffff;
+    --modx-mgr-color-hover-bg: #f0f0f0;
+    --modx-mgr-color-hover-fg: #000000;
+    --modx-mgr-color-hover-fg-2: #162a42;
+    --modx-mgr-color-hover-menu-hidden-fg: #162a42;
+    --modx-mgr-hover-shadow: inset 0 0 0 1rem rgba(85, 108, 136, 0.2);
+    --modx-mgr-color-icon-fg: #6cb24a;
+    --modx-mgr-color-is-success-bg: #effcf6;
+    --modx-mgr-color-is-success-fg: #528738;
+    --modx-mgr-color-item-combo-selected-bg: #e4e4e4;
+    --modx-mgr-color-item-combo-selected-fg: #1b3451;
+    --modx-mgr-color-modx-action-buttons-bg: transparent;
+    --modx-mgr-color-modx-action-buttons-bg-2: #f1f1f1;
+    --modx-mgr-color-modx-browser-placeholder-fg: #dcdcdc;
+    --modx-mgr-color-modx-browser-rte-bg: #ffffff;
+    --modx-mgr-color-modx-browser-thumb-bg: #ffffff;
+    --modx-mgr-color-modx-browser-thumb-border: #515151;
+    --modx-mgr-color-modx-container-bg: #f1f1f1;
+    --modx-mgr-color-modx-header-bg: #234368;
+    --modx-mgr-color-modx-status-msg-bg: #6cb24a;
+    --modx-mgr-color-modx-status-msg-fg: #ffffff;
+    --modx-mgr-color-modx-subnav-border: rgba(255, 255, 255, 0.1);
+    --modx-mgr-color-news-article-border-bottom: #dfdfdf;
+    --modx-mgr-color-occurred-date-fg: #234368;
+    --modx-mgr-color-panel-body-bg: #f5f5f5;
+    --modx-mgr-color-panel-header-fg: #6a6a6a;
+    --modx-mgr-color-provider-name-bg: #9bb3bf;
+    --modx-mgr-color-row-highlight-inserted-bg: #dce0ea;
+    --modx-mgr-color-scroller-left-disabled-fg: #383838;
+    --modx-mgr-color-superboxselect-item-focus-bg: #234368;
+    --modx-mgr-color-superboxselect-item-green-bg: #6cb24a;
+    --modx-mgr-color-tab-scroller-left-fg: #383838;
+    --modx-mgr-color-tab-strip-active-fg: #09121c;
+    --modx-mgr-color-tip-bg: #575757;
+    --modx-mgr-color-tip-header-text-fg: #f0f0f0;
+    --modx-mgr-color-title-wrapper-border-bottom: #f0f0f0;
+    --modx-mgr-color-toolbar-bg: #f7f7f7;
+    --modx-mgr-color-trashrow-bg: #cccccc;
+    --modx-mgr-color-tree-node-ct-bg: #fbfbfb;
+    --modx-mgr-color-tree-node-over-bg: #e4e4e4;
+    --modx-mgr-color-tree-selected-bg: #d6e7f8;
+    --modx-mgr-color-updates-updateable-bg: #4a90e2;
+    --modx-mgr-color-view-selector-bg: #d8d8d8;
+    --modx-mgr-color-view-selector-border: #8d8d8d;
+    --modx-mgr-color-window-footer-border-top: #ffffff;
+    --modx-mgr-color-window-header-bg: #f4f4f4;
+    --modx-mgr-window-shadow: 0 0 15px 0 rgba(0, 0, 0, 0.2);
+    --modx-mgr-color-aboutmodx-bg-2: rgb(240, 240, 240);
+    --modx-mgr-color-action-buttons-container-bg: rgba(0, 0, 0, 0);
+    --modx-mgr-color-combo-list-inner-bg: rgb(255, 255, 255);
+    --modx-mgr-color-configcheck-fg: rgb(207, 17, 36);
+    --modx-mgr-color-contactus-bg: rgb(255, 255, 255);
+    --modx-mgr-color-controlbtn-border: 0px none rgb(81, 81, 81);
+    --modx-mgr-color-crumb-wrapper-bg-2: rgb(251, 251, 251);
+    --modx-mgr-color-crumb-wrapper-crumbs-after-bg: rgb(251, 251, 251);
+    --modx-mgr-color-crumbs-before-first-fg: rgb(83, 89, 95);
+    --modx-mgr-color-crumbs-hover-before-bg: rgba(0, 0, 0, 0);
+    --modx-mgr-color-dashboard-block-body-border: 0px none rgb(68, 68, 68);
+    --modx-mgr-dashboard-block-body-scrollbarcolor: rgb(225, 227, 230) rgba(0, 0, 0, 0);
+    --modx-mgr-color-dashboard-block-body-shadow: none;
+    --modx-mgr-color-dashboard-button-bg: rgb(255, 255, 255);
+    --modx-mgr-color-dashboard-button-bg-2: rgb(228, 228, 228);
+    --modx-mgr-color-dashboard-button-fg: rgba(16, 16, 16, 0.3);
+    --modx-mgr-dashboard-button-opacity: 1;
+    --modx-mgr-color-ext-bg: rgb(250, 250, 250);
+    --modx-mgr-ext-el-mask-opacity: 0.5;
+    --modx-mgr-color-ext-fg: rgb(0, 0, 0);
+    --modx-mgr-color-ext-fg-2: rgb(68, 68, 68);
+    --modx-mgr-color-ext-fg-3: rgb(81, 81, 81);
+    --modx-mgr-ext-scrollbarcolor: rgb(225, 227, 230) rgba(0, 0, 0, 0);
+    --modx-mgr-color-fieldset-fg: rgb(81, 81, 81);
+    --modx-mgr-color-form-cb-label-fg-3: rgb(81, 81, 81);
+    --modx-mgr-color-form-cb-label-outline: 3px none rgb(81, 81, 81);
+    --modx-mgr-color-form-textarea-bg: rgb(255, 255, 255);
+    --modx-mgr-color-grid3-hd-text-fg-2: rgb(105, 105, 105);
+    --modx-mgr-color-grid3-row-alt-bg-2: rgb(245, 246, 249);
+    --modx-mgr-color-invalid-tip-body-fg: rgb(240, 240, 240);
+    --modx-mgr-color-invalid-tip-mc-bg: rgba(0, 0, 0, 0);
+    --modx-mgr-color-item-desc-under-fg: rgb(153, 153, 153);
+    --modx-mgr-color-managerbuttons-hover-icon-fg: rgb(83, 89, 95);
+    --modx-mgr-color-modx-container-bg-2: rgb(241, 241, 241);
+    --modx-mgr-color-modx-error-error-container-bg: rgb(255, 153, 153);
+    --modx-mgr-color-modx-footer-fg: rgb(0, 0, 0);
+    --modx-mgr-color-modx-header-border-bottom: rgb(0, 0, 0);
+    --modx-mgr-color-modx-panel-holder-bg: rgba(0, 0, 0, 0);
+    --modx-mgr-color-news-article-border-bottom-2: rgb(223, 223, 223);
+    --modx-mgr-color-news-article-date-stamp-fg: rgb(68, 68, 68);
+    --modx-mgr-color-occurred-date-fg-2: rgb(35, 67, 104);
+    --modx-mgr-color-occurred-time-fg: rgb(153, 153, 153);
+    --modx-mgr-color-panel-desc-border-bottom: rgb(240, 240, 240);
+    --modx-mgr-tab-strip-active-fontweight: 400;
+    --modx-mgr-color-table-wrapper-unpublished-fg: rgb(156, 156, 156);
+    --modx-mgr-tree-node-el-outlineoffset: 0px;
+    --modx-mgr-color-vertical-tabs-header-border-right: rgb(228, 228, 228);
+    --modx-mgr-color-widget-updates-ok-bg: rgb(108, 178, 74);
+    --modx-mgr-color-widget-updates-ok-fg: rgb(255, 255, 255);
+    --modx-mgr-color-widget-updates-title-fg: rgb(35, 67, 104);
+    --modx-mgr-color-wrap-form-trigger-bg: rgba(0, 0, 0, 0);
+    --modx-mgr-scheme: light;
+}
+
+:root {
+    color-scheme: var(--modx-mgr-scheme);
+}
+
 @-ms-viewport {
     width: device-width;
 }
@@ -59,7 +274,7 @@ strong {
 }
 
 body {
-    background: #E4E4E4;
+    background: var(--modx-mgr-color-form-cb-label-bg);
 }
 
 /**
@@ -85,7 +300,7 @@ body {
 
 .l-content {
     position: relative;
-    background: #FFF;
+    background: var(--modx-mgr-color-modx-browser-rte-bg);
     max-width: 100%;
     min-height: 100vh;
     overflow: hidden;
@@ -221,8 +436,8 @@ label > input {
     width: 100%;
     margin: 1rem 0;
     padding: 1rem;
-    background: #6CB24A;
-    border: 1px solid #568e3b;
+    background: var(--modx-mgr-color-success-emphasis);
+    border: 1px solid var(--modx-mgr-color-c-button-border);
     border-radius: 3px;
     color: #FFF;
     text-align: center;
@@ -303,7 +518,7 @@ label > input {
 
 .c-helplink {
     margin-left: 2rem;
-    color: #53595F;
+    color: var(--modx-mgr-color-c-helplink-fg);
 }
 
 .c-help {
@@ -324,7 +539,7 @@ label > input {
     align-items: center;
     position: relative;
     margin-bottom: 1rem;
-    background: #FFF;
+    background: var(--modx-mgr-color-generic-bg-7);
 }
 
 .c-languageselect {
@@ -332,7 +547,7 @@ label > input {
 }
 
 .c-languageselect__select {
-    background: transparent;
+    background: var(--modx-mgr-color-border-layout-ct-bg);
     border: none;
     border-radius: 0;
     user-select: none;
@@ -343,7 +558,7 @@ label > input {
     text-overflow: ellipsis;
     direction: rtl;
     padding-right: 1.2rem;
-    color: #53595F;
+    color: var(--modx-mgr-color-generic-fg-2);
 }
 .c-languageselect__select:hover {
     opacity: 0.8;
@@ -370,7 +585,7 @@ label > input {
 }
 
 .c-button--ghost {
-    color: #4A90E2;
+    color: var(--modx-mgr-color-c-button-ghost-fg);
     background: transparent;
     border: none;
 }
@@ -424,19 +639,19 @@ label > input {
 }
 
 .is-error {
-    color: #CF1124;
-    border-left: 0.2rem solid #CF1124;
+    color: var(--modx-mgr-color-danger-fg);
+    border-left: 0.2rem solid var(--modx-mgr-color-danger-fg);
     padding: 1rem 1.2rem;
     border-radius: 3px;
-    background-color: #FFEEEE;
+    background-color: var(--modx-mgr-color-danger-muted);
 }
 
 .is-success {
-    color: #528738;
-    border-left: 0.2rem solid #6CB24A;
+    color: var(--modx-mgr-color-is-success-fg);
+    border-left: 0.2rem solid var(--modx-mgr-color-icon-fg);
     padding: 1rem 1.2rem;
     border-radius: 3px;
-    background-color: #EFFCF6;
+    background-color: var(--modx-mgr-color-is-success-bg);
 }
 
 @media screen and (max-width: 40em) {
@@ -461,4 +676,119 @@ label > input {
 .is-success {
         font-size: 1em;
     }
+}
+/* ExtJS widget colors for the dark theme (see _ext-widgets.scss). */
+[data-theme=dark] body#login {
+    background-color: var(--modx-mgr-color-canvas-default);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login .l-content {
+    background-color: var(--modx-mgr-color-canvas-muted);
+    border-color: var(--modx-mgr-color-border-default);
+}
+
+[data-theme=dark] body#login h1 {
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login .lead {
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login label {
+    color: var(--modx-mgr-color-fg-muted);
+}
+
+[data-theme=dark] body#login input[type=text] {
+    background-color: var(--modx-mgr-color-canvas-inset);
+    border-color: var(--modx-mgr-color-border-control);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login input[type=password] {
+    background-color: var(--modx-mgr-color-canvas-inset);
+    border-color: var(--modx-mgr-color-border-control);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login input[type=email] {
+    background-color: var(--modx-mgr-color-canvas-inset);
+    border-color: var(--modx-mgr-color-border-control);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login input[type=checkbox] {
+    accent-color: var(--modx-mgr-color-success-emphasis);
+}
+
+[data-theme=dark] body#login input:focus-visible {
+    border-color: var(--modx-mgr-color-success-emphasis);
+    outline: 2px solid var(--modx-mgr-color-success-muted);
+    outline-offset: 1px;
+}
+
+[data-theme=dark] body#login .c-button {
+    background-color: var(--modx-mgr-color-success-emphasis);
+    border-color: var(--modx-mgr-color-success-emphasis);
+    color: var(--modx-mgr-color-fg-on-emphasis);
+}
+
+[data-theme=dark] body#login .c-button:hover {
+    background-color: var(--modx-mgr-color-success-fg);
+    border-color: var(--modx-mgr-color-success-fg);
+}
+
+[data-theme=dark] body#login .c-button--ghost {
+    background-color: transparent;
+    border-color: var(--modx-mgr-color-border-control);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login .is-error {
+    background-color: var(--modx-mgr-color-danger-muted);
+    border-left-color: var(--modx-mgr-color-danger-fg);
+    color: var(--modx-mgr-color-danger-fg);
+}
+
+[data-theme=dark] body#login .is-success {
+    background-color: var(--modx-mgr-color-success-muted);
+    border-left-color: var(--modx-mgr-color-success-fg);
+    color: var(--modx-mgr-color-success-fg);
+}
+
+[data-theme=dark] body#login #modx-login-help-block {
+    background-color: var(--modx-mgr-color-canvas-overlay);
+    border-color: var(--modx-mgr-color-border-default);
+    color: var(--modx-mgr-color-fg-default);
+}
+
+[data-theme=dark] body#login .c-languageselect__select {
+    background-color: var(--modx-mgr-color-canvas-inset);
+    border-color: var(--modx-mgr-color-border-control);
+    color: var(--modx-mgr-color-fg-muted);
+}
+
+[data-theme=dark] body#login .c-helplink {
+    color: var(--modx-mgr-color-link-fg);
+}
+
+[data-theme=dark] body#login #modx-fl-link {
+    color: var(--modx-mgr-color-link-fg);
+}
+
+[data-theme=dark] body#login .l-background {
+    filter: brightness(0.55);
+}
+
+[data-theme=dark] body#login .l-footer {
+    background: transparent;
+}
+
+[data-theme=dark] body#login .c-languageselect__arrow {
+    border-top-color: var(--modx-mgr-color-fg-muted);
+}
+
+[data-theme=dark] body#login .c-logo {
+    filter: brightness(1.9);
 }

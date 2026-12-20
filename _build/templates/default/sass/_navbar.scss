@@ -1,6 +1,6 @@
 #modx-split-wrapper {
   .x-border-layout-ct {
-    background: transparent;
+    background: var(--modx-mgr-color-border-layout-ct-bg);
   }
 }
 
@@ -9,7 +9,7 @@
 }
 
 #modx-leftbar {
-  background-color: $white;
+  background-color: var(--modx-mgr-color-modx-browser-rte-bg);
   z-index: 0;
   min-width: 288px;
 
@@ -24,7 +24,7 @@
 }
 
 #modx-header {
-  background: $colorSplash;
+  background: var(--modx-mgr-color-modx-header-bg);
   max-width: $navbarWidth;
   position: absolute;
   z-index: 2;
@@ -199,10 +199,10 @@
 #modx-header,
 #modx-footer {
   .modx-subnav {
-    border: 1px solid $navbarBorder;
+    border: 1px solid var(--modx-mgr-color-modx-subnav-border);
     box-shadow: $boxShadowBig;
     border-radius: $borderRadius;
-    background: $white;
+    background: var(--modx-mgr-color-canvas-overlay);
     display: block;
     box-sizing: border-box;
     list-style: none;
@@ -214,13 +214,13 @@
     li {
       display: block;
       border-radius: $borderRadius;
-      background: $subnavBg;
+      background: var(--modx-mgr-color-canvas-overlay);
       margin: 0;
       padding: 0;
       position: relative;
 
       &:not(:first-child) {
-        border-top: 1px solid $subnavSepBorder;
+        border-top: 1px solid var(--modx-mgr-color-generic-border-bottom);
       }
 
       &:hover {
@@ -245,8 +245,8 @@
 
       a {
         border-radius: $borderRadius;
-        background-color: $subnavBg;
-        color: $subnavTitleColor;
+        background-color: var(--modx-mgr-color-generic-bg-7);
+        color: var(--modx-mgr-color-fg-default);
         font-size: 13px;
         font-weight: bold;
         line-height: 1.5;
@@ -267,7 +267,7 @@
         }
 
         span {
-          color: $subnavDescriptionColor;
+          color: var(--modx-mgr-color-fg-muted);
           display: block;
           float: none;
           font-size: 12px;
@@ -278,13 +278,13 @@
         }
 
         &:hover {
-          background: $subnavBgHover;
+          background: var(--modx-mgr-color-generic-bg-4);
           border-top-color: $subnavBorder;
           border-bottom-color: $subnavBorder;
-          color: $darkestGray;
+          color: var(--modx-mgr-color-generic-fg);
 
           .description {
-            color: darken($subnavDescriptionColor, 16%);
+            color: var(--modx-mgr-color-description-fg);
           }
         }
       }
@@ -296,15 +296,15 @@
     }
 
     .modx-subsubnav {
-      border: 1px solid $navbarBorder;
+      border: 1px solid var(--modx-mgr-color-modx-subnav-border);
       box-shadow: $boxShadowBig;
       border-radius: $borderRadius;
-      background: $white;
+      background: var(--modx-mgr-color-canvas-overlay);
       list-style: none;
       position: absolute;
       &-arrow {
         border: 8px solid transparent;
-        border-right-color: #FFF;
+        border-right-color: var(--modx-mgr-color-canvas-overlay);
         content: " ";
         pointer-events: none;
         position: absolute;

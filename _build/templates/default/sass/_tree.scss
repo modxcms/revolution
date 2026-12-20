@@ -12,7 +12,7 @@
 
     .x-tab-panel-body-noborder {
       border-radius: 0 0 $borderRadius $borderRadius;
-      background: $mainBg;
+      background: var(--modx-mgr-color-modx-action-buttons-bg-2);
     }
   }
 
@@ -61,7 +61,7 @@
 
   /* just the actual nodes */
   & .x-tree .x-panel-body {
-    background: $white;
+    background: var(--modx-mgr-color-modx-browser-rte-bg);
     border-radius: 0;
   }
 }
@@ -167,7 +167,7 @@
 
 /* tree states */
 .x-tree-node-el {
-  color: $treeColor;
+  color: var(--modx-mgr-color-btn-fg);
   font: $treeNodeFont;
   padding: 0 8px;
 
@@ -576,13 +576,13 @@ i.icon-large {
 }
 
 .element-node-disabled a span {
-  color: $disabledTextColor;
+  color: var(--modx-mgr-color-generic-fg-5);
 }
 
 .x-tree-node {
   position: relative;
-  background: $treeItemBg;
-  color: $treeItemColor;
+  background: var(--modx-mgr-color-modx-browser-rte-bg);
+  color: var(--modx-mgr-color-generic-fg-4);
 
   .x-tree-node-disabled,
   .element-node-disabled {
@@ -639,14 +639,14 @@ i.icon-large {
     }
 
     .x-btn {
-      color: $darkGray;
+      color: var(--modx-mgr-color-fg-default);
       opacity: .4;
       transition: opacity .2s ease-in-out, color .2s ease-in-out;
 
       &:hover,
       &:focus {
         opacity: 1.0;
-        color: $green;
+        color: var(--modx-mgr-color-btn-restore-all-fg);
       }
     }
 
@@ -671,17 +671,17 @@ i.icon-large {
 }
 
 .tree-pseudoroot-node.x-tree-node-el {
-  background-color: $treePseudoRootBg;
+  background-color: var(--modx-mgr-color-btn-bg);
   font: $treePseudoRootFont;
   position: relative;
   padding: 0 5px;
 
   a span {
-    color: $treePseudoRootColor;
+    color: var(--modx-mgr-color-generic-fg);
   }
 
   >.icon {
-    color: $treePseudoRootColor;
+    color: var(--modx-mgr-color-generic-fg);
   }
 
   .modx-tree-node-tool-ct {
@@ -705,13 +705,13 @@ i.icon-large {
   }
 
   &.x-tree-node-over {
-    background-color: $treePseudoRootOverBg;
-    color: $treePseudoRootOverColor;
+    background-color: var(--modx-mgr-color-tree-node-over-bg);
+    color: var(--modx-mgr-color-generic-fg);
   }
 
   +.x-tree-node-ct,
   +div > .x-tree-node-ct {
-    background: $treeBg; //padding: 5px 0;
+    background: var(--modx-mgr-color-tree-node-ct-bg); //padding: 5px 0;
     overflow-x: auto;
 
     &:empty {
@@ -821,11 +821,11 @@ i.icon-large {
 }
 
 .x-tree-node .x-tree-node-over {
-  background-color: $brandHover;
+  background-color: var(--modx-mgr-color-generic-bg-4);
 }
 
 .x-tree-node .x-tree-selected {
-  background-color: $treeBgSelected;
+  background-color: var(--modx-mgr-color-tree-selected-bg);
 }
 
 .x-tree-node .x-tree-expanded {
@@ -833,10 +833,10 @@ i.icon-large {
   background-color: $brandHover;
 
   a {
-    color: $brandSelectedColor;
+    color: var(--modx-mgr-color-btn-over-fg);
 
     span {
-      color: $brandSelectedColor;
+      color: var(--modx-mgr-color-btn-over-fg);
     }
   }
 }
@@ -1175,7 +1175,7 @@ i.icon-large {
 }
 
 .x-tree-node {
-  color: $treeColor;
+  color: var(--modx-mgr-color-btn-fg);
 }
 
 .x-tree-node a,
@@ -1189,7 +1189,7 @@ i.icon-large {
 }
 
 .x-tree-node .x-tree-node-disabled a span {
-  color: lighten($treeColor, 50%);
+  color: var(--modx-mgr-color-generic-fg-12);
 }
 
 .x-tree-node div.x-tree-drag-insert-below {
@@ -1236,7 +1236,7 @@ i.icon-large {
   justify-content: left;
   padding: 0.67rem 1rem;
   box-sizing: border-box;
-  color: $darkestGray;
+  color: var(--modx-mgr-color-generic-fg);
 
   img {
     max-width: 33%;
@@ -1244,14 +1244,14 @@ i.icon-large {
   }
 
   a {
-    color: $darkestGray;
+    color: var(--modx-mgr-color-generic-fg);
     text-decoration: none;
     font: $fontH2;
     font-size: 16px;
 
     &:hover,
     &:focus {
-      color: $colorSplash;
+      color: var(--modx-mgr-color-link-fg);
     }
 
     &:after {
@@ -1291,11 +1291,11 @@ i.icon-large {
         }
 
         &:hover {
-          color: $colorSplash;
+          color: var(--modx-mgr-color-occurred-date-fg);
         }
 
         &.x-tab-strip-active {
-          background: $leftbarTabActiveBg;
+          background: var(--modx-mgr-color-modx-action-buttons-bg-2);
 
           &:after {
             box-shadow: none;

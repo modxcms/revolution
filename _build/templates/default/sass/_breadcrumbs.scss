@@ -4,7 +4,7 @@
 }
 
 .crumb_wrapper {
-  background: $lightestGray;
+  background: var(--modx-mgr-color-crumb-wrapper-bg);
   border-bottom: 1px solid $borderColor;
   border-top: 1px solid $borderColor;
   margin-top: 15px;
@@ -14,7 +14,7 @@
     overflow: hidden; /* hide the overflow from the oversized arrows */
 
     li {
-      color: $darkestGray;
+      color: var(--modx-mgr-color-generic-fg-2);
       float: left;
       font-size: 12px;
       font-weight: normal;
@@ -47,7 +47,7 @@
         }
 
         &:hover:before {
-          color: $colorSplashContrast;
+          color: var(--modx-mgr-color-hover-before-first-fg);
         }
 
         &:hover {
@@ -80,32 +80,32 @@
         button,
         span,
         span:after {
-          background-color: $darkGray;
-          color: $colorSplashContrast;
+          background-color: var(--modx-mgr-color-generic-bg-5);
+          color: var(--modx-mgr-color-generic-fg-3);
         }
 
         span:after,
         button:after {
-          border: 1px solid $lightestGray;
+          border: 1px solid var(--modx-mgr-color-after-border-2);
           border-left-color: $darkGray;
           border-bottom-color: $darkGray;
         }
 
         span:before,
         button:before {
-          background-color: $darkGray;
+          background-color: var(--modx-mgr-color-generic-bg-5);
         }
 
         + li span:before,
         + li button:before {
-          border-left-color: $darkGray;
+          border-left-color: var(--modx-mgr-color-generic-bg-5);
         }
       }
 
       button {
-        background-color: transparent;
+        background-color: var(--modx-mgr-color-generic-bg);
         border: 0;
-        color: $darkestGray;
+        color: var(--modx-mgr-color-generic-fg-2);
         cursor: pointer;
         font: $fontMedium;
         font-weight: bold;
@@ -114,7 +114,7 @@
       }
 
       span {
-        background-color: $lightestGray;
+        background-color: var(--modx-mgr-color-generic-bg-2);
       }
 
       button,
@@ -133,7 +133,7 @@
           height: 0;
           border-top: 50px solid rgba(0, 0, 0, 0); /* no transparent, breaks anti-aliasing in FF */
           border-bottom: 50px solid rgba(0, 0, 0, 0); /* no transparent, breaks anti-aliasing in FF */
-          border-left: 30px solid $lightestGray;
+          border-left: 30px solid var(--modx-mgr-color-generic-bg-2);
           padding-right: 3px;
           position: absolute;
           top: 50%;
@@ -145,8 +145,8 @@
 
         /* the triangle shape and line to the right of each crumb */
         &:after {
-          background-color: $lightestGray;
-          border: 1px solid $softGray;
+          background-color: var(--modx-mgr-color-generic-bg-2);
+          border: 1px solid var(--modx-mgr-color-after-border);
           border-left: 0;
           border-bottom: 0;
           border-radius: $borderRadius;
