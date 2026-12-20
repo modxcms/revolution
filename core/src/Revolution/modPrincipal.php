@@ -46,6 +46,21 @@ abstract class modPrincipal extends xPDOSimpleObject
     }
 
     /**
+     * Remove this principal together with its ACL rows.
+     *
+     * @param array $ancestors
+     * @return bool
+     */
+    public function remove(array $ancestors = [])
+    {
+        if (!$this->removePrincipalAcls()) {
+            return false;
+        }
+
+        return parent::remove($ancestors);
+    }
+
+    /**
      * Resolve the principal_class value stored on ACL rows for this object.
      *
      * Users store a class_key (including derivatives). Groups and other principals
@@ -69,6 +84,32 @@ abstract class modPrincipal extends xPDOSimpleObject
     }
 
     /**
+     * principal_class values an ACL row may use for this principal.
+     *
+     * Covers the current class, its legacy short name (2.x stored "modUser"),
+     * and the base user/group class for derivatives.
+     *
+     * @return string[]
+     */
+    protected function getPrincipalClassCandidates(): array
+    {
+        $principalClass = $this->getPrincipalClassName();
+        $classes = [$principalClass];
+        $shortName = substr($principalClass, (int)strrpos($principalClass, '\\') + 1);
+        if ($shortName !== '') {
+            $classes[] = $shortName;
+        }
+        foreach ([modUser::class, modUserGroup::class] as $baseClass) {
+            if ($this instanceof $baseClass) {
+                $classes[] = $baseClass;
+                $classes[] = substr($baseClass, (int)strrpos($baseClass, '\\') + 1);
+            }
+        }
+
+        return array_values(array_unique($classes));
+    }
+
+    /**
      * Delete ACL rows for this principal from every concrete modAccess table.
      *
      * modAccess is abstract and has no table, so xPDO cannot cascade through it.
@@ -85,7 +126,7 @@ abstract class modPrincipal extends xPDOSimpleObject
             return true;
         }
 
-        $principalClass = $this->getPrincipalClassName();
+        $principalClasses = $this->getPrincipalClassCandidates();
         $targets = $this->xpdo->getDescendants(modAccess::class);
         $success = true;
 
@@ -103,7 +144,7 @@ abstract class modPrincipal extends xPDOSimpleObject
             }
 
             $removed = $this->xpdo->removeCollection($target, [
-                'principal_class' => $principalClass,
+                'principal_class:IN' => $principalClasses,
                 'principal' => $principalId,
             ]);
             if ($removed === false) {
@@ -113,7 +154,7 @@ abstract class modPrincipal extends xPDOSimpleObject
                     sprintf(
                         '[modPrincipal] Failed removing ACL rows from %s for %s #%d',
                         $target,
-                        $principalClass,
+                        implode(',', $principalClasses),
                         $principalId
                     )
                 );
@@ -136,15 +177,9 @@ abstract class modPrincipal extends xPDOSimpleObject
     {
         $context = !empty($context) ? $context : $this->xpdo->context->get('key');
         if (!is_array($targets) || empty($targets)) {
-            $defaultTargets = implode(',', [
-                modAccessContext::class,
-                modAccessResourceGroup::class,
-                modAccessCategory::class,
-                \MODX\Revolution\Sources\modAccessMediaSource::class,
-                modAccessNamespace::class,
-            ]);
-            $targets = explode(',', $this->xpdo->getOption('principal_targets', null, $defaultTargets));
-            $targets = array_map('trim', $targets);
+            $targets = explode(',', $this->xpdo->getOption('principal_targets', null,
+                'MODX\\Revolution\\modAccessContext,MODX\\Revolution\\modAccessResourceGroup,MODX\\Revolution\\modAccessCategory,MODX\\Revolution\\Sources\\modAccessMediaSource,MODX\\Revolution\\modAccessNamespace'));
+            array_walk($targets, 'trim');
         }
         $this->loadAttributes($targets, $context, $reload);
 

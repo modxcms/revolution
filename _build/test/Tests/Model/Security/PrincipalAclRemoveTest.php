@@ -76,15 +76,23 @@ class PrincipalAclRemoveTest extends MODxTestCase
 
         $principalId = (int)$user->get('id');
         $this->assertTrue(
-            $this->createContextAcl(modUser::class, $principalId, (int)$policy->get('id')),
+            $this->createAcl(modAccessContext::class, 'web', modUser::class, $principalId, (int)$policy->get('id')),
             'Could not create context ACL fixture.'
         );
         $this->assertTrue(
-            $this->createMenuAcl(modUser::class, $principalId, (int)$policy->get('id')),
+            $this->createAcl(modAccessMenu::class, '0', modUser::class, $principalId, (int)$policy->get('id')),
             'Could not create menu ACL fixture.'
         );
 
-        $this->assertTrue((bool)$user->remove(), 'User remove() failed.');
+        ob_start();
+        $removed = (bool)$user->remove();
+        $log = ob_get_clean();
+        $this->assertTrue($removed, 'User remove() failed.');
+        $this->assertStringNotContainsString(
+            'modAccess',
+            $log,
+            'Deleting a user must not log modAccess table errors.'
+        );
         $this->assertNull(
             $this->modx->getObject(modUser::class, ['username' => $this->username]),
             'User row should be gone after remove().'
@@ -123,7 +131,7 @@ class PrincipalAclRemoveTest extends MODxTestCase
 
         $principalId = (int)$group->get('id');
         $this->assertTrue(
-            $this->createContextAcl(modUserGroup::class, $principalId, (int)$policy->get('id')),
+            $this->createAcl(modAccessContext::class, 'web', modUserGroup::class, $principalId, (int)$policy->get('id')),
             'Could not create group ACL fixture.'
         );
 
@@ -147,6 +155,43 @@ class PrincipalAclRemoveTest extends MODxTestCase
 
         $originalTargets = $this->modx->getOption('principal_targets');
         $this->modx->setOption('principal_targets', modAccessContext::class);
+        try {
+            /** @var modUser $user */
+            $user = $this->modx->newObject(modUser::class);
+            $user->fromArray([
+                'username' => $this->username,
+                'password' => 'unittest-password',
+                'active' => true,
+                'class_key' => modUser::class,
+            ], '', true, true);
+            $this->assertTrue((bool)$user->save(), 'Could not create user fixture.');
+            $principalId = (int)$user->get('id');
+
+            $this->assertTrue(
+                $this->createAcl(modAccessMenu::class, '0', modUser::class, $principalId, (int)$policy->get('id')),
+                'Could not create menu ACL fixture outside principal_targets.'
+            );
+
+            $this->assertTrue((bool)$user->remove(), 'User remove() failed.');
+            $this->assertSame(
+                0,
+                $this->modx->getCount(modAccessMenu::class, [
+                    'principal_class' => modUser::class,
+                    'principal' => $principalId,
+                ]),
+                'ACL rows outside principal_targets must still be removed.'
+            );
+        } finally {
+            $this->modx->setOption('principal_targets', $originalTargets);
+        }
+    }
+
+    public function testUserRemoveClearsLegacyPrincipalClass()
+    {
+        $policy = $this->modx->getObject(modAccessPolicy::class, ['name' => 'Administrator']);
+        if (!$policy) {
+            $this->markTestSkipped('Administrator access policy is not available.');
+        }
 
         /** @var modUser $user */
         $user = $this->modx->newObject(modUser::class);
@@ -159,22 +204,21 @@ class PrincipalAclRemoveTest extends MODxTestCase
         $this->assertTrue((bool)$user->save(), 'Could not create user fixture.');
         $principalId = (int)$user->get('id');
 
+        /* MODX 2.x stored the short class name; the 3.x upgrade only migrates groups. */
         $this->assertTrue(
-            $this->createMenuAcl(modUser::class, $principalId, (int)$policy->get('id')),
-            'Could not create menu ACL fixture outside principal_targets.'
+            $this->createAcl(modAccessContext::class, 'web', 'modUser', $principalId, (int)$policy->get('id')),
+            'Could not create legacy context ACL fixture.'
         );
 
         $this->assertTrue((bool)$user->remove(), 'User remove() failed.');
         $this->assertSame(
             0,
-            $this->modx->getCount(modAccessMenu::class, [
-                'principal_class' => modUser::class,
+            $this->modx->getCount(modAccessContext::class, [
+                'principal_class' => 'modUser',
                 'principal' => $principalId,
             ]),
-            'ACL rows outside principal_targets must still be removed.'
+            'Legacy principal_class rows must be removed with the user.'
         );
-
-        $this->modx->setOption('principal_targets', $originalTargets);
     }
 
     public function testRemovePrincipalAclsReturnsTrueForUnsavedPrincipal()
@@ -236,36 +280,18 @@ class PrincipalAclRemoveTest extends MODxTestCase
     }
 
     /**
+     * @param string $class
+     * @param string $target
      * @param string $principalClass
      * @param int $principalId
      * @param int $policyId
      * @return bool
      */
-    private function createContextAcl(string $principalClass, int $principalId, int $policyId): bool
+    private function createAcl(string $class, string $target, string $principalClass, int $principalId, int $policyId): bool
     {
-        $acl = $this->modx->newObject(modAccessContext::class);
+        $acl = $this->modx->newObject($class);
         $acl->fromArray([
-            'target' => 'web',
-            'principal_class' => $principalClass,
-            'principal' => $principalId,
-            'authority' => 9999,
-            'policy' => $policyId,
-        ], '', true, true);
-
-        return (bool)$acl->save();
-    }
-
-    /**
-     * @param string $principalClass
-     * @param int $principalId
-     * @param int $policyId
-     * @return bool
-     */
-    private function createMenuAcl(string $principalClass, int $principalId, int $policyId): bool
-    {
-        $acl = $this->modx->newObject(modAccessMenu::class);
-        $acl->fromArray([
-            'target' => '0',
+            'target' => $target,
             'principal_class' => $principalClass,
             'principal' => $principalId,
             'authority' => 9999,
