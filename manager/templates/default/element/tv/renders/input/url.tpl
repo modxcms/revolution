@@ -34,10 +34,9 @@ Ext.onReady(function() {
                         urlField = Ext.getCmp('modx-panel-resource').getForm().findField('tv{$tv->id}'),
                         urlValue = urlField?.getValue()
                     ;
-                    if (urlValue && urlValue.indexOf(':') !== -1) {
+                    if (urlField && urlValue && urlValue.indexOf(':') !== -1) {
                         const newUrl = urlValue.replace(/^([a-z][a-z]+)(:)(\/\/)?/, '');
                         urlField.setValue(newUrl);
-                        
                     }
                 },
                 scope: this
@@ -73,7 +72,7 @@ Ext.onReady(function() {
                         protocols = protocolField?.getStore().data.keys.filter(key => key !== protocolEmptyValue),
                         urlValue = cmp.getValue()
                     ;
-                    if (urlValue && urlValue.indexOf(':') !== -1) {
+                    if (protocolField && urlValue && urlValue.indexOf(':') !== -1) {
                         const urlProtocol = urlValue.match(/^([a-z][a-z]+)(:)(\/\/)?/);
                         if (urlProtocol && protocols.includes(urlProtocol[0])) {
                             protocolField.setValue(urlProtocol[0]);
