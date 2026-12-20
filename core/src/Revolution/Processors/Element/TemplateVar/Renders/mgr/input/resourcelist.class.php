@@ -70,7 +70,14 @@ class modTemplateVarInputRenderResourceList extends modTemplateVarInputRender {
         $resources = $this->modx->getCollection(modResource::class, $c);
 
         /* iterate */
-        $opts[] = ['value' => '','text' => '-','selected' => $this->tv->get('value') == ''];
+        $opts = [];
+        /* render() normalizes "false" to false and "0" to 0 before process().
+           A missing or empty value keeps the historical behavior: show none. */
+        $showNone = !isset($params['showNone']) || $params['showNone'] === ''
+            || $this->modx->paramValueIsTrue($params, 'showNone');
+        if ($showNone) {
+            $opts[] = ['value' => '','text' => '-','selected' => $this->tv->get('value') == ''];
+        }
 
         /** @var modResource $resource */
         foreach ($resources as $resource) {

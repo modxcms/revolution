@@ -14,7 +14,22 @@
  */
 
 # Set values
-$showNone = $params['showNone'] === 'false' || $params['showNone'] == 0 ? 'false' : 'true' ;
+$params = array_merge([
+    'showNone' => 'true',
+    'includeParent' => 'true',
+    'limitRelatedContext' => 'false',
+    'depth' => 10,
+    'limit' => 0,
+    'parents' => '',
+    'where' => '',
+    'typeAhead' => 'false',
+    'typeAheadDelay' => 250,
+], $params);
+/* input_properties stores strings from the form, but booleans are possible via
+   the API. An empty value keeps the historical default (show none). */
+$showNone = $params['showNone'] === ''
+    ? 'true'
+    : $this->modx->paramValueIsTrue($params, 'showNone', true);
 $includeParent = $params['includeParent'] === 'false' || $params['includeParent'] == 0 ? 'false' : 'true' ;
 $limitRelatedContext =
     $params['limitRelatedContext'] == "true" || $params['limitRelatedContext'] == 1
@@ -41,7 +56,8 @@ $descKeys = [
     'combo_typeahead_desc',
     'combo_typeahead_delay_desc',
     'resourcelist_forceselection_desc',
-    'resourcelist_listempty_text_desc'
+    'resourcelist_listempty_text_desc',
+    'resourcelist_shownone_desc'
 ];
 $this->setHelpContent($descKeys, $expandHelp);
 
@@ -55,7 +71,7 @@ $optsJSON = <<<OPTSJS
         items: [
             {
                 xtype: 'panel',
-                columnWidth: 1,
+                columnWidth: 0.5,
                 autoHeight: true,
                 labelAlign: 'top',
                 defaults: {
@@ -75,6 +91,29 @@ $optsJSON = <<<OPTSJS
                     xtype: '{$helpXtype}',
                     forId: 'inopt_allowBlank{$tvId}',
                     html: {$this->helpContent['required_desc']},
+                    cls: 'desc-under'
+                }]
+            },{
+                xtype: 'panel',
+                columnWidth: 0.5,
+                autoHeight: true,
+                labelAlign: 'top',
+                defaults: {
+                    anchor: '100%',
+                    msgTarget: 'under'
+                },
+                items: [{
+                    xtype: 'combo-boolean',
+                    fieldLabel: _('resourcelist_shownone'),
+                    description: {$this->helpContent['eh_resourcelist_shownone_desc']},
+                    name: 'inopt_showNone',
+                    hiddenName: 'inopt_showNone',
+                    id: 'inopt_showNone{$tvId}',
+                    value: {$showNone}
+                },{
+                    xtype: '{$helpXtype}',
+                    forId: 'inopt_showNone{$tvId}',
+                    html: {$this->helpContent['resourcelist_shownone_desc']},
                     cls: 'desc-under'
                 }]
             }
