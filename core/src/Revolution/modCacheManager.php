@@ -84,20 +84,41 @@ class modCacheManager extends xPDOCacheManager
         return $this->appendErrorLogBounded($filename, (string) $content, $maxSize);
     }
 
+    /** @var string|null Resolved error log path for this request; '' when not resolvable */
+    private $errorLogResolvedPath;
+
+    /**
+     * Returns the resolved error log path once per request.
+     */
+    protected function getResolvedErrorLogPath(): string
+    {
+        if ($this->errorLogResolvedPath !== null) {
+            return $this->errorLogResolvedPath;
+        }
+        $filepath = $this->modx->getOption('error_log_filepath', null, '');
+        $basePath = $filepath !== ''
+            ? rtrim(str_replace('\\', '/', $filepath), '/') . '/'
+            : $this->getCachePath() . xPDOCacheManager::LOG_DIR;
+        $errorLogPath = $basePath . ($this->modx->getOption('error_log_filename', null, 'error.log') ?: 'error.log');
+
+        /* Cache only a canonical path: the log may be created later in the request
+           and a cached non-canonical path would never match again. */
+        $resolved = @realpath($errorLogPath);
+        if ($resolved !== false) {
+            $this->errorLogResolvedPath = $resolved;
+            return $resolved;
+        }
+
+        return str_replace('\\', '/', $errorLogPath);
+    }
+
     /**
      * Returns whether the given path is the configured error log file.
      */
     protected function isErrorLogPath(string $filename): bool
     {
-        $filepath = $this->modx->getOption('error_log_filepath', null, '');
-        $basePath = $filepath !== ''
-            ? rtrim(str_replace('\\', '/', $filepath), '/') . '/'
-            : $this->getCachePath() . xPDOCacheManager::LOG_DIR;
-        $logFilename = $this->modx->getOption('error_log_filename', null, 'error.log');
-        $errorLogPath = $basePath . $logFilename;
-
-        $targetResolved = @realpath($filename) ?: str_replace('\\', '/', $filename);
-        $errorLogResolved = @realpath($errorLogPath) ?: str_replace('\\', '/', $errorLogPath);
+        $targetResolved = (string)(@realpath($filename) ?: str_replace('\\', '/', $filename));
+        $errorLogResolved = $this->getResolvedErrorLogPath();
 
         return $targetResolved !== '' && $errorLogResolved !== '' && $targetResolved === $errorLogResolved;
     }
@@ -114,26 +135,30 @@ class modCacheManager extends xPDOCacheManager
 
         $file = @fopen($filename, 'c+');
         if ($file === false) {
-            return false;
+            /* Not readable+writable (e.g. write-only log): keep the plain append. */
+            return parent::writeFile($filename, $content, 'a');
         }
         if (!flock($file, LOCK_EX)) {
             fclose($file);
-            return false;
+            return parent::writeFile($filename, $content, 'a');
         }
 
         try {
-            clearstatcache(true, $filename);
-            $fileSize = filesize($filename);
-            if ($fileSize === false) {
-                $fileSize = 0;
-            }
+            $stat = fstat($file);
+            $fileSize = $stat !== false ? (int)$stat['size'] : 0;
             $contentLength = strlen($content);
 
             if ($contentLength >= $maxSize) {
                 // Single entry exceeds the cap: keep only the trailing maxSize bytes.
-                ftruncate($file, 0);
+                $tail = substr($content, -$maxSize);
                 rewind($file);
-                return fwrite($file, substr($content, -$maxSize)) !== false;
+                $written = fwrite($file, $tail);
+                if ($written === false) {
+                    return false;
+                }
+                fflush($file);
+                ftruncate($file, $written);
+                return $written === strlen($tail);
             }
 
             $projected = $fileSize + $contentLength;
@@ -148,7 +173,7 @@ class modCacheManager extends xPDOCacheManager
             }
 
             fseek($file, 0, SEEK_END);
-            return fwrite($file, $content) !== false;
+            return fwrite($file, $content) === strlen($content);
         } finally {
             flock($file, LOCK_UN);
             fclose($file);
@@ -171,9 +196,15 @@ class modCacheManager extends xPDOCacheManager
         if ($kept === false) {
             return false;
         }
-        ftruncate($file, 0);
+        /* Write first, truncate after: a crash here cannot lose the kept lines. */
         rewind($file);
-        return fwrite($file, $kept) !== false;
+        $written = fwrite($file, $kept);
+        if ($written === false) {
+            return false;
+        }
+        fflush($file);
+        ftruncate($file, $written);
+        return $written === strlen($kept);
     }
 
     /**
