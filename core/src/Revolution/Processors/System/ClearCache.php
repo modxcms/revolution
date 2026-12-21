@@ -97,6 +97,10 @@ class ClearCache extends Processor
             $result = next($results);
             $partition = key($results);
         }
+        if ($total > 0 && $index < $total) {
+            /* A falsy result ends the loop early; still finish the bar. */
+            $this->logProgress($total, $total);
+        }
         $this->modx->log(modX::LOG_LEVEL_INFO, 'COMPLETED');
 
         $this->runAfterEvents();

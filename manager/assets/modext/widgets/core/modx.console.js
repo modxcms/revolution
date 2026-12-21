@@ -119,7 +119,7 @@ Ext.extend(MODx.Console,Ext.Window,{
         if (!bar) { return; }
         bar.show();
         if (progress.indeterminate) {
-            bar.wait({ interval: 200, text: _('console_progress') });
+            bar.wait({ interval: 200, text: _('loading') });
         } else if (progress.current != null && progress.total != null && progress.total > 0) {
             bar.reset();
             let pct = progress.current / progress.total;

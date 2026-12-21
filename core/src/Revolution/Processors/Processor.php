@@ -117,6 +117,9 @@ abstract class Processor
         return [];
     }
 
+    /** Prefix used to carry console progress inside a normal log message. */
+    public const PROGRESS_PREFIX = '__MODX_PROGRESS__:';
+
     /**
      * Log progress for console progress bar. When registry logging is active (e.g. console),
      * the message is read by System/Console and drives the optional progress bar.
@@ -127,16 +130,45 @@ abstract class Processor
      */
     public function logProgress(int $current, int $total = 0): void
     {
-        $current = max(0, $current);
         if ($total <= 0) {
-            $this->modx->log(modX::LOG_LEVEL_INFO, '__MODX_PROGRESS__:indeterminate');
+            $this->modx->log(modX::LOG_LEVEL_INFO, self::PROGRESS_PREFIX . 'indeterminate');
             return;
         }
-        $total = max(1, $total);
-        if ($current > $total) {
-            $current = $total;
+        $current = min(max(0, $current), $total);
+        $this->modx->log(modX::LOG_LEVEL_INFO, self::PROGRESS_PREFIX . $current . ':' . $total);
+    }
+
+    /**
+     * Parse a progress log message into console progress data.
+     *
+     * @param string $message Log message
+     * @return array|null ['indeterminate' => true] or ['current' => int, 'total' => int], null if not progress
+     */
+    public static function parseProgressMessage(string $message): ?array
+    {
+        if (!str_starts_with($message, self::PROGRESS_PREFIX)) {
+            return null;
         }
-        $this->modx->log(modX::LOG_LEVEL_INFO, '__MODX_PROGRESS__:' . $current . ':' . $total);
+        $progress = substr($message, strlen(self::PROGRESS_PREFIX));
+        if ($progress === 'indeterminate') {
+            return ['indeterminate' => true];
+        }
+        $parts = explode(':', $progress, 2);
+        if (
+            count($parts) !== 2
+            || !ctype_digit($parts[0])
+            || !ctype_digit($parts[1])
+            || (int)$parts[1] < 1
+        ) {
+            return null;
+        }
+        $current = (int)$parts[0];
+        $total = (int)$parts[1];
+
+        return [
+            'current' => min($current, $total),
+            'total' => $total,
+        ];
     }
 
     /**

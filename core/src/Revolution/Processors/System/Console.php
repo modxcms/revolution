@@ -99,29 +99,11 @@ class Console extends Processor
                     $response['complete'] = true;
                     continue;
                 }
-                $progressPrefix = '__MODX_PROGRESS__:';
-                if ($showProgress && str_starts_with((string)$message['msg'], $progressPrefix)) {
-                    $progressMsg = substr($message['msg'], strlen($progressPrefix));
-                    if ($progressMsg === 'indeterminate') {
-                        $response['progress'] = ['indeterminate' => true];
-                        continue;
-                    }
-                    $parts = explode(':', $progressMsg, 2);
-                    if (
-                        count($parts) === 2
-                        && ctype_digit($parts[0])
-                        && ctype_digit($parts[1])
-                        && (int)$parts[1] > 0
-                    ) {
-                        $current = (int)$parts[0];
-                        $total = (int)$parts[1];
-                        if ($current > $total) {
-                            $current = $total;
-                        }
-                        $response['progress'] = [
-                            'current' => $current,
-                            'total' => $total,
-                        ];
+                $progress = self::parseProgressMessage((string)$message['msg']);
+                if ($progress !== null) {
+                    /* Protocol lines never belong to the console output. */
+                    if ($showProgress) {
+                        $response['progress'] = $progress;
                     }
                     continue;
                 }
