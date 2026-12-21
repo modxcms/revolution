@@ -582,13 +582,11 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
     public function getObjectContents($path)
     {
         try {
-            if (!$this->filesystem->fileExists($path)) {
-                $this->addError('file', $this->xpdo->lexicon('file_err_nf'));
-                return [];
-            }
+            /* Try the body first: some adapters (S3) fail metadata/HEAD calls
+               for objects that can still be read. */
             $content = $this->filesystem->read($path);
         } catch (FilesystemException | UnableToReadFile $e) {
-            $this->xpdo->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            $this->logReadFailure($path, $e);
             return [];
         }
 
@@ -644,6 +642,28 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
         }
 
         return $fa;
+    }
+
+    /**
+     * Log a failed read and report a missing file when the source can tell.
+     *
+     * @param string $path
+     * @param \Throwable $error
+     *
+     * @return void
+     */
+    private function logReadFailure($path, $error)
+    {
+        $exists = false;
+        try {
+            $exists = $this->filesystem->fileExists($path);
+        } catch (FilesystemException $ignore) {
+            /* A failing HEAD must not hide the original read error. */
+        }
+        if (!$exists) {
+            $this->addError('file', $this->xpdo->lexicon('file_err_nf'));
+        }
+        $this->xpdo->log(modX::LOG_LEVEL_ERROR, $error->getMessage());
     }
 
     /**

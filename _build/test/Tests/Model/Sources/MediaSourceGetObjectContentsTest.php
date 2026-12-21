@@ -14,6 +14,7 @@
 namespace MODX\Revolution\Tests\Model\Sources;
 
 use League\Flysystem\Filesystem;
+use League\Flysystem\UnableToCheckFileExistence;
 use League\Flysystem\UnableToRetrieveMetadata;
 use MODX\Revolution\MODxTestCase;
 use MODX\Revolution\Sources\modFileMediaSource;
@@ -85,6 +86,61 @@ class MediaSourceGetObjectContentsTest extends MODxTestCase
                 ['mime' => 'application/octet-stream'],
             ],
         ];
+    }
+
+    /**
+     * An adapter whose HEAD call fails must not stop a readable body.
+     */
+    public function testGetObjectContentsReadsWhenFileExistsCheckFails()
+    {
+        $source = $this->createSource();
+
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->method('fileExists')->willThrowException(
+            UnableToCheckFileExistence::forLocation('demo.jpg')
+        );
+        $filesystem->method('read')->willReturn('payload-from-s3');
+        $filesystem->method('fileSize')->willReturn(15);
+        $filesystem->method('lastModified')->willReturn(1700000000);
+        $filesystem->method('mimeType')->willReturn('image/jpeg');
+        $filesystem->method('directoryExists')->willReturn(false);
+        $filesystem->method('visibility')->willReturn('public');
+        $this->setFilesystem($source, $filesystem);
+
+        try {
+            $result = $source->getObjectContents('demo.jpg');
+            $this->assertSame('payload-from-s3', $result['content']);
+            $this->assertFalse($result['metadata_error']);
+        } finally {
+            $source->remove();
+        }
+    }
+
+    /**
+     * The real S3 shape: every metadata call fails but the body is readable.
+     */
+    public function testGetObjectContentsKeepsBodyWhenAllMetadataFails()
+    {
+        $source = $this->createSource();
+
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->method('read')->willReturn('payload-from-s3');
+        $filesystem->method('fileSize')->willThrowException(UnableToRetrieveMetadata::fileSize('demo.jpg'));
+        $filesystem->method('lastModified')->willThrowException(UnableToRetrieveMetadata::lastModified('demo.jpg'));
+        $filesystem->method('mimeType')->willThrowException(UnableToRetrieveMetadata::mimeType('demo.jpg'));
+        $filesystem->method('directoryExists')->willReturn(false);
+        $this->setFilesystem($source, $filesystem);
+
+        try {
+            $result = $source->getObjectContents('demo.jpg');
+            $this->assertSame('payload-from-s3', $result['content']);
+            $this->assertSame(strlen('payload-from-s3'), $result['size']);
+            $this->assertFalse($result['last_modified']);
+            $this->assertSame('application/octet-stream', $result['mime']);
+            $this->assertTrue($result['metadata_error']);
+        } finally {
+            $source->remove();
+        }
     }
 
     public function testGetObjectContentsReturnsMetadataWhenAvailable()
