@@ -18,11 +18,14 @@ use MODX\Revolution\Transport\modTransportPackage;
 use ReflectionMethod;
 
 /**
- * Stream wrapper for testing getStreamOrFileSize with Content-Length header.
+ * Stream wrapper used by the transfer test.
  * PHP stream wrapper interface requires exact method names: stream_open, stream_read, etc.
  */
 class ModTransportPackageTestStreamWrapper
 {
+    /** @var string Content served by the wrapper */
+    public static $streamContent = 'test';
+
     public $context;
     public $wrapper_data;
     private $position = 0;
@@ -31,9 +34,9 @@ class ModTransportPackageTestStreamWrapper
     // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps -- PHP stream wrapper requires exact method name
     public function stream_open($path, $mode, $options, &$opened_path)
     {
-        $this->content = 'test';
+        $this->content = self::$streamContent;
         $this->position = 0;
-        $this->wrapper_data = ['Content-Length: 12345'];
+        $this->wrapper_data = ['Content-Length: 1'];
         return true;
     }
 
@@ -86,88 +89,85 @@ class modTransportPackageTest extends MODxTestCase
         $this->assertTrue(true);
     }
 
-    /**
-     * Test getReadByteLimit returns positive integer (half of memory_limit).
-     */
-    public function testGetReadByteLimit()
+    public function testBytesParsesMemoryLimit()
     {
         $pkg = $this->modx->newObject(modTransportPackage::class);
-        $method = new ReflectionMethod(modTransportPackage::class, 'getReadByteLimit');
-        $method->setAccessible(true);
+        $method = new ReflectionMethod(modTransportPackage::class, '_bytes');
 
-        $limit = $method->invoke($pkg);
-        $this->assertIsInt($limit);
-        $this->assertGreaterThan(0, $limit);
+        $this->assertSame(268435456, $method->invoke($pkg, '256M'));
+        $this->assertSame(134217728, $method->invoke($pkg, '128M'));
+        $this->assertSame(1073741824, $method->invoke($pkg, '1G'));
+        $this->assertSame(524288, $method->invoke($pkg, '512K'));
+        $this->assertSame(0, $method->invoke($pkg, '0'));
+        $this->assertSame(-1, $method->invoke($pkg, '-1'));
     }
 
     /**
-     * Test getStreamOrFileSize for local file path returns filesize.
+     * The PHP 8.1 fallback must match ini_parse_quantity() for common values.
+     *
+     * @dataProvider providerIniQuantity
      */
-    public function testGetStreamOrFileSizeLocalFile()
+    public function testParseIniQuantityFallback($value, $expected)
     {
-        $tmpFile = tempnam(sys_get_temp_dir(), 'modx_test_');
-        $content = 'test content for filesize';
-        file_put_contents($tmpFile, $content);
-        $expectedSize = strlen($content);
-
         $pkg = $this->modx->newObject(modTransportPackage::class);
-        $method = new ReflectionMethod(modTransportPackage::class, 'getStreamOrFileSize');
-        $method->setAccessible(true);
+        $method = new ReflectionMethod(modTransportPackage::class, 'parseIniQuantity');
 
-        $handle = fopen($tmpFile, 'rb');
-        $size = $method->invoke($pkg, $tmpFile, $handle);
-        fclose($handle);
-        unlink($tmpFile);
-
-        $this->assertSame($expectedSize, $size);
+        $this->assertSame($expected, $method->invoke($pkg, $value));
     }
 
     /**
-     * Test getStreamOrFileSize for URL source with empty wrapper_data returns null.
+     * @return array
      */
-    public function testGetStreamOrFileSizeUrlEmptyWrapperData()
+    public function providerIniQuantity()
     {
-        $pkg = $this->modx->newObject(modTransportPackage::class);
-        $method = new ReflectionMethod(modTransportPackage::class, 'getStreamOrFileSize');
-        $method->setAccessible(true);
-
-        $handle = fopen('php://temp', 'rb');
-        $size = $method->invoke($pkg, 'http://example.com/file.zip', $handle);
-        fclose($handle);
-
-        $this->assertNull($size);
+        return [
+            '256M' => ['256M', 268435456],
+            '128M' => ['128M', 134217728],
+            '1G' => ['1G', 1073741824],
+            '512K' => ['512K', 524288],
+            'zero' => ['0', 0],
+            'empty' => ['', 0],
+            'unlimited' => ['-1', -1],
+            'decimal gigabytes' => ['1.5G', 1610612736],
+        ];
     }
 
     /**
-     * Test getStreamOrFileSize for URL source with Content-Length in wrapper_data.
+     * #16068: transferPackage() must read the whole stream and raise no warnings.
      */
-    public function testGetStreamOrFileSizeUrlWithContentLength()
+    public function testTransferPackageReadsWholeStream()
     {
         if (in_array('modxtest', stream_get_wrappers(), true)) {
             stream_wrapper_unregister('modxtest');
         }
         stream_wrapper_register('modxtest', ModTransportPackageTestStreamWrapper::class);
+        ModTransportPackageTestStreamWrapper::$streamContent = "zip\x00binary\xF0\x9F\x9A\x80" . str_repeat('x', 5000);
+        $target = sys_get_temp_dir() . '/modx-transfer-' . uniqid();
+        mkdir($target, 0777, true);
+        $targetFile = $target . '/unit-test-transfer-0.0.1-pl.transport.zip';
 
-        $pkg = $this->modx->newObject(modTransportPackage::class);
-        $method = new ReflectionMethod(modTransportPackage::class, 'getStreamOrFileSize');
-        $method->setAccessible(true);
+        $warnings = [];
+        set_error_handler(function ($errorNumber, $errorString) use (&$warnings) {
+            $warnings[] = $errorString;
+            return true;
+        });
+        try {
+            /** @var modTransportPackage $pkg */
+            $pkg = $this->modx->newObject(modTransportPackage::class);
+            $pkg->set('signature', 'unit-test-transfer-0.0.1-pl');
+            $pkg->set('service_url', 'modxtest://');
 
-        $handle = fopen('modxtest://file.zip', 'rb');
-        $size = $method->invoke($pkg, 'http://example.com/file.zip', $handle);
-        fclose($handle);
-        stream_wrapper_unregister('modxtest');
-
-        $this->assertSame(12345, $size);
-    }
-
-    public function testBytesParsesMemoryLimit()
-    {
-        $pkg = $this->modx->newObject(modTransportPackage::class);
-        $method = new ReflectionMethod(modTransportPackage::class, '_bytes');
-        $method->setAccessible(true);
-
-        $this->assertSame(268435456, $method->invoke($pkg, '256M'));
-        $this->assertSame(1024, $method->invoke($pkg, '1K'));
-        $this->assertSame(-1, $method->invoke($pkg, '-1'));
+            $this->assertTrue((bool)$pkg->transferPackage('file.zip', $target . '/'));
+            $this->assertFileExists($targetFile);
+            $this->assertSame(ModTransportPackageTestStreamWrapper::$streamContent, file_get_contents($targetFile));
+            $this->assertSame([], $warnings, 'Downloading a package must not raise PHP warnings.');
+        } finally {
+            restore_error_handler();
+            if (is_file($targetFile)) {
+                unlink($targetFile);
+            }
+            @rmdir($target);
+            stream_wrapper_unregister('modxtest');
+        }
     }
 }

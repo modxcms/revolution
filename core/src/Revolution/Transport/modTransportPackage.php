@@ -33,8 +33,6 @@ use xPDO\xPDO;
  */
 class modTransportPackage extends xPDOObject
 {
-    private const CONTENT_LENGTH_HEADER = 'Content-Length:';
-
     /** @var xPDO|modX */
     public $xpdo = null;
     /**
@@ -740,76 +738,41 @@ class modTransportPackage extends xPDOObject
     protected function _bytes($value)
     {
         $value = trim((string) $value);
-        if ($value === '' || $value === '-1') {
-            return -1;
-        }
         // ini_parse_quantity() exists since PHP 8.2; keep a safe fallback for 8.1.
         if (function_exists('ini_parse_quantity')) {
             return ini_parse_quantity($value);
         }
-        if (!preg_match('/^(\d+)\s*([KMG])?$/i', $value, $matches)) {
-            return (int) $value;
-        }
-        $bytes = (int) $matches[1];
-        $modifier = strtoupper($matches[2] ?? '');
-        return match ($modifier) {
-            'G' => $bytes * 1024 * 1024 * 1024,
-            'M' => $bytes * 1024 * 1024,
-            'K' => $bytes * 1024,
-            default => $bytes,
-        };
+
+        return $this->parseIniQuantity($value);
     }
 
     /**
-     * Returns the byte limit for reading a stream into memory (half of memory_limit).
+     * Fallback parser for shorthand byte values on PHP 8.1 (ini_parse_quantity is 8.2+).
      *
+     * @param string $value
      * @return int
      */
-    protected function getReadByteLimit()
+    protected function parseIniQuantity($value)
     {
-        $memoryLimit = @ ini_get('memory_limit') ?: '8M';
-        $bytes = $this->_bytes($memoryLimit);
-        if ($bytes < 0) {
-            return 64 * 1024 * 1024;
+        $value = trim((string) $value);
+        if ($value === '' || $value === '0') {
+            return 0;
         }
-        return (int) ($bytes * .5);
-    }
+        if ($value === '-1') {
+            return -1;
+        }
+        if (!preg_match('/^(-?\d+(?:\.\d+)?)\s*([KMG])?$/i', $value, $matches)) {
+            return (int) $value;
+        }
+        $bytes = (float) $matches[1];
+        $multiplier = match (strtoupper($matches[2] ?? '')) {
+            'G' => 1024 * 1024 * 1024,
+            'M' => 1024 * 1024,
+            'K' => 1024,
+            default => 1,
+        };
 
-    /**
-     * Returns content length for a stream or local file.
-     * For URLs, reads Content-Length from stream wrapper metadata; for local paths, uses filesize().
-     *
-     * @param string   $source URL or path
-     * @param resource $handle Open stream from fopen
-     * @return int|false|null Size in bytes, false on filesize failure, null when URL has no Content-Length
-     */
-    protected function getStreamOrFileSize($source, $handle)
-    {
-        if (strpos($source, '://') === false) {
-            return @ filesize($source);
-        }
-        $meta = stream_get_meta_data($handle);
-        if (empty($meta['wrapper_data'])) {
-            return null;
-        }
-        $prefix = self::CONTENT_LENGTH_HEADER;
-        $prefixLen = strlen($prefix);
-        $wrapperData = (array) $meta['wrapper_data'];
-        if (isset($wrapperData['wrapper_data'])) {
-            $wrapperData = (array) $wrapperData['wrapper_data'];
-        }
-        $length = null;
-        foreach ($wrapperData as $header) {
-            if (!is_string($header) || stripos($header, $prefix) !== 0) {
-                continue;
-            }
-            $raw = trim(substr($header, $prefixLen));
-            if ($raw !== '' && ctype_digit($raw)) {
-                // Prefer the last Content-Length (final response after redirects).
-                $length = (int) $raw;
-            }
-        }
-        return $length;
+        return (int) ($bytes * $multiplier);
     }
 
     /**
