@@ -25,6 +25,26 @@ if (!defined('MODX_CONFIG_KEY')) {
     define('MODX_CONFIG_KEY', 'config');
 }
 
+/* redirect to setup if config does not exist (pre-install) */
+$configPath = MODX_CORE_PATH . 'config/' . MODX_CONFIG_KEY . '.inc.php';
+if (!MODX_API_MODE && PHP_SAPI !== 'cli' && !file_exists($configPath)) {
+    /* only redirect when setup is actually there; otherwise fall through to the 503 below */
+    if (is_dir(dirname(__FILE__) . '/setup/')) {
+        if (defined('MODX_BASE_URL')) {
+            $setupUrl = rtrim(MODX_BASE_URL, '/') . '/setup/';
+        } elseif (!empty($_SERVER['SCRIPT_NAME'])) {
+            $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
+            $basePath = dirname('/' . ltrim($scriptName, '/'));
+            $basePath = preg_replace('#/+#', '/', $basePath);
+            $setupUrl = rtrim($basePath, '/') . '/setup/';
+        } else {
+            $setupUrl = '/setup/';
+        }
+        header('Location: ' . $setupUrl, true, 302);
+        exit;
+    }
+}
+
 /* include the autoloader */
 if (!@require_once MODX_CORE_PATH . "vendor/autoload.php") {
     $errorMessage = 'Site temporarily unavailable';
