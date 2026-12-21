@@ -28,7 +28,95 @@ use ReflectionProperty;
  */
 class MediaSourceGetObjectContentsTest extends MODxTestCase
 {
-    public function testGetObjectContentsKeepsBodyWhenMimeTypeFails()
+    /**
+     * @dataProvider providerFailingMetadata
+     *
+     * @param string $method Filesystem metadata method that fails
+     * @param UnableToRetrieveMetadata $exception
+     * @param array $expected Soft defaults expected in the result
+     */
+    public function testGetObjectContentsKeepsBodyWhenMetadataFails($method, $exception, array $expected)
+    {
+        $source = $this->createSource();
+
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->method('fileExists')->willReturn(true);
+        $filesystem->method('read')->willReturn('payload-from-s3');
+        $filesystem->method('fileSize')->willReturn(15);
+        $filesystem->method('lastModified')->willReturn(1700000000);
+        $filesystem->method('mimeType')->willReturn('image/jpeg');
+        $filesystem->method('directoryExists')->willReturn(false);
+        $filesystem->method('visibility')->willReturn('public');
+        $filesystem->method($method)->willThrowException($exception);
+        $this->setFilesystem($source, $filesystem);
+
+        try {
+            $result = $source->getObjectContents('demo.jpg');
+            $this->assertNotEmpty($result);
+            $this->assertSame('payload-from-s3', $result['content']);
+            $this->assertTrue($result['metadata_error']);
+            foreach ($expected as $key => $value) {
+                $this->assertSame($value, $result[$key], 'Unexpected ' . $key . ' default.');
+            }
+        } finally {
+            $source->remove();
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public function providerFailingMetadata()
+    {
+        return [
+            'fileSize' => [
+                'fileSize',
+                UnableToRetrieveMetadata::fileSize('demo.jpg'),
+                ['size' => strlen('payload-from-s3')],
+            ],
+            'lastModified' => [
+                'lastModified',
+                UnableToRetrieveMetadata::lastModified('demo.jpg'),
+                ['last_modified' => false, 'last_accessed' => false],
+            ],
+            'mimeType' => [
+                'mimeType',
+                UnableToRetrieveMetadata::mimeType('demo.jpg'),
+                ['mime' => 'application/octet-stream'],
+            ],
+        ];
+    }
+
+    public function testGetObjectContentsReturnsMetadataWhenAvailable()
+    {
+        $source = $this->createSource();
+
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->method('fileExists')->willReturn(true);
+        $filesystem->method('read')->willReturn('payload-from-s3');
+        $filesystem->method('fileSize')->willReturn(15);
+        $filesystem->method('lastModified')->willReturn(1700000000);
+        $filesystem->method('mimeType')->willReturn('image/jpeg');
+        $filesystem->method('directoryExists')->willReturn(false);
+        $filesystem->method('visibility')->willReturn('public');
+        $this->setFilesystem($source, $filesystem);
+
+        try {
+            $result = $source->getObjectContents('demo.jpg');
+            $this->assertSame('payload-from-s3', $result['content']);
+            $this->assertSame(15, $result['size']);
+            $this->assertSame(1700000000, $result['last_modified']);
+            $this->assertSame('image/jpeg', $result['mime']);
+            $this->assertFalse($result['metadata_error']);
+        } finally {
+            $source->remove();
+        }
+    }
+
+    /**
+     * @return modFileMediaSource
+     */
+    private function createSource()
     {
         /** @var modFileMediaSource $source */
         $source = $this->modx->newObject(modFileMediaSource::class);
@@ -39,26 +127,16 @@ class MediaSourceGetObjectContentsTest extends MODxTestCase
         ], '', true);
         $this->assertTrue((bool)$source->save());
 
-        $filesystem = $this->createMock(Filesystem::class);
-        $filesystem->method('fileExists')->willReturn(true);
-        $filesystem->method('read')->willReturn('payload-from-s3');
-        $filesystem->method('fileSize')->willReturn(15);
-        $filesystem->method('lastModified')->willReturn(1700000000);
-        $filesystem->method('mimeType')->willThrowException(
-            UnableToRetrieveMetadata::mimeType('demo.jpg')
-        );
+        return $source;
+    }
 
+    /**
+     * @param modFileMediaSource $source
+     * @param Filesystem $filesystem
+     */
+    private function setFilesystem(modFileMediaSource $source, Filesystem $filesystem)
+    {
         $prop = new ReflectionProperty(modFileMediaSource::class, 'filesystem');
-        $prop->setAccessible(true);
         $prop->setValue($source, $filesystem);
-
-        try {
-            $result = $source->getObjectContents('demo.jpg');
-            $this->assertNotEmpty($result);
-            $this->assertSame('payload-from-s3', $result['content']);
-            $this->assertSame('application/octet-stream', $result['mime']);
-        } finally {
-            $source->remove();
-        }
     }
 }

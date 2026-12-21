@@ -603,24 +603,28 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
          * S3 (and some other adapters) can throw UnableToRetrieveMetadata for
          * mimeType/fileSize/lastModified even when the object body is readable (#16497).
          */
-        $size = false;
-        $lastModified = false;
-        $mime = 'application/octet-stream';
-        try {
-            $size = $this->filesystem->fileSize($path);
-        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
-            $this->xpdo->log(modX::LOG_LEVEL_INFO, $e->getMessage());
-        }
-        try {
-            $lastModified = $this->filesystem->lastModified($path);
-        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
-            $this->xpdo->log(modX::LOG_LEVEL_INFO, $e->getMessage());
-        }
-        try {
-            $mime = $this->filesystem->mimeType($path);
-        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
-            $this->xpdo->log(modX::LOG_LEVEL_INFO, $e->getMessage());
-        }
+        $metadataError = false;
+        $size = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->fileSize($path);
+            },
+            strlen($content),
+            $metadataError
+        );
+        $lastModified = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->lastModified($path);
+            },
+            false,
+            $metadataError
+        );
+        $mime = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->mimeType($path);
+            },
+            'application/octet-stream',
+            $metadataError
+        );
 
         $fa = [
             'name' => rtrim($path, DIRECTORY_SEPARATOR),
@@ -632,6 +636,7 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
             'content' => $content,
             'mime' => $mime,
             'image' => $this->isFileImage($path, $imageExtensions),
+            'metadata_error' => $metadataError,
         ];
         $visibility = $this->visibility_files ? $this->getVisibility($path) : false;
         if ($visibility) {
@@ -639,6 +644,27 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
         }
 
         return $fa;
+    }
+
+    /**
+     * Call a filesystem metadata method, logging a failure instead of aborting.
+     *
+     * @param callable $callback
+     * @param mixed $default Value returned when the call fails
+     * @param bool $failed Set to true when the call fails
+     *
+     * @return mixed
+     */
+    private function getMetadataOrLog(callable $callback, $default, &$failed)
+    {
+        try {
+            return $callback();
+        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
+            $failed = true;
+            $this->xpdo->log(modX::LOG_LEVEL_INFO, $e->getMessage());
+
+            return $default;
+        }
     }
 
 
