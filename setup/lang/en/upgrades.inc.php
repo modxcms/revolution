@@ -62,3 +62,4 @@ $_lang['system_setting_rename_key_success'] = 'Successfully renamed the System S
 $_lang['system_setting_rename_key_failure'] = 'Failed to rename the System Setting key from `[[+old_key]]` to `[[+new_key]]`.';
 $_lang['transport_package_installed_update_invalid_dates_failure'] = 'Failed to repair invalid dates in the Transport Package installed column.';
 $_lang['transport_package_installed_update_invalid_dates_success'] = 'Successfully repaired invalid dates in the Transport Package installed column.';
+$_lang['transport_package_metadata_update_failure'] = 'Could not widen the `metadata` column of the transport packages table.';

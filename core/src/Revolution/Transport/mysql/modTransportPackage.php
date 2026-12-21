@@ -127,7 +127,7 @@ class modTransportPackage extends \MODX\Revolution\Transport\modTransportPackage
             ),
             'metadata' => 
             array (
-                'dbtype' => 'text',
+                'dbtype' => 'mediumtext',
                 'phptype' => 'array',
             ),
             'version_major' => 
