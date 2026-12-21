@@ -2,10 +2,15 @@
 
 /**
  * Ensure modUser.password and modUser.cachepwd support 255 chars (PHP recommendation for future hash algorithms).
- * Idempotent: safe to run on 2.7→3.2.1 upgrades where 2.7-native-password-hash may not have run.
  *
+ * The schema has declared 255 since 2.7 and 2.7-native-password-hash.php already alters these
+ * fields on 2.x upgrades, so this is an idempotent safety net for databases that are still
+ * narrower than the schema.
+ *
+ * @var modInstallVersion $this
  * @var modX $modx
  * @package setup
+ * @see https://github.com/modxcms/revolution/issues/16886
  */
 
 use MODX\Revolution\modUser;
