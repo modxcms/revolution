@@ -1,5 +1,4 @@
 <?php
-
 /*
  * This file is part of MODX Revolution.
  *
@@ -28,19 +27,22 @@ if (!defined('MODX_CONFIG_KEY')) {
 
 /* redirect to setup if config does not exist (pre-install) */
 $configPath = MODX_CORE_PATH . 'config/' . MODX_CONFIG_KEY . '.inc.php';
-if (!file_exists($configPath)) {
-    if (defined('MODX_BASE_URL')) {
-        $setupUrl = rtrim(MODX_BASE_URL, '/') . '/setup/';
-    } elseif (!empty($_SERVER['SCRIPT_NAME'])) {
-        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
-        $basePath = dirname('/' . ltrim($scriptName, '/'));
-        $basePath = preg_replace('#/+#', '/', $basePath);
-        $setupUrl = rtrim($basePath, '/') . '/setup/';
-    } else {
-        $setupUrl = '/setup/';
+if (!MODX_API_MODE && PHP_SAPI !== 'cli' && !file_exists($configPath)) {
+    /* only redirect when setup is actually there; otherwise fall through to the 503 below */
+    if (is_dir(dirname(__FILE__) . '/setup/')) {
+        if (defined('MODX_BASE_URL')) {
+            $setupUrl = rtrim(MODX_BASE_URL, '/') . '/setup/';
+        } elseif (!empty($_SERVER['SCRIPT_NAME'])) {
+            $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
+            $basePath = dirname('/' . ltrim($scriptName, '/'));
+            $basePath = preg_replace('#/+#', '/', $basePath);
+            $setupUrl = rtrim($basePath, '/') . '/setup/';
+        } else {
+            $setupUrl = '/setup/';
+        }
+        header('Location: ' . $setupUrl, true, 302);
+        exit;
     }
-    header('Location: ' . $setupUrl, true, 302);
-    exit;
 }
 
 /* include the autoloader */
@@ -48,8 +50,7 @@ if (!@require_once MODX_CORE_PATH . "vendor/autoload.php") {
     $errorMessage = 'Site temporarily unavailable';
     @include MODX_CORE_PATH . 'error/unavailable.include.php';
     header($_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable');
-    echo "<html><title>Error 503: Site temporarily unavailable</title><body><h1>Error 503</h1>";
-    echo "<p>{$errorMessage}</p></body></html>";
+    echo "<html><title>Error 503: Site temporarily unavailable</title><body><h1>Error 503</h1><p>{$errorMessage}</p></body></html>";
     exit();
 }
 
@@ -63,8 +64,7 @@ if (!is_object($modx) || !($modx instanceof \MODX\Revolution\modX)) {
     $errorMessage = '<a href="setup/">MODX not installed. Install now?</a>';
     @include MODX_CORE_PATH . 'error/unavailable.include.php';
     header($_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable');
-    echo "<html><title>Error 503: Site temporarily unavailable</title><body><h1>Error 503</h1>";
-    echo "<p>{$errorMessage}</p></body></html>";
+    echo "<html><title>Error 503: Site temporarily unavailable</title><body><h1>Error 503</h1><p>{$errorMessage}</p></body></html>";
     exit();
 }
 
