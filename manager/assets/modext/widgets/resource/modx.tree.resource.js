@@ -293,10 +293,7 @@ Ext.extend(MODx.tree.Resource, MODx.tree.Tree, {
                 success: {
                     fn: function(data) {
                         if (MODx.request.a === 'resource/update' && MODx.request.id === id) {
-                            const updatePanel = Ext.getCmp('modx-panel-resource');
-                            if (updatePanel) {
-                                updatePanel.warnUnsavedChanges = false;
-                            }
+                            MODx.suppressUnsavedWarning = true;
                             MODx.loadPage('?');
 
                             return;

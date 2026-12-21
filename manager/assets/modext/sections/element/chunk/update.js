@@ -64,6 +64,7 @@ Ext.extend(MODx.page.UpdateChunk,MODx.Component, {
             ,listeners: {
                 success: {
                     fn: function(r) {
+                        MODx.suppressUnsavedWarning = true;
                         MODx.loadPage('?');
                     },scope:this}
             }

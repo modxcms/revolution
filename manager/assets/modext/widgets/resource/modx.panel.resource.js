@@ -51,7 +51,6 @@ Ext.extend(MODx.panel.Resource, MODx.FormPanel, {
     rteElements: 'ta',
     rteLoaded: false,
     contentField: 'ta',
-    warnUnsavedChanges: false,
 
     setup: function() {
         if (!this.initialized) {
@@ -96,7 +95,6 @@ Ext.extend(MODx.panel.Resource, MODx.FormPanel, {
             if ((this.config.record && this.config.record.richtext) || MODx.request.reload || parseInt(MODx.request.activeSave, 10) === 1) {
                 this.markDirty();
             }
-
         }
         if (MODx.config.use_editor && MODx.loadRTE) {
             /** @todo [1] Where are the load and unload RTE functions defined? They're not found in the core codebase. [2] Appears that this field's value will only ever be undefined or true. */
@@ -248,7 +246,6 @@ Ext.extend(MODx.panel.Resource, MODx.FormPanel, {
     },
 
     success: function(o) {
-        this.warnUnsavedChanges = false;
         const g = Ext.getCmp('modx-grid-resource-security');
         if (g) {
             g.getStore().commitChanges();
@@ -330,10 +327,10 @@ Ext.extend(MODx.panel.Resource, MODx.FormPanel, {
                 if (e === 'yes') {
                     const f = Ext.getCmp('modx-page-update-resource');
                     f.config.action = 'Resource/Reload';
-                    this.warnUnsavedChanges = false;
                     MODx.activePage.submitForm({
                         success: {
                             fn: function(r) {
+                                MODx.suppressUnsavedWarning = true;
                                 MODx.loadPage(r.result.object.action, `id=${r.result.object.id || 0}&reload=${r.result.object.reload}&class_key=${r.result.object.class_key}&context_key=${r.result.object.context_key}`);
                             },
                             scope: this
@@ -360,9 +357,6 @@ Ext.extend(MODx.panel.Resource, MODx.FormPanel, {
             }
         }
 
-        if (this.isReady || MODx.request.reload) {
-            this.warnUnsavedChanges = true;
-        }
     },
 
     cleanupEditor: function() {

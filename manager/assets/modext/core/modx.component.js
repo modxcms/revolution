@@ -299,16 +299,9 @@ Ext.extend(MODx.toolbar.ActionButtons,Ext.Toolbar,{
             // if just doing a URL redirect
             const params = itm.params || {};
             Ext.applyIf(params, o.baseParams || {});
-            const fp = o.formpanel ? Ext.getCmp(o.formpanel) : null;
-            if (fp && fp.isDirty && fp.isDirty()) {
-                Ext.Msg.confirm(_('warning'), _('resource_cancel_dirty_confirm'), function(btn) {
-                    if (btn === 'yes') {
-                        MODx.loadPage('?' + Ext.urlEncode(params));
-                    }
-                });
-            } else {
-                MODx.loadPage('?' + Ext.urlEncode(params));
-            }
+            MODx.confirmUnsavedNavigation(() => {
+                MODx.loadPage(`?${Ext.urlEncode(params)}`);
+            });
         }
         return false;
     }

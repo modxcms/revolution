@@ -65,6 +65,7 @@ Ext.extend(MODx.page.UpdateTV,MODx.Component, {
             ,listeners: {
                 success: {
                     fn: function(r) {
+                        MODx.suppressUnsavedWarning = true;
                         MODx.loadPage('?');
                     },scope:this}
             }

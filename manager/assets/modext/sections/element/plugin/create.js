@@ -25,7 +25,9 @@ MODx.page.CreatePlugin = function(config) {
             text: _('cancel')
             ,id: 'modx-abtn-cancel'
             ,handler: function() {
-                MODx.loadPage('?');
+                MODx.confirmUnsavedNavigation(() => {
+                    MODx.loadPage('?');
+                });
             }
         },{
             text: '<i class="icon icon-question-circle"></i>'

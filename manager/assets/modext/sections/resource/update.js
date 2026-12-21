@@ -166,8 +166,7 @@ Ext.extend(MODx.page.UpdateResource, MODx.Component, {
             listeners: {
                 success: {
                     fn: function() {
-                        const fp = Ext.getCmp(this.config.formpanel);
-                        fp.warnUnsavedChanges = false;
+                        MODx.suppressUnsavedWarning = true;
                         MODx.loadPage('?');
                     },
                     scope: this
@@ -177,20 +176,11 @@ Ext.extend(MODx.page.UpdateResource, MODx.Component, {
     },
 
     cancel: function(btn, e) {
-        const fp = Ext.getCmp(this.config.formpanel);
-        if (fp && fp.isDirty()) {
-            Ext.Msg.confirm(_('warning'), _('resource_cancel_dirty_confirm'), function(event) {
-                if (event === 'yes') {
-                    fp.warnUnsavedChanges = false;
-                    MODx.releaseLock(MODx.request.id);
-                    MODx.sleep(400);
-                    MODx.loadPage('?');
-                }
-            }, this);
-        } else {
+        MODx.confirmUnsavedNavigation(() => {
             MODx.releaseLock(MODx.request.id);
+            MODx.sleep(400);
             MODx.loadPage('?');
-        }
+        });
     },
 
     getButtons: function(config) {
