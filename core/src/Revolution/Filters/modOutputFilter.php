@@ -701,11 +701,13 @@ class modOutputFilter
                         case 'IN':
                         case 'inarray':
                         case 'inArray':
-                            if (empty($m_val)) {
-                                $m_val = false;
-                            }
-                            $haystack = explode(',', $m_val);
-                            $condition[] = intval(in_array($output, $haystack));
+                            $condition[] = intval(in_array($output, $this->parseListValue($m_val)));
+                            break;
+                        case 'notin':
+                        case 'NOTIN':
+                        case 'notinarray':
+                        case 'notinArray':
+                            $condition[] = intval(!in_array($output, $this->parseListValue($m_val)));
                             break;
                         case 'tvLabel':
                             $name = $element->get('name');
@@ -880,6 +882,23 @@ class modOutputFilter
     private static function isCondition($input)
     {
         return $input === '&&' or $input === '||';
+    }
+
+    /**
+     * Parse a comma-separated modifier list into trimmed values.
+     *
+     * @param mixed $value
+     *
+     * @return array
+     */
+    private function parseListValue($value)
+    {
+        $value = (string)$value;
+        if ($value === '') {
+            return [];
+        }
+
+        return array_map('trim', explode(',', $value));
     }
 
     /**

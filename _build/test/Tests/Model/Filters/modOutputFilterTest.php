@@ -754,7 +754,7 @@ goes here'
         $this->tag->set('name','utp:jsToBottom=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->jscripts);
         unset($this->modx->jscripts[$value]);
@@ -783,7 +783,7 @@ goes here'
         $this->tag->set('name','utp:jsToHead=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->sjscripts);
         unset($this->modx->sjscripts[$value]);
@@ -948,5 +948,104 @@ goes here'
             ['myPlaceholder','Test'],
             ['emptyPlaceholder',''],
         ];
+    }
+
+    /**
+     * Tests the :notinarray modifier with :then/:else (value not in list → then, value in list → else).
+     *
+     * @param string $value Placeholder value
+     * @param string $list Comma-separated list for notinarray
+     * @param string $expected Expected output (then or else branch)
+     * @dataProvider providerNotinarray
+     */
+    public function testNotinarray($value, $list, $expected)
+    {
+        $this->modx->setPlaceholder('utp', $value);
+        $this->tag->set('name', 'utp:notinarray=`' . $list . '`:then=`yes`:else=`no`');
+        $o = $this->tag->process();
+        $this->assertEquals($expected, $o);
+    }
+    /**
+     * @return array
+     */
+    public function providerNotinarray()
+    {
+        return [
+            ['3', '5,15,22', 'yes'],
+            ['5', '5,15,22', 'no'],
+            ['15', '5,15,22', 'no'],
+            ['99', '5,15,22', 'yes'],
+            ['', '5,15', 'yes'],
+            ['', '', 'yes'],
+            ['0', '0', 'no'],
+            ['0', '1,2', 'yes'],
+            ['green', 'red, green', 'no'],
+            ['01', '1', 'no'],
+        ];
+    }
+
+    /**
+     * Tests the :inarray edge cases shared with :notinarray (zero, spaces, empty list).
+     *
+     * @param string $value
+     * @param string $list
+     * @param string $expected
+     * @dataProvider providerInarrayEdgeCases
+     */
+    public function testInarrayEdgeCases($value, $list, $expected)
+    {
+        $this->modx->setPlaceholder('utp', $value);
+        $this->tag->set('name', 'utp:inarray=`' . $list . '`:then=`yes`:else=`no`');
+        $o = $this->tag->process();
+        $this->assertEquals($expected, $o);
+    }
+    /**
+     * @return array
+     */
+    public function providerInarrayEdgeCases()
+    {
+        return [
+            ['0', '0', 'yes'],
+            ['green', 'red, green', 'yes'],
+            ['', '', 'no'],
+            ['', '5,15', 'no'],
+        ];
+    }
+
+    /**
+     * Tests that every documented alias behaves like :notinarray.
+     *
+     * @param string $modifier
+     * @dataProvider providerNotinAliases
+     */
+    public function testNotinAliases($modifier)
+    {
+        $this->modx->setPlaceholder('utp', '7');
+        $this->tag->set('name', 'utp:' . $modifier . '=`1,2,3`:then=`ok`:else=`nok`');
+        $o = $this->tag->process();
+        $this->assertEquals('ok', $o);
+    }
+    /**
+     * @return array
+     */
+    public function providerNotinAliases()
+    {
+        return [
+            ['notin'],
+            ['NOTIN'],
+            ['notinarray'],
+            ['notinArray'],
+        ];
+    }
+
+    /**
+     * Without :then/:else the output is left untouched.
+     */
+    public function testNotinWithoutThenElseKeepsOutput()
+    {
+        $this->modx->setPlaceholder('utp', '5');
+        $this->tag->set('name', 'utp:notin=`5,15`');
+        $o = $this->tag->process();
+        $this->assertEquals('5', $o);
     }
 }
