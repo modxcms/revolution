@@ -47,4 +47,18 @@ class modNative extends modHash
     {
         return password_verify($string, $expected);
     }
+
+    /**
+     * Determines with PHP's native password_needs_rehash function if the hash should be regenerated
+     * because PASSWORD_DEFAULT or its cost has changed since it was created.
+     *
+     * @param string $hash
+     * @param array  $options
+     *
+     * @return bool
+     */
+    public function needsRehash($hash, array $options = [])
+    {
+        return password_needs_rehash($hash, PASSWORD_DEFAULT);
+    }
 }

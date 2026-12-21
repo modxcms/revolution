@@ -514,6 +514,9 @@ $_lang['setting_password_generated_length_desc'] = 'The length of the auto-gener
 $_lang['setting_password_min_length'] = 'Minimum Password Length';
 $_lang['setting_password_min_length_desc'] = 'The minimum length for a password for a User.';
 
+$_lang['setting_password_rehash_on_login'] = 'Upgrade Password Hashes on Login';
+$_lang['setting_password_rehash_on_login_desc'] = 'If enabled, a user\'s stored password hash is upgraded when they log in with their password. Passwords stored with the legacy MD5 or PBKDF2 hash classes are moved to native PHP password hashing, and native hashes are regenerated when PHP\'s default algorithm or cost changes.';
+
 $_lang['setting_preserve_menuindex'] = 'Preserve Menu Index When Duplicating Resources';
 $_lang['setting_preserve_menuindex_desc'] = 'When duplicating Resources, the menu index order will also be preserved.';
 

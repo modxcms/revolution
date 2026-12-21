@@ -4,6 +4,9 @@ namespace MODX\Revolution;
 
 use MODX\Revolution\Hashing\modHash;
 use MODX\Revolution\Hashing\modHashing;
+use MODX\Revolution\Hashing\modMD5;
+use MODX\Revolution\Hashing\modNative;
+use MODX\Revolution\Hashing\modPBKDF2;
 use MODX\Revolution\Mail\modMail;
 use MODX\Revolution\Mail\modPHPMailer;
 use MODX\Revolution\Registry\modDbRegister;
@@ -67,6 +70,14 @@ class modUser extends modPrincipal
             }
         }
         if (in_array($k, ['password', 'cachepwd']) && $this->xpdo->getService('hashing', modHashing::class)) {
+            if ($k === 'password' && $this->usesLegacyHashClass()) {
+                /* A new password is always stored with the native hash class. A pending password in
+                   cachepwd was hashed with the legacy class and can no longer be activated, so drop it. */
+                parent::set('hash_class', modNative::class);
+                if ($this->get('cachepwd')) {
+                    parent::set('cachepwd', '');
+                }
+            }
             if (!$this->get('salt')) {
                 $this->set('salt', md5(uniqid(rand(), true)));
             }
@@ -337,6 +348,75 @@ class modUser extends modPrincipal
         }
 
         return $match;
+    }
+
+    /**
+     * Whether this user's password is stored with one of the legacy modMD5 or modPBKDF2 hash classes.
+     *
+     * @return boolean
+     */
+    protected function usesLegacyHashClass(): bool
+    {
+        if (!$this->xpdo->getService('hashing', modHashing::class)) {
+            return false;
+        }
+        $hasher = $this->xpdo->hashing->getHash('', $this->get('hash_class'));
+
+        return $hasher instanceof modMD5 || $hasher instanceof modPBKDF2;
+    }
+
+    /**
+     * Rehash the user's password if the stored hash is outdated.
+     *
+     * Passwords stored with the legacy modMD5 or modPBKDF2 hash classes are moved to modNative, and
+     * modNative hashes are regenerated when PHP's PASSWORD_DEFAULT algorithm or cost has changed.
+     * Other hash classes are left alone, unless they report that they need a rehash themselves.
+     *
+     * The password is verified against the stored hash before anything is changed, so this method
+     * only changes how the current password is stored, never which password is valid.
+     *
+     * @param string $password The plain text password.
+     *
+     * @return boolean True if the password was rehashed and saved.
+     */
+    public function rehashPassword($password): bool
+    {
+        if (!is_string($password) || $password === '' || $this->isNew()) {
+            return false;
+        }
+        if (!$this->xpdo->getService('hashing', modHashing::class)) {
+            return false;
+        }
+
+        /** @var modHash $hasher */
+        $hasher = $this->xpdo->hashing->getHash('', $this->get('hash_class'));
+        if (!$hasher) {
+            return false;
+        }
+
+        if ($this->usesLegacyHashClass()) {
+            /* A pending password stored in cachepwd is hashed with the current hash class;
+               leave the migration for a later login so that it can still be activated. */
+            if ($this->get('cachepwd')) {
+                return false;
+            }
+        } elseif (!$hasher->needsRehash($this->get('password'), ['salt' => $this->get('salt')])) {
+            return false;
+        }
+
+        if (!$this->passwordMatches($password)) {
+            return false;
+        }
+
+        /* set() moves a legacy hash class to modNative */
+        $this->set('password', $password);
+        if (!$this->save()) {
+            $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, "Could not save the rehashed password for user {$this->get('id')}", '', __METHOD__, __FILE__, __LINE__);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

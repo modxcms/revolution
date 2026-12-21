@@ -1246,6 +1246,15 @@ $settings['password_generated_length']->fromArray([
   'area' => 'authentication',
   'editedon' => null,
 ], '', true, true);
+$settings['password_rehash_on_login'] = $xpdo->newObject(modSystemSetting::class);
+$settings['password_rehash_on_login']->fromArray([
+  'key' => 'password_rehash_on_login',
+  'value' => true,
+  'xtype' => 'combo-boolean',
+  'namespace' => 'core',
+  'area' => 'authentication',
+  'editedon' => null,
+], '', true, true);
 $settings['password_min_length'] = $xpdo->newObject(modSystemSetting::class);
 $settings['password_min_length']->fromArray([
   'key' => 'password_min_length',
