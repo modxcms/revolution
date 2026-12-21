@@ -42,6 +42,19 @@ class modOutputFilterTest extends MODxTestCase {
     }
 
     /**
+     * Remove the client scripts registered by the filters between tests.
+     *
+     * @after
+     */
+    public function tearDownFixtures()
+    {
+        parent::tearDownFixtures();
+        $this->modx->jscripts = [];
+        $this->modx->sjscripts = [];
+        $this->modx->loadedjscripts = [];
+    }
+
+    /**
      * Tests the :cat filter
      *
      * @param string $value
@@ -754,7 +767,7 @@ goes here'
         $this->tag->set('name','utp:jsToBottom=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->jscripts);
         unset($this->modx->jscripts[$value]);
@@ -783,7 +796,7 @@ goes here'
         $this->tag->set('name','utp:jsToHead=`'.($plainText ? 1 : 0).'`');
         $this->tag->process();
         if ($addTag) {
-            $value = '<script src="'.$value.'"></script>';
+            $value = '<script src="' . $value . '"></script>';
         }
         $this->assertContains($value,$this->modx->sjscripts);
         unset($this->modx->sjscripts[$value]);
@@ -797,6 +810,57 @@ goes here'
             ['<script src="assets/js/hscript2.js"></script>',false,false],
             ['assets/js/hscript3.js',false,true],
         ];
+    }
+
+    /**
+     * Test :jsToBottom with async loading attribute
+     */
+    public function testJsToBottomAsync()
+    {
+        $url = 'assets/js/async-script.js';
+        $this->modx->setPlaceholder('utp', $url);
+        $this->tag->set('name', 'utp:jsToBottom=`0,async`');
+        $this->tag->process();
+        $expected = '<script src="' . $url . '" async></script>';
+        $this->assertContains($expected, $this->modx->jscripts);
+    }
+
+    /**
+     * Test :jsToHead with defer loading attribute
+     */
+    public function testJsToHeadDefer()
+    {
+        $url = 'assets/js/defer-script.js';
+        $this->modx->setPlaceholder('utp', $url);
+        $this->tag->set('name', 'utp:jsToHead=`0,defer`');
+        $this->tag->process();
+        $expected = '<script src="' . $url . '" defer></script>';
+        $this->assertContains($expected, $this->modx->sjscripts);
+    }
+
+    /**
+     * Invalid loading values are ignored by the filter.
+     */
+    public function testJsToBottomInvalidLoading()
+    {
+        $url = 'assets/js/invalid-modifier-loading.js';
+        $this->modx->setPlaceholder('utp', $url);
+        $this->tag->set('name', 'utp:jsToBottom=`0,module`');
+        $this->tag->process();
+        $expected = '<script src="' . $url . '"></script>';
+        $this->assertContains($expected, $this->modx->jscripts);
+    }
+
+    /**
+     * The loading attribute only applies to URL scripts; plaintext output is registered as-is.
+     */
+    public function testJsToBottomPlaintextIgnoresLoading()
+    {
+        $script = 'var uiAsyncTest = 1;';
+        $this->modx->setPlaceholder('utp', $script);
+        $this->tag->set('name', 'utp:jsToBottom=`1,async`');
+        $this->tag->process();
+        $this->assertContains($script, $this->modx->jscripts);
     }
 
     /**

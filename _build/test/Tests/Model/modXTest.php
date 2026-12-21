@@ -109,6 +109,9 @@ class modXTest extends MODxTestCase
         parent::tearDownFixtures();
         $this->modx->placeholders = [];
         $this->modx->resourceMap = [[1]];
+        $this->modx->jscripts = [];
+        $this->modx->sjscripts = [];
+        $this->modx->loadedjscripts = [];
         unset($this->modx->contexts['custom']);
     }
     /**
@@ -518,5 +521,119 @@ class modXTest extends MODxTestCase
             [6, null, [], [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]],
             [22, 2, ['context' => 'custom'], [23, 24]]
         ];
+    }
+
+    /**
+     * Test regClientScript with async loading attribute
+     */
+    public function testRegClientScriptAsync()
+    {
+        $url = 'https://cdn.example.com/widget.js';
+        $this->modx->regClientScript($url, false, 'async');
+        $expected = '<script src="' . $url . '" async></script>';
+        $this->assertContains($expected, $this->modx->jscripts);
+    }
+
+    /**
+     * Test regClientStartupScript with defer loading attribute
+     */
+    public function testRegClientStartupScriptDefer()
+    {
+        $url = 'assets/js/analytics.js';
+        $this->modx->regClientStartupScript($url, false, 'defer');
+        $expected = '<script src="' . $url . '" defer></script>';
+        $this->assertContains($expected, $this->modx->sjscripts);
+    }
+
+    /**
+     * Script URLs remain unique when loading attributes differ.
+     */
+    public function testClientScriptsDeduplicateByUrl()
+    {
+        $bodyUrl = 'assets/js/deduplicated-body.js';
+        $this->modx->regClientScript($bodyUrl, false, 'async');
+        $this->modx->regClientScript($bodyUrl, false, 'defer');
+
+        $headUrl = 'assets/js/deduplicated-head.js';
+        $this->modx->regClientStartupScript($headUrl, false, 'defer');
+        $this->modx->regClientStartupScript($headUrl, false, 'async');
+
+        $bodyScripts = array_filter($this->modx->jscripts, static function ($script) use ($bodyUrl) {
+            return strpos($script, $bodyUrl) !== false;
+        });
+        $headScripts = array_filter($this->modx->sjscripts, static function ($script) use ($headUrl) {
+            return strpos($script, $headUrl) !== false;
+        });
+
+        $this->assertSame(['<script src="' . $bodyUrl . '" async></script>'], array_values($bodyScripts));
+        $this->assertSame(['<script src="' . $headUrl . '" defer></script>'], array_values($headScripts));
+    }
+
+    /**
+     * Invalid loading values must be ignored (no attribute on the tag).
+     */
+    public function testRegClientScriptIgnoresInvalidLoading()
+    {
+        $url = 'assets/js/invalid-loading.js';
+        $this->modx->regClientScript($url, false, 'module');
+        $expected = '<script src="' . $url . '"></script>';
+        $this->assertContains($expected, $this->modx->jscripts);
+    }
+
+    /**
+     * Loading attribute is case-insensitive, trimmed and limited to async or defer.
+     *
+     * @param mixed $loading
+     * @param string $expectedAttribute
+     * @dataProvider providerRegClientScriptLoading
+     */
+    public function testRegClientScriptNormalizesLoading($loading, $expectedAttribute)
+    {
+        $url = 'assets/js/loading-' . md5(serialize($loading)) . '.js';
+        $this->modx->regClientScript($url, false, $loading);
+        $attribute = $expectedAttribute !== '' ? ' ' . $expectedAttribute : '';
+        $expected = '<script src="' . $url . '"' . $attribute . '></script>';
+        $this->assertContains($expected, $this->modx->jscripts);
+    }
+
+    /**
+     * @return array
+     */
+    public function providerRegClientScriptLoading()
+    {
+        return [
+            ['ASYNC', 'async'],
+            [' async ', 'async'],
+            ["\tDefer", 'defer'],
+            ['module', ''],
+            [null, ''],
+            [1, ''],
+            [false, ''],
+        ];
+    }
+
+    /**
+     * Invalid loading values are ignored for startup scripts too.
+     */
+    public function testRegClientStartupScriptIgnoresInvalidLoading()
+    {
+        $url = 'assets/js/invalid-startup-loading.js';
+        $this->modx->regClientStartupScript($url, false, 'module');
+        $expected = '<script src="' . $url . '"></script>';
+        $this->assertContains($expected, $this->modx->sjscripts);
+    }
+
+    /**
+     * Declared signatures stay two-parameter so existing modX subclasses remain compatible.
+     *
+     * This deliberately pins the func_get_arg() workaround; update it only together
+     * with a planned backward-compatibility break.
+     */
+    public function testRegClientScriptDeclaredSignatureStaysTwoParameters()
+    {
+        $body = new \ReflectionMethod(\MODX\Revolution\modX::class, 'regClientScript');
+        $head = new \ReflectionMethod(\MODX\Revolution\modX::class, 'regClientStartupScript');
+        $this->assertSame(2, $body->getNumberOfParameters());
+        $this->assertSame(2, $head->getNumberOfParameters());
     }
 }

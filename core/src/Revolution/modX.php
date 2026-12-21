@@ -1624,29 +1624,45 @@ class modX extends xPDO {
     /**
      * Register JavaScript to be injected inside the HEAD tag of a resource.
      *
+     * An optional third argument may be passed as the loading attribute:
+     * 'async' or 'defer' for URL scripts. It is positional only (named arguments
+     * are not supported) and is read via func_get_arg() so the declared signature
+     * stays compatible with subclasses that override the historical two-parameter
+     * form. The attribute is ignored for plaintext scripts, for $src values that
+     * already contain a <script> tag, and when the value is not 'async' or 'defer'.
+     *
      * @param string $src The JavaScript to be injected before the closing HEAD
      * tag of an HTML response.
      * @param boolean $plaintext Optional param to treat the $src as plaintext
      * rather than assuming it is JavaScript.
      * @return void
      */
-    public function regClientStartupScript($src, $plaintext= false) {
-        if (!empty ($src) && !array_key_exists($src, $this->loadedjscripts)) {
-            if (isset ($this->loadedjscripts[$src]))
-                return;
-            $this->loadedjscripts[$src]= true;
-            if ($plaintext == true) {
-                $this->sjscripts[count($this->sjscripts)]= $src;
-            } elseif (strpos(strtolower($src), "<script") !== false) {
-                $this->sjscripts[count($this->sjscripts)]= $src;
-            } else {
-                $this->sjscripts[count($this->sjscripts)]= '<script src="' . $src . '"></script>';
-            }
+    public function regClientStartupScript($src, $plaintext = false)
+    {
+        $loading = func_num_args() > 2 ? $this->normalizeLoadingAttribute(func_get_arg(2)) : '';
+        if (empty($src) || array_key_exists($src, $this->loadedjscripts)) {
+            return;
+        }
+        $this->loadedjscripts[$src] = true;
+        if ($plaintext == true) {
+            $this->sjscripts[count($this->sjscripts)] = $src;
+        } elseif (strpos(strtolower($src), "<script") !== false) {
+            $this->sjscripts[count($this->sjscripts)] = $src;
+        } else {
+            $attr = $loading ? ' ' . $loading : '';
+            $this->sjscripts[count($this->sjscripts)] = '<script src="' . $src . '"' . $attr . '></script>';
         }
     }
 
     /**
      * Register JavaScript to be injected before the closing BODY tag.
+     *
+     * An optional third argument may be passed as the loading attribute:
+     * 'async' or 'defer' for URL scripts. It is positional only (named arguments
+     * are not supported) and is read via func_get_arg() so the declared signature
+     * stays compatible with subclasses that override the historical two-parameter
+     * form. The attribute is ignored for plaintext scripts, for $src values that
+     * already contain a <script> tag, and when the value is not 'async' or 'defer'.
      *
      * @param string $src The JavaScript to be injected before the closing BODY
      * tag in an HTML response.
@@ -1654,17 +1670,35 @@ class modX extends xPDO {
      * rather than assuming it is JavaScript.
      * @return void
      */
-    public function regClientScript($src, $plaintext= false) {
-        if (isset ($this->loadedjscripts[$src]))
+    public function regClientScript($src, $plaintext = false)
+    {
+        $loading = func_num_args() > 2 ? $this->normalizeLoadingAttribute(func_get_arg(2)) : '';
+        if (array_key_exists($src, $this->loadedjscripts)) {
             return;
-        $this->loadedjscripts[$src]= true;
-        if ($plaintext == true) {
-            $this->jscripts[count($this->jscripts)]= $src;
-        } elseif (strpos(strtolower($src), "<script") !== false) {
-            $this->jscripts[count($this->jscripts)]= $src;
-        } else {
-            $this->jscripts[count($this->jscripts)]= '<script src="' . $src . '"></script>';
         }
+        $this->loadedjscripts[$src] = true;
+        if ($plaintext == true) {
+            $this->jscripts[count($this->jscripts)] = $src;
+        } elseif (strpos(strtolower($src), "<script") !== false) {
+            $this->jscripts[count($this->jscripts)] = $src;
+        } else {
+            $attr = $loading ? ' ' . $loading : '';
+            $this->jscripts[count($this->jscripts)] = '<script src="' . $src . '"' . $attr . '></script>';
+        }
+    }
+
+    /**
+     * Normalize the optional loading attribute used by regClientScript() and
+     * regClientStartupScript().
+     *
+     * @param mixed $loading
+     * @return string 'async', 'defer' or an empty string when not supported
+     */
+    private function normalizeLoadingAttribute($loading)
+    {
+        $loading = is_string($loading) ? strtolower(trim($loading)) : '';
+
+        return in_array($loading, ['async', 'defer'], true) ? $loading : '';
     }
 
     /**
