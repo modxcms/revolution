@@ -85,6 +85,16 @@ Ext.extend(MODx.panel.PackageBrowserRepositories,MODx.TemplatePanel,{
 });
 Ext.reg('modx-package-browser-repositories',MODx.panel.PackageBrowserRepositories);
 
+MODx.packageBrowserDefaultSorter = 'downloads';
+
+/**
+ * Toolbar label for the package browser sort combo.
+ * @returns {Object}
+ */
+MODx.getPackageBrowserSortLabel = function getPackageBrowserSortLabel() {
+	return { xtype: 'tbtext', text: _('sort_by_dots') };
+};
+
 /**
  * A base combobox for sorting options
  *
@@ -99,18 +109,16 @@ MODx.changeSortComboBox = function(config) {
 	Ext.applyIf(config,{
 		store: new Ext.data.ArrayStore({
 			fields: ['d','v']
-			,data : [['','']
-				,[_('alphabetically'),'alpha']
+			,data : [[_('alphabetically'),'alpha']
 				,[_('most_downloads'),'downloads']
-				,[_('newest_added'),'newest']
-				,[_('top_rated'),'toprated']]
+				,[_('newest_added'),'newest']]
 		})
 		,displayField: 'd'
 		,valueField: 'v'
-		,width:280
+		,value: MODx.packageBrowserDefaultSorter
+		,width: 280
 		,mode: 'local'
 		,forceSelection: true
-		,emptyText: _('sort_by_dots')
 		,editable: false
 		,triggerAction: 'all'
 		,typeAhead: false
@@ -162,6 +170,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
         ,baseParams: {
 			provider: MODx.provider
 			,action: 'Workspace/Packages/Rest/GetList'
+			,sorter: MODx.packageBrowserDefaultSorter
 		}
         ,paging: true
         ,pageSize: 10
@@ -185,7 +194,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
             ,dataIndex: 'author'
             ,width: 100
 			,fixed:true
-			,id: 'text-col'
+			,id: 'author-col'
         },{
             header: _('released')
             ,dataIndex: 'releasedon'
@@ -198,7 +207,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
             ,dataIndex: 'downloads'
             ,width: 100
 			,fixed:true
-			,id: 'text-col'
+			,id: 'downloads-col'
         }]
 		,tbar: [{
 			xtype: 'button'
@@ -207,12 +216,13 @@ MODx.grid.PackageBrowserGrid = function(config) {
 			,handler: function(){
 				Ext.getCmp('modx-panel-packages').activate();
 			}
-		},'->',{
+		},'->',
+		MODx.getPackageBrowserSortLabel(),
+		{
 			xtype: 'modx-package-changesort-combobox'
 			,id: 'modx-package-grid-changesort-combobox'
 			,listeners: {
 				'select': this.changeSort
-				,'change': this.changeSort
 				,scope: this
 			}
         }]
@@ -534,6 +544,7 @@ MODx.PackageBrowserThumbsView = function(config) {
         ,baseParams: {
             action: 'Workspace/Packages/Rest/GetList'
             ,provider: MODx.provider
+            ,sorter: MODx.packageBrowserDefaultSorter
         }
         ,tpl: this.templates.thumb
         ,listeners: {
@@ -676,17 +687,16 @@ MODx.panel.PackageBrowserView = function(config) {
 			,handler: function(){
 				Ext.getCmp('modx-panel-packages').activate();
 			}
-		},'->',{
+		},'->',
+		MODx.getPackageBrowserSortLabel(),
+		{
 			xtype:'modx-package-changesort-combobox'
 			,id: 'modx-package-browser-changesort-combobox'
 			,listeners: {
-				'select': function(cb){
-					var v = cb.getValue();
-					var s = Ext.getCmp('modx-package-browser-thumbs-view').getStore();
-					s.removeAll();
-					s.setBaseParam('sorter',v);
-					s.load();
+				'select': function(sel) {
+					this.view.sortBy(sel);
 				}
+				,scope: this
 			}
 		}]
 		,border: false
