@@ -85,6 +85,16 @@ Ext.extend(MODx.panel.PackageBrowserRepositories,MODx.TemplatePanel,{
 });
 Ext.reg('modx-package-browser-repositories',MODx.panel.PackageBrowserRepositories);
 
+MODx.packageBrowserDefaultSorter = 'downloads';
+
+/**
+ * Toolbar label for the package browser sort combo.
+ * @returns {Object}
+ */
+MODx.getPackageBrowserSortLabel = function getPackageBrowserSortLabel() {
+	return { xtype: 'tbtext', text: _('sort_by_dots') };
+};
+
 /**
  * A base combobox for sorting options
  *
@@ -93,16 +103,6 @@ Ext.reg('modx-package-browser-repositories',MODx.panel.PackageBrowserRepositorie
  * @param {Object} config An object of options.
  * @xtype modx-package-changesort-combobox
  */
-MODx.packageBrowserDefaultSorter = 'downloads';
-
-/**
- * Toolbar label for the package browser sort combo.
- * @returns {Object}
- */
-MODx.getPackageBrowserSortLabel = function() {
-	return { xtype: 'tbtext', text: _('sort_by_dots') };
-};
-
 MODx.changeSortComboBox = function(config) {
 	config = config || {};
 
@@ -217,7 +217,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
 				Ext.getCmp('modx-panel-packages').activate();
 			}
 		},'->',
-			MODx.getPackageBrowserSortLabel(),
+		MODx.getPackageBrowserSortLabel(),
 		{
 			xtype: 'modx-package-changesort-combobox'
 			,id: 'modx-package-grid-changesort-combobox'
@@ -688,7 +688,7 @@ MODx.panel.PackageBrowserView = function(config) {
 				Ext.getCmp('modx-panel-packages').activate();
 			}
 		},'->',
-			MODx.getPackageBrowserSortLabel(),
+		MODx.getPackageBrowserSortLabel(),
 		{
 			xtype:'modx-package-changesort-combobox'
 			,id: 'modx-package-browser-changesort-combobox'

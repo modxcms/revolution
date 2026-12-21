@@ -29895,12 +29895,16 @@ html[dir=rtl] .x-hide-offsets {
 }
 
 .x-grid3-hd-text-col,
+.x-grid3-hd-author-col,
+.x-grid3-hd-downloads-col,
 .x-grid3-hd-meta-col,
 .x-grid3-hd-info-col {
     text-align: center;
 }
 
-.x-grid3-col-text-col {
+.x-grid3-col-text-col,
+.x-grid3-col-author-col,
+.x-grid3-col-downloads-col {
     font-size: 11px;
     text-align: center;
 }
