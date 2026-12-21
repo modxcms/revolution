@@ -5,13 +5,18 @@
  * After a normal 2.x→3.x upgrade the MODX 3 setting already exists; these orphans
  * only linger without lexicon descriptions (#15877).
  *
+ * @var modInstallVersion $this
  * @var modX $modx
+ * @package setup
+ * @see https://github.com/modxcms/revolution/issues/15877
  */
 
 use MODX\Revolution\modSystemSetting;
 
 $settings = [
+    // Shipped in MODX 2.8.x.
     'upload_check_exists',
+    // Defensive alias: reported alongside the plural key in #15877, never found in a release tag.
     'upload_check_exist',
 ];
 
