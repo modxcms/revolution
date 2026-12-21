@@ -2163,22 +2163,24 @@ class modX extends xPDO {
     public function switchContext($contextKey, $reload = false)
     {
         $switched = false;
-        if ($this->context === null) {
-            return $switched;
-        }
-        if ($this->context->key != $contextKey) {
+        if ($this->context === null || $this->context->key != $contextKey) {
             $switched = $this->_initContext($contextKey, $reload);
             if ($switched) {
-                if (is_array($this->config)) {
-                    $this->setPlaceholders($this->config, '+');
-                }
                 /*
                  * Reconcile session/culture for the new context options without
                  * exposing public initSession/initCulture (see #14962 / opengeek).
-                 * _initSession is a no-op when a session is already active.
+                 * An already active session is left alone: switching sessions
+                 * mid-request is not supported.
                  */
-                $this->_initSession(null);
-                $this->_initCulture(null);
+                if ($this->getSessionState() === modX::SESSION_STATE_UNINITIALIZED) {
+                    $this->_initSession(null);
+                }
+                if ($this->getOption('cultureKey', null, 'en') !== $this->cultureKey) {
+                    $this->_initCulture(null);
+                }
+                if (is_array($this->config)) {
+                    $this->setPlaceholders($this->config, '+');
+                }
             }
         }
         return $switched;

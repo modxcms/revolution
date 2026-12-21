@@ -24,14 +24,15 @@ use MODX\Revolution\MODxTestCase;
  */
 class modXSwitchContextCultureTest extends MODxTestCase
 {
-    public function testSwitchContextReturnsFalseWhenContextMissing()
+    public function testSwitchContextFromMissingContext()
     {
         $previous = $this->modx->context;
         $this->modx->context = null;
         try {
-            $this->assertFalse($this->modx->switchContext('web'));
+            /* _initContext can initialize a context when none is set; it must not fatal. */
+            $this->assertTrue($this->modx->switchContext('web'));
         } finally {
-            $this->modx->context = $previous;
+            $this->modx->switchContext($previous->get('key'), true);
         }
     }
 
@@ -59,18 +60,27 @@ class modXSwitchContextCultureTest extends MODxTestCase
             $created = true;
         }
         $previousValue = $setting->get('value');
-        $setting->set('value', 'de');
-        $setting->save();
-
-        // Avoid session/request overrides masking the context cultureKey.
-        unset($_SESSION['cultureKey'], $_REQUEST['cultureKey']);
+        $previousSessionCulture = $_SESSION['cultureKey'] ?? null;
+        $previousRequestCulture = $_REQUEST['cultureKey'] ?? null;
 
         try {
+            $setting->set('value', 'de');
+            $this->assertTrue((bool)$setting->save());
+
+            // Avoid session/request overrides masking the context cultureKey.
+            unset($_SESSION['cultureKey'], $_REQUEST['cultureKey']);
+
             $switched = $this->modx->switchContext($targetKey, true);
             $this->assertTrue($switched, 'Expected switchContext to succeed');
             $this->assertSame('de', $this->modx->cultureKey);
             $this->assertSame('de', $this->modx->getOption('cultureKey'));
         } finally {
+            if ($previousSessionCulture !== null) {
+                $_SESSION['cultureKey'] = $previousSessionCulture;
+            }
+            if ($previousRequestCulture !== null) {
+                $_REQUEST['cultureKey'] = $previousRequestCulture;
+            }
             $this->modx->switchContext($originalKey, true);
             if ($created) {
                 $setting->remove();
