@@ -90,6 +90,10 @@ MODx.tree.Directory = function(config) {
     this._init();
     this.on('afterrender', this.showRefresh, this);
     this.on('afterSort',this._handleAfterDrop,this);
+    // Ask before Ext moves the node in the tree: cancelling the dialog
+    // (No, Esc, close) never leaves a node moved in the UI.
+    this.un('nodedrop', this._handleDrag, this);
+    this.on('beforenodedrop', this._handleDrag, this);
     this.on('click', function(e) {
         if (this.uploader != undefined) {
             this.uploader.setBaseParams({path: e.id});
@@ -333,43 +337,75 @@ Ext.extend(MODx.tree.Directory,MODx.tree.Tree,{
         targetNode.reload(true);
     }
 
+    /**
+     * Ask for confirmation before a drag-and-drop move and only then send it.
+     *
+     * Runs on beforenodedrop, so returning false keeps the tree untouched
+     * until the user confirms: nothing to undo on No, Esc or close.
+     */
     ,_handleDrag: function(dropEvent) {
-        var from = dropEvent.dropNode.attributes.id;
-        var to = dropEvent.target.attributes.id;
-        var orgSource = (typeof dropEvent.dropNode.attributes.sid === 'number' ? dropEvent.dropNode.attributes.sid : this.config.baseParams.source);
-        var destSource = (typeof dropEvent.target.attributes.sid === 'number' ? dropEvent.target.attributes.sid : 0);
-        if (!destSource) {
-            destSource = dropEvent.tree.source;
-        }
+        const
+            { dropNode, target: targetNode, point } = dropEvent,
+            { id: from, sid: fromSource, text: fromText } = dropNode.attributes,
+            { id: to, sid: toSource, text: toText } = targetNode.attributes,
+            source = typeof fromSource === 'number' ? fromSource : this.config.baseParams.source,
+            destSource = (typeof toSource === 'number' ? toSource : 0) || dropEvent.tree.source,
+            action = this.config.sortAction || 'Browser/Directory/Sort',
+            labels = {
+                item: Ext.util.Format.htmlEncode(String(fromText || '')),
+                destination: Ext.util.Format.htmlEncode(String(toText || ''))
+            },
+            // Untranslated managers have no lexicon entry yet (translations go
+            // through Crowdin): keep the dialog working with an empty message.
+            template = _('file_folder_move_confirm') || '',
+            // Single-pass substitution: a file name containing $& or
+            // [[+destination]] cannot corrupt the message or replace a placeholder.
+            message = template.replace(
+                /\[\[\+([^\]]+)\]\]/g,
+                (match, key) => (Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : match)
+            );
 
-        MODx.Ajax.request({
-            url: this.config.url
-            ,params: {
-                source: orgSource
-                ,from: from
-                ,destSource: destSource
-                ,to: to
-                ,action: this.config.sortAction || 'Browser/Directory/Sort'
-                ,point: dropEvent.point
+        Ext.Msg.confirm(_('warning'), message, button => {
+            if (button !== 'yes') {
+                return;
             }
-            ,listeners: {
-                'success': {fn:function(r) {
-                    var el = dropEvent.dropNode.getUI().getTextEl();
-                    if (el) {Ext.get(el).frame();}
-                    this.fireEvent('afterSort',{event:dropEvent,result:r});
-                },scope:this}
-                ,'failure': {fn:function(r) {
-                    MODx.form.Handler.errorJSON(r);
-                    this.refresh();
-                    if (r.message != '') {
-                        MODx.msg.alert(_('error'), r.message);
-                    } else if (r.data && r.data[0]) {
-                        MODx.msg.alert(r.data[0]['id'], r.data[0]['msg']);
+            MODx.Ajax.request({
+                url: this.config.url,
+                params: {
+                    source,
+                    from,
+                    destSource,
+                    to,
+                    action,
+                    point
+                },
+                listeners: {
+                    success: {
+                        fn: response => {
+                            const el = dropNode.getUI().getTextEl();
+                            if (el) {
+                                Ext.get(el).frame();
+                            }
+                            this.fireEvent('afterSort', { event: dropEvent, result: response });
+                        }
+                    },
+                    failure: {
+                        fn: response => {
+                            MODx.form.Handler.errorJSON(response);
+                            this.refresh();
+                            if (response.message) {
+                                MODx.msg.alert(_('error'), response.message);
+                            } else if (response.data && response.data[0]) {
+                                MODx.msg.alert(response.data[0].id, response.data[0].msg);
+                            }
+                            return false;
+                        }
                     }
-                    return false;
-                },scope:this}
-            }
+                }
+            });
         });
+
+        return false;
     }
 
     ,getPath: function(node) {
