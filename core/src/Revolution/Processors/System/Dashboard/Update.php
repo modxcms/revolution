@@ -85,6 +85,7 @@ class Update extends UpdateProcessor
         }, $previousWidgets);
 
         $newWidgets = [];
+        $newWidgetRanks = [];
 
         $widgets = $this->getProperty('widgets');
         if ($widgets) {
@@ -97,6 +98,7 @@ class Update extends UpdateProcessor
             ]);
             foreach ($widgets as $data) {
                 $newWidgets[] = $data['widget'];
+                $newWidgetRanks[(int)$data['widget']] = (int)$data['rank'];
                 $key = [
                     'dashboard' => $this->object->get('id'),
                     'user' => 0,
@@ -133,6 +135,7 @@ class Update extends UpdateProcessor
                         if (!$widgetPlacement) {
                             $widgetPlacement = $this->modx->newObject(modDashboardWidgetPlacement::class);
                             $widgetPlacement->fromArray($key, '', true, true);
+                            $widgetPlacement->set('rank', $newWidgetRanks[(int)$widgetId] ?? 0);
                             $widgetPlacement->save();
                         }
                     }
