@@ -67,26 +67,24 @@ class Update extends Processor
 
         $this->prepare();
 
-        $pdo = $this->modx->pdo;
-        $useTransaction = $pdo instanceof \PDO && $this->modx->user->isDirty('username');
-        if ($useTransaction) {
-            $pdo->beginTransaction();
-        }
+        $useTransaction = $this->modx->user->isDirty('username');
+        $transactionStarted = false;
 
         try {
+            /* Use the xPDO API so the transaction runs on the mutable connection. */
+            if ($useTransaction) {
+                $transactionStarted = (bool)$this->modx->beginTransaction();
+            }
+
             /* save profile */
             if ($this->profile->save() === false) {
-                if ($useTransaction) {
-                    $pdo->rollBack();
-                }
+                $this->rollBackTransaction($transactionStarted);
                 return $this->failure($this->modx->lexicon('user_profile_err_save'));
             }
 
             /* save user if username was changed */
             if ($this->modx->user->isDirty('username') && $this->modx->user->save() === false) {
-                if ($useTransaction) {
-                    $pdo->rollBack();
-                }
+                $this->rollBackTransaction($transactionStarted);
                 if ($this->usernameAlreadyExists((string)$this->modx->user->get('username'))) {
                     $this->addFieldError('username', $this->modx->lexicon('user_err_already_exists'));
                     return $this->failure();
@@ -94,14 +92,13 @@ class Update extends Processor
                 return $this->failure($this->modx->lexicon('user_profile_err_save'));
             }
 
-            if ($useTransaction) {
-                $pdo->commit();
+            if ($transactionStarted) {
+                $this->modx->commit();
+                $transactionStarted = false;
             }
-        } catch (PDOException $e) {
-            if ($useTransaction && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            if ($this->isUsernameUniqueViolation($e)) {
+        } catch (\Throwable $e) {
+            $this->rollBackTransaction($transactionStarted);
+            if ($e instanceof PDOException && $this->isUsernameUniqueViolation($e)) {
                 $this->addFieldError('username', $this->modx->lexicon('user_err_already_exists'));
                 return $this->failure();
             }
@@ -197,11 +194,21 @@ class Update extends Processor
         }
 
         $username = $properties['username'];
-        if (!is_string($username) || trim($username) === '') {
+        if (!is_string($username)) {
             $this->addFieldError('username', $this->modx->lexicon('user_err_not_specified_username'));
             return;
         }
-        if (strlen($username) > self::USERNAME_MAX_LENGTH) {
+        $username = trim($username);
+        /* The manager form always submits the field; only validate a real change. */
+        if ($username === (string)$this->modx->user->get('username')) {
+            return;
+        }
+        if ($username === '') {
+            $this->addFieldError('username', $this->modx->lexicon('user_err_not_specified_username'));
+            return;
+        }
+        $length = function_exists('mb_strlen') ? mb_strlen($username, 'UTF-8') : strlen($username);
+        if ($length > self::USERNAME_MAX_LENGTH) {
             $this->addFieldError('username', $this->modx->lexicon('user_err_username_invalid'));
             return;
         }
@@ -224,6 +231,24 @@ class Update extends Processor
             'username' => $username,
             'id:!=' => $this->modx->user->get('id'),
         ]) > 0;
+    }
+
+    /**
+     * Roll back an open transaction, ignoring a lost connection.
+     *
+     * @param bool $transactionStarted
+     * @return void
+     */
+    private function rollBackTransaction($transactionStarted)
+    {
+        if (!$transactionStarted) {
+            return;
+        }
+        try {
+            $this->modx->rollBack();
+        } catch (\Throwable $e) {
+            $this->modx->log(\xPDO\xPDO::LOG_LEVEL_ERROR, 'Could not roll back profile update: ' . $e->getMessage());
+        }
     }
 
     private function isUsernameUniqueViolation(PDOException $e): bool

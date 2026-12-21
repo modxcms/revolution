@@ -66,7 +66,7 @@ class UpdateTest extends MODxTestCase
     {
         if ($this->testUser && $this->originalUsername !== null) {
             $this->testUser->set('username', $this->originalUsername);
-            $this->testUser->save();
+            $this->assertTrue((bool)$this->testUser->save(), 'Could not restore the original username.');
         }
         if ($this->originalUser) {
             $this->modx->user = $this->originalUser;
@@ -94,7 +94,7 @@ class UpdateTest extends MODxTestCase
         $this->assertSame($shouldPass, $passed, $result->getMessage());
     }
 
-    public function providerUsernameValidation()
+    public static function providerUsernameValidation()
     {
         return [
             [false, ''],
@@ -109,6 +109,9 @@ class UpdateTest extends MODxTestCase
             [true, 'ValidUser123'],
             [true, str_repeat('a', 100)],
             [false, str_repeat('a', 101)],
+            /* 60 Cyrillic characters are 120 bytes but fit varchar(100). */
+            [true, str_repeat('ф', 60)],
+            [false, str_repeat('ф', 101)],
         ];
     }
 
@@ -201,6 +204,29 @@ class UpdateTest extends MODxTestCase
                 // ignore teardown noise from optional logger wiring
             }
         }
+    }
+
+    /**
+     * An unchanged legacy username must not block updating other profile fields.
+     */
+    public function testUnchangedLegacyUsernameDoesNotBlockProfileUpdate()
+    {
+        $legacy = 'legacy"name';
+        $this->testUser->set('username', $legacy);
+        $this->assertTrue((bool)$this->testUser->save());
+
+        $result = $this->modx->runProcessor(Update::class, [
+            'username' => $legacy,
+            'fullname' => 'Legacy Name Updated',
+            'email' => $this->testProfile->get('email'),
+            'newpassword' => 'false',
+        ]);
+
+        $this->assertNotNull($result);
+        $this->assertFalse($result->isError(), $result->getMessage());
+        $reloaded = $this->modx->getObject(modUser::class, $this->testUser->get('id'));
+        $this->assertSame($legacy, $reloaded->get('username'));
+        $this->assertSame('Legacy Name Updated', $reloaded->getOne('Profile')->get('fullname'));
     }
 
     /**
