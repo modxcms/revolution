@@ -73,12 +73,19 @@ class Install extends Processor
         try {
             $installed = $this->package->install($this->getProperties());
         } catch (\Throwable $e) {
-            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            $this->modx->log(
+                modX::LOG_LEVEL_ERROR,
+                sprintf('%s: %s in %s:%d', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine())
+            );
             $this->modx->log(modX::LOG_LEVEL_INFO, 'COMPLETED');
             return $this->failure($this->getInstallErrorMessage($e));
         }
 
-        $this->clearCache();
+        try {
+            $this->clearCache();
+        } catch (\Throwable $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, 'Cache refresh failed: ' . $e->getMessage());
+        }
 
         if (!$installed) {
             $msg = $this->modx->lexicon('package_err_install', ['signature' => $this->package->get('signature')]);
@@ -113,10 +120,31 @@ class Install extends Processor
      */
     private function getInstallErrorMessage(\Throwable $e): string
     {
-        $isZipError = $e instanceof \ValueError
-            || stripos($e->getMessage(), 'zip') !== false;
-        return $isZipError
+        return $this->isZipFailure($e)
             ? $this->modx->lexicon('package_err_zip_invalid')
             : $this->modx->lexicon('package_err_install_gen');
+    }
+
+    /**
+     * Whether the exception chain comes from the package zip handling.
+     *
+     * @param \Throwable $e
+     * @return bool
+     */
+    private function isZipFailure(\Throwable $e): bool
+    {
+        for ($error = $e; $error !== null; $error = $error->getPrevious()) {
+            $message = $error->getMessage();
+            if (stripos($message, 'zip') === false) {
+                continue;
+            }
+            if (
+                $error instanceof \ValueError
+                || stripos($error->getFile(), 'zip') !== false
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 }

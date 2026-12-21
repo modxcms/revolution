@@ -48,7 +48,7 @@ class Unpack extends Browser
             } else {
                 return $this->failure($this->modx->lexicon('file_err_open') . $this->getProperty('file'));
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             return $this->failure($e->getMessage());
         }
 

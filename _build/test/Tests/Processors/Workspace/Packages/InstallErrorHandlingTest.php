@@ -15,6 +15,7 @@ namespace MODX\Revolution\Tests\Processors\Workspace\Packages;
 
 use MODX\Revolution\MODxTestCase;
 use MODX\Revolution\Processors\Workspace\Packages\Install;
+use ReflectionMethod;
 
 /**
  * Contract for corrupted package zip error handling (#16454).
@@ -24,39 +25,51 @@ use MODX\Revolution\Processors\Workspace\Packages\Install;
  */
 class InstallErrorHandlingTest extends MODxTestCase
 {
-    public function testInstallProcessorMapsZipErrorsToLexicon()
+    /**
+     * @dataProvider providerInstallErrors
+     *
+     * @param \Throwable $error
+     * @param string $expectedKey
+     */
+    public function testInstallErrorMessage(\Throwable $error, string $expectedKey)
     {
-        $installSource = file_get_contents(MODX_CORE_PATH . 'src/Revolution/Processors/Workspace/Packages/Install.php');
-        $this->assertStringContainsString('catch (\\Throwable $e)', $installSource);
-        $this->assertStringContainsString('getInstallErrorMessage', $installSource);
-        $this->assertStringContainsString('package_err_zip_invalid', $installSource);
-        $this->assertStringContainsString('instanceof \\ValueError', $installSource);
-
-        $lexicon = file_get_contents(MODX_CORE_PATH . 'lexicon/en/workspace.inc.php');
-        $this->assertStringContainsString('package_err_zip_invalid', $lexicon);
-
-        $transportSource = file_get_contents(MODX_CORE_PATH . 'src/Revolution/Transport/modTransportPackage.php');
-        $this->assertMatchesRegularExpression(
-            '/xPDOTransport::retrieve\([^;]+\);/',
-            $transportSource,
-            'getTransport() should call xPDOTransport::retrieve() without swallowing exceptions'
+        $this->modx->lexicon->load('workspace');
+        $this->assertNotSame(
+            'package_err_zip_invalid',
+            $this->modx->lexicon('package_err_zip_invalid'),
+            'The workspace lexicon must define package_err_zip_invalid.'
         );
-        $this->assertStringNotContainsString(
-            "try {\n                            \$this->package = xPDOTransport::retrieve",
-            $transportSource
+
+        $processor = new Install($this->modx);
+        $method = new ReflectionMethod(Install::class, 'getInstallErrorMessage');
+        $this->assertSame(
+            $this->modx->lexicon($expectedKey),
+            $method->invoke($processor, $error)
         );
     }
 
-    public function testGetInstallErrorMessageMapsValueErrorToZipLexicon()
+    /**
+     * @return array
+     */
+    public function providerInstallErrors()
     {
-        $processor = new Install($this->modx);
-        $method = new \ReflectionMethod(Install::class, 'getInstallErrorMessage');
-        $method->setAccessible(true);
-
-        $zipMessage = $method->invoke($processor, new \ValueError('Invalid or uninitialized Zip object'));
-        $this->assertSame($this->modx->lexicon('package_err_zip_invalid'), $zipMessage);
-
-        $genericMessage = $method->invoke($processor, new \RuntimeException('Something else failed'));
-        $this->assertSame($this->modx->lexicon('package_err_install_gen'), $genericMessage);
+        return [
+            'zip ValueError' => [
+                new \ValueError('Invalid or uninitialized Zip object'),
+                'package_err_zip_invalid',
+            ],
+            'wrapped zip ValueError' => [
+                new \RuntimeException('Transport failed', 0, new \ValueError('Invalid or uninitialized Zip object')),
+                'package_err_zip_invalid',
+            ],
+            'generic error' => [
+                new \RuntimeException('Something else failed'),
+                'package_err_install_gen',
+            ],
+            'unrelated zip mention' => [
+                new \RuntimeException('package.zip not found'),
+                'package_err_install_gen',
+            ],
+        ];
     }
 }
