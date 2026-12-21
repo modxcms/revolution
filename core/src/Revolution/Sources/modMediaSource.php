@@ -582,13 +582,11 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
     public function getObjectContents($path)
     {
         try {
-            if (!$this->filesystem->fileExists($path)) {
-                $this->addError('file', $this->xpdo->lexicon('file_err_nf'));
-                return [];
-            }
+            /* Try the body first: some adapters (S3) fail metadata/HEAD calls
+               for objects that can still be read. */
             $content = $this->filesystem->read($path);
         } catch (FilesystemException | UnableToReadFile $e) {
-            $this->xpdo->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            $this->logReadFailure($path, $e);
             return [];
         }
 
@@ -597,29 +595,96 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
             'trim',
             explode(',', $this->getOption('imageExtensions', $properties, 'jpg,jpeg,png,gif,svg,webp'))
         );
-        try {
-            $fa = [
-                'name' => rtrim($path, DIRECTORY_SEPARATOR),
-                'basename' => basename($path),
-                'path' => $path,
-                'size' => $this->filesystem->fileSize($path),
-                'last_accessed' => $this->filesystem->lastModified($path), // We only have lastModified() here.
-                'last_modified' => $this->filesystem->lastModified($path),
-                'content' => $content,
-                'mime' => $this->filesystem->mimeType($path),
-                'image' => $this->isFileImage($path, $imageExtensions),
-            ];
-        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
-            $this->addError('file', $this->xpdo->lexicon('file_err_nf'));
-            $this->xpdo->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
-            return [];
-        }
+
+        /*
+         * Read content first; never discard it if metadata calls fail.
+         * S3 (and some other adapters) can throw UnableToRetrieveMetadata for
+         * mimeType/fileSize/lastModified even when the object body is readable (#16497).
+         */
+        $metadataError = false;
+        $size = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->fileSize($path);
+            },
+            strlen($content),
+            $metadataError
+        );
+        $lastModified = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->lastModified($path);
+            },
+            false,
+            $metadataError
+        );
+        $mime = $this->getMetadataOrLog(
+            function () use ($path) {
+                return $this->filesystem->mimeType($path);
+            },
+            'application/octet-stream',
+            $metadataError
+        );
+
+        $fa = [
+            'name' => rtrim($path, DIRECTORY_SEPARATOR),
+            'basename' => basename($path),
+            'path' => $path,
+            'size' => $size,
+            'last_accessed' => $lastModified,
+            'last_modified' => $lastModified,
+            'content' => $content,
+            'mime' => $mime,
+            'image' => $this->isFileImage($path, $imageExtensions),
+            'metadata_error' => $metadataError,
+        ];
         $visibility = $this->visibility_files ? $this->getVisibility($path) : false;
         if ($visibility) {
             $fa['visibility'] = $visibility;
         }
 
         return $fa;
+    }
+
+    /**
+     * Log a failed read and report a missing file when the source can tell.
+     *
+     * @param string $path
+     * @param \Throwable $error
+     *
+     * @return void
+     */
+    private function logReadFailure($path, $error)
+    {
+        $exists = false;
+        try {
+            $exists = $this->filesystem->fileExists($path);
+        } catch (FilesystemException $ignore) {
+            /* A failing HEAD must not hide the original read error. */
+        }
+        if (!$exists) {
+            $this->addError('file', $this->xpdo->lexicon('file_err_nf'));
+        }
+        $this->xpdo->log(modX::LOG_LEVEL_ERROR, $error->getMessage());
+    }
+
+    /**
+     * Call a filesystem metadata method, logging a failure instead of aborting.
+     *
+     * @param callable $callback
+     * @param mixed $default Value returned when the call fails
+     * @param bool $failed Set to true when the call fails
+     *
+     * @return mixed
+     */
+    private function getMetadataOrLog(callable $callback, $default, &$failed)
+    {
+        try {
+            return $callback();
+        } catch (FilesystemException | UnableToRetrieveMetadata $e) {
+            $failed = true;
+            $this->xpdo->log(modX::LOG_LEVEL_INFO, $e->getMessage());
+
+            return $default;
+        }
     }
 
 

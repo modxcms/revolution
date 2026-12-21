@@ -99,7 +99,8 @@ interface modMediaSourceInterface
      *
      * @param string $objectPath
      *
-     * @return boolean
+     * @return array File information (content, size, mime, image, metadata_error, ...)
+     *               or an empty array when the file cannot be read
      */
     public function getObjectContents($objectPath);
 
