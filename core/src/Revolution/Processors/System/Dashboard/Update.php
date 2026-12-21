@@ -84,8 +84,6 @@ class Update extends UpdateProcessor
             return $item->widget;
         }, $previousWidgets);
 
-        $newWidgets = [];
-
         $widgets = $this->getProperty('widgets');
         if ($widgets) {
             if (!is_array($widgets)) {
@@ -96,7 +94,6 @@ class Update extends UpdateProcessor
                 'user' => 0,
             ]);
             foreach ($widgets as $data) {
-                $newWidgets[] = $data['widget'];
                 $key = [
                     'dashboard' => $this->object->get('id'),
                     'user' => 0,
@@ -112,8 +109,27 @@ class Update extends UpdateProcessor
                 $widget->set('rank', $data['rank']);
                 $widget->save();
             }
+            $this->object->sortWidgets();
+
+            $newWidgets = [];
+            $newWidgetRanks = [];
+            $templateWidgets = $this->modx->getCollection(modDashboardWidgetPlacement::class, [
+                'dashboard' => $this->object->get('id'),
+                'user' => 0,
+            ]);
+            /** @var modDashboardWidgetPlacement $placement */
+            foreach ($templateWidgets as $placement) {
+                $newWidgets[] = $placement->get('widget');
+                $newWidgetRanks[(int)$placement->get('widget')] = (int)$placement->get('rank');
+            }
             $addedWidgets = array_values(array_diff($newWidgets, $previousWidgets));
             $removedWidgets = array_values(array_diff($previousWidgets, $newWidgets));
+            usort(
+                $addedWidgets,
+                function ($a, $b) use ($newWidgetRanks) {
+                    return $newWidgetRanks[(int)$a] <=> $newWidgetRanks[(int)$b];
+                }
+            );
 
             if (!empty($addedWidgets)) {
                 $userDashboardsQuery = $this->modx->newQuery(modDashboardWidgetPlacement::class, ['dashboard' => $this->object->id, 'user:!=' => 0]);
@@ -131,8 +147,11 @@ class Update extends UpdateProcessor
                         /** @var modDashboardWidgetPlacement $widgetPlacement */
                         $widgetPlacement = $this->modx->getObject(modDashboardWidgetPlacement::class, $key);
                         if (!$widgetPlacement) {
+                            $rank = $newWidgetRanks[(int)$widgetId];
+                            $this->shiftUserWidgetRanks($user, $rank);
                             $widgetPlacement = $this->modx->newObject(modDashboardWidgetPlacement::class);
                             $widgetPlacement->fromArray($key, '', true, true);
+                            $widgetPlacement->set('rank', $rank);
                             $widgetPlacement->save();
                         }
                     }
@@ -141,7 +160,26 @@ class Update extends UpdateProcessor
             if (!empty($removedWidgets)) {
                 $this->modx->removeCollection(modDashboardWidgetPlacement::class, ['dashboard' => $this->object->id, 'widget:IN' => $removedWidgets]);
             }
-            $this->object->sortWidgets();
+        }
+    }
+
+    /**
+     * Move the placements of a user down by one to free the given rank.
+     *
+     * @param int $user
+     * @param int $rank
+     */
+    private function shiftUserWidgetRanks($user, $rank)
+    {
+        $placements = $this->modx->getCollection(modDashboardWidgetPlacement::class, [
+            'dashboard' => $this->object->get('id'),
+            'user' => $user,
+            'rank:>=' => $rank,
+        ]);
+        /** @var modDashboardWidgetPlacement $placement */
+        foreach ($placements as $placement) {
+            $placement->set('rank', (int)$placement->get('rank') + 1);
+            $placement->save();
         }
     }
 }
