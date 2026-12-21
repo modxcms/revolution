@@ -56,6 +56,158 @@ class modCacheManager extends xPDOCacheManager
     }
 
     /**
+     * Writes a file to the filesystem. When appending to the error log and error_log_max_size is set,
+     * keeps the log within the limit under a single exclusive lock.
+     *
+     * @param string $filename The absolute path to the file.
+     * @param string $content  The content to write.
+     * @param string $mode    The write mode. Only 'a' (append) is subject to error log size limiting.
+     * @param array  $options Options for the function.
+     * @return bool True if the write succeeded.
+     */
+    public function writeFile($filename, $content, $mode = 'wb', $options = [])
+    {
+        $modeNormalized = str_replace('+', '', $mode);
+        if (($modeNormalized === '' || $modeNormalized[0] !== 'a') || !$this->modx) {
+            return parent::writeFile($filename, $content, $mode, $options);
+        }
+
+        if (!$this->isErrorLogPath($filename)) {
+            return parent::writeFile($filename, $content, $mode, $options);
+        }
+
+        $maxSize = (int) $this->modx->getOption('error_log_max_size', null, 0);
+        if ($maxSize <= 0) {
+            return parent::writeFile($filename, $content, $mode, $options);
+        }
+
+        return $this->appendErrorLogBounded($filename, (string) $content, $maxSize);
+    }
+
+    /** @var string|null Resolved error log path for this request; '' when not resolvable */
+    private $errorLogResolvedPath;
+
+    /**
+     * Returns the resolved error log path once per request.
+     */
+    protected function getResolvedErrorLogPath(): string
+    {
+        if ($this->errorLogResolvedPath !== null) {
+            return $this->errorLogResolvedPath;
+        }
+        $filepath = $this->modx->getOption('error_log_filepath', null, '');
+        $basePath = $filepath !== ''
+            ? rtrim(str_replace('\\', '/', $filepath), '/') . '/'
+            : $this->getCachePath() . xPDOCacheManager::LOG_DIR;
+        $errorLogPath = $basePath . ($this->modx->getOption('error_log_filename', null, 'error.log') ?: 'error.log');
+
+        /* Cache only a canonical path: the log may be created later in the request
+           and a cached non-canonical path would never match again. */
+        $resolved = @realpath($errorLogPath);
+        if ($resolved !== false) {
+            $this->errorLogResolvedPath = $resolved;
+            return $resolved;
+        }
+
+        return str_replace('\\', '/', $errorLogPath);
+    }
+
+    /**
+     * Returns whether the given path is the configured error log file.
+     */
+    protected function isErrorLogPath(string $filename): bool
+    {
+        $targetResolved = (string)(@realpath($filename) ?: str_replace('\\', '/', $filename));
+        $errorLogResolved = $this->getResolvedErrorLogPath();
+
+        return $targetResolved !== '' && $errorLogResolved !== '' && $targetResolved === $errorLogResolved;
+    }
+
+    /**
+     * Appends to the error log while enforcing error_log_max_size under LOCK_EX.
+     */
+    protected function appendErrorLogBounded(string $filename, string $content, int $maxSize): bool
+    {
+        $dir = dirname($filename);
+        if (!is_dir($dir) && !$this->writeTree($dir)) {
+            return false;
+        }
+
+        $file = @fopen($filename, 'c+');
+        if ($file === false) {
+            /* Not readable+writable (e.g. write-only log): keep the plain append. */
+            return parent::writeFile($filename, $content, 'a');
+        }
+        if (!flock($file, LOCK_EX)) {
+            fclose($file);
+            return parent::writeFile($filename, $content, 'a');
+        }
+
+        try {
+            $stat = fstat($file);
+            $fileSize = $stat !== false ? (int)$stat['size'] : 0;
+            $contentLength = strlen($content);
+
+            if ($contentLength >= $maxSize) {
+                // Single entry exceeds the cap: keep only the trailing maxSize bytes.
+                $tail = substr($content, -$maxSize);
+                rewind($file);
+                $written = fwrite($file, $tail);
+                if ($written === false) {
+                    return false;
+                }
+                fflush($file);
+                ftruncate($file, $written);
+                return $written === strlen($tail);
+            }
+
+            $projected = $fileSize + $contentLength;
+            if ($projected > $maxSize && $fileSize > 0) {
+                $maxRetain = min((int) floor($maxSize / 2), $maxSize - $contentLength);
+                if ($maxRetain < 1) {
+                    $maxRetain = $maxSize - $contentLength;
+                }
+                if (!$this->trimOpenErrorLogHandle($file, $fileSize, $maxRetain)) {
+                    return false;
+                }
+            }
+
+            fseek($file, 0, SEEK_END);
+            return fwrite($file, $content) === strlen($content);
+        } finally {
+            flock($file, LOCK_UN);
+            fclose($file);
+        }
+    }
+
+    /**
+     * Trims an already-locked error log handle to the last maxRetain bytes.
+     */
+    protected function trimOpenErrorLogHandle($file, int $fileSize, int $maxRetain): bool
+    {
+        if ($maxRetain < 1) {
+            return ftruncate($file, 0) !== false;
+        }
+
+        fseek($file, max(0, $fileSize - $maxRetain));
+        // Drop a possible partial first line after the seek point.
+        fgets($file);
+        $kept = stream_get_contents($file);
+        if ($kept === false) {
+            return false;
+        }
+        /* Write first, truncate after: a crash here cannot lose the kept lines. */
+        rewind($file);
+        $written = fwrite($file, $kept);
+        if ($written === false) {
+            return false;
+        }
+        fflush($file);
+        ftruncate($file, $written);
+        return $written === strlen($kept);
+    }
+
+    /**
      * Generates a cache entry for a MODX site Context.
      *
      * Context cache entries can override site configuration settings and are responsible for
