@@ -96,4 +96,18 @@ abstract class modHash
 
         return $expected === $hashedPassword;
     }
+
+    /**
+     * Determines if a hash created by this implementation should be regenerated, for example because the
+     * algorithm or its cost parameters have changed since the hash was created.
+     *
+     * @param string $hash    The stored hash to check.
+     * @param array  $options Implementation-specific hash options.
+     *
+     * @return bool
+     */
+    public function needsRehash($hash, array $options = [])
+    {
+        return false;
+    }
 }

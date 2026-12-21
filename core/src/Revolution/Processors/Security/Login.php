@@ -306,6 +306,9 @@ class Login extends Processor
                 $this->failedLogin();
                 return $this->modx->lexicon('login_username_password_incorrect');
             }
+            if ($this->modx->getOption('password_rehash_on_login', null, true)) {
+                $this->user->rehashPassword($this->givenPassword);
+            }
         } elseif ($rt && (is_array($rt) && !in_array(true, $rt, true))) {
             $error = '';
             foreach ($rt as $msg) {
