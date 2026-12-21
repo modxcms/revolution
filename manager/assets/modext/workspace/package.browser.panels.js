@@ -93,6 +93,16 @@ Ext.reg('modx-package-browser-repositories',MODx.panel.PackageBrowserRepositorie
  * @param {Object} config An object of options.
  * @xtype modx-package-changesort-combobox
  */
+MODx.packageBrowserDefaultSorter = 'downloads';
+
+/**
+ * Toolbar label for the package browser sort combo.
+ * @returns {Object}
+ */
+MODx.getPackageBrowserSortLabel = function() {
+	return { xtype: 'tbtext', text: _('sort_by_dots') };
+};
+
 MODx.changeSortComboBox = function(config) {
 	config = config || {};
 
@@ -101,12 +111,11 @@ MODx.changeSortComboBox = function(config) {
 			fields: ['d','v']
 			,data : [[_('alphabetically'),'alpha']
 				,[_('most_downloads'),'downloads']
-				,[_('newest_added'),'newest']
-				,[_('top_rated'),'toprated']]
+				,[_('newest_added'),'newest']]
 		})
 		,displayField: 'd'
 		,valueField: 'v'
-		,value: 'downloads'
+		,value: MODx.packageBrowserDefaultSorter
 		,width: 280
 		,mode: 'local'
 		,forceSelection: true
@@ -153,7 +162,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
 	Ext.applyIf(config,{
 		id: 'modx-package-browser-grid'
         ,fields: ['id','version','release','signature','author','description','instructions','createdon','editedon','name'
-                 ,'downloads','rating','releasedon','screenshot','license','location','version-compiled'
+                 ,'downloads','releasedon','screenshot','license','location','version-compiled'
                  ,'supports_db','minimum_supports','breaks_at','featured','audited','changelog'
                  ,'downloaded','dlaction-text','dlaction-icon']
         ,showActionsColumn: false
@@ -161,7 +170,7 @@ MODx.grid.PackageBrowserGrid = function(config) {
         ,baseParams: {
 			provider: MODx.provider
 			,action: 'Workspace/Packages/Rest/GetList'
-			,sorter: 'downloads'
+			,sorter: MODx.packageBrowserDefaultSorter
 		}
         ,paging: true
         ,pageSize: 10
@@ -199,12 +208,6 @@ MODx.grid.PackageBrowserGrid = function(config) {
             ,width: 100
 			,fixed:true
 			,id: 'downloads-col'
-        },{
-            header: _('rating')
-            ,dataIndex: 'rating'
-            ,width: 80
-			,fixed:true
-			,id: 'rating-col'
         }]
 		,tbar: [{
 			xtype: 'button'
@@ -213,10 +216,9 @@ MODx.grid.PackageBrowserGrid = function(config) {
 			,handler: function(){
 				Ext.getCmp('modx-panel-packages').activate();
 			}
-		},'->',{
-			xtype: 'tbtext'
-			,text: _('sort_by_dots')
-		},{
+		},'->',
+			MODx.getPackageBrowserSortLabel(),
+		{
 			xtype: 'modx-package-changesort-combobox'
 			,id: 'modx-package-grid-changesort-combobox'
 			,listeners: {
@@ -463,10 +465,6 @@ MODx.panel.PackageBrowserDetails = function(config) {
 								+'<span class="infovalue">{downloads}</span>'
 							+'</li>'
 							+'<li>'
-								+'<span class="infoname">'+_('rating')+':</span>'
-								+'<span class="infovalue">{rating:defaultValue("--")}</span>'
-							+'</li>'
-							+'<li>'
 								+'<span class="infoname">'+_('license')+':</span>'
 								+'<span class="infovalue">{license:defaultValue("--")}</span>'
 							+'</li>'
@@ -541,12 +539,12 @@ MODx.PackageBrowserThumbsView = function(config) {
     Ext.applyIf(config,{
         url: MODx.config.connector_url
         ,fields: ['id','version','release','signature','author','description','instructions','createdon','editedon','name'
-                 ,'downloads','rating','releasedon','screenshot','license','supports','location','version-compiled', 'featured'
+                 ,'downloads','releasedon','screenshot','license','supports','location','version-compiled', 'featured'
                  ,'downloaded','dlaction-text','dlaction-icon']
         ,baseParams: {
             action: 'Workspace/Packages/Rest/GetList'
             ,provider: MODx.provider
-            ,sorter: 'downloads'
+            ,sorter: MODx.packageBrowserDefaultSorter
         }
         ,tpl: this.templates.thumb
         ,listeners: {
@@ -630,7 +628,7 @@ Ext.extend(MODx.PackageBrowserThumbsView,MODx.DataView,{
             		+'<tpl if="featured"><span class="featured">'+_('featured')+'</span></tpl>'
 				+'</div>'
 				+'<span class="name">{shortName:htmlEncode}</span>'
-				+'<span class="downloads">{downloads:htmlEncode} '+_('downloads') + '<br>' + _('version') + ' {version}<br>' + _('rating') + ': {rating:defaultValue("--")} </span>'
+				+'<span class="downloads">{downloads:htmlEncode} '+_('downloads') + '<br>' + _('version') + ' {version} ' +'</span>'
 				+'<p class="thumb-description">{shortDescription:htmlEncode}</p>'
 				+'<p class="thumb-footer">' + _('released_on') + ' {releasedon} ' + _('by') + '&nbsp;{author}</p>'
 			+'</div>'
@@ -689,14 +687,15 @@ MODx.panel.PackageBrowserView = function(config) {
 			,handler: function(){
 				Ext.getCmp('modx-panel-packages').activate();
 			}
-		},'->',{
-			xtype: 'tbtext'
-			,text: _('sort_by_dots')
-		},{
+		},'->',
+			MODx.getPackageBrowserSortLabel(),
+		{
 			xtype:'modx-package-changesort-combobox'
 			,id: 'modx-package-browser-changesort-combobox'
 			,listeners: {
-				'select': this.changeSortThumbs
+				'select': function(sel) {
+					this.view.sortBy(sel);
+				}
 				,scope: this
 			}
 		}]
@@ -771,10 +770,6 @@ MODx.panel.PackageBrowserView = function(config) {
 								+'<span class="infovalue">{downloads}</span>'
 							+'</li>'
 							+'<li>'
-								+'<span class="infoname">'+_('rating')+':</span>'
-								+'<span class="infovalue">{rating:defaultValue("--")}</span>'
-							+'</li>'
-							+'<li>'
 								+'<span class="infoname">'+_('license')+':</span>'
 								+'<span class="infovalue">{license}</span>'
 							+'</li>'
@@ -793,15 +788,7 @@ MODx.panel.PackageBrowserView = function(config) {
 	MODx.panel.PackageBrowserView.superclass.constructor.call(this,config);
 };
 Ext.extend(MODx.panel.PackageBrowserView,MODx.Panel,{
-	changeSortThumbs: function(cb){
-		var sorter = cb.getValue();
-		var store = this.view.store;
-		store.removeAll();
-		store.setBaseParam('sorter', sorter);
-		store.load();
-	}
-
-	,activate: function(cat){
+	activate: function(cat){
 		if(cat != undefined){
 			this.bdText = cat;
 		}
