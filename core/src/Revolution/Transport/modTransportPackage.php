@@ -426,21 +426,12 @@ class modTransportPackage extends xPDOObject
             $source = $this->get('service_url') . $sourceFile . (
                 strpos($sourceFile, '?') !== false ? '&' : '?') . 'revolution_version=' . $productVersion;
 
-            /* see if user has allow_url_fopen on and is not behind a proxy */
             $proxyHost = $this->xpdo->getOption('proxy_host', null, '');
             if (ini_get('allow_url_fopen') && empty($proxyHost)) {
                 if ($handle = @ fopen($source, 'rb')) {
-                    $filesize = @ filesize($source);
-                    $memory_limit = @ ini_get('memory_limit');
-                    if (!$memory_limit) {
-                        $memory_limit = '8M';
-                    }
-                    $byte_limit = $this->_bytes($memory_limit) * .5;
-                    if (strpos($source, '://') !== false || $filesize > $byte_limit) {
-                        $content = @ file_get_contents($source);
-                    } else {
-                        $content = @ fread($handle, $filesize);
-                    }
+                    // Always drain the open stream; a single fread()/Content-Length pair can
+                    // truncate HTTP bodies (redirects, chunked, short reads). Avoid filesize() on URLs.
+                    $content = @ stream_get_contents($handle);
                     @ fclose($handle);
                 } else {
                     $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, $this->xpdo->lexicon('package_err_file_read', [
@@ -746,7 +737,42 @@ class modTransportPackage extends xPDOObject
      */
     protected function _bytes($value)
     {
-        return ini_parse_quantity(trim($value));
+        $value = trim((string) $value);
+        // ini_parse_quantity() exists since PHP 8.2; keep a safe fallback for 8.1.
+        if (function_exists('ini_parse_quantity')) {
+            return ini_parse_quantity($value);
+        }
+
+        return $this->parseIniQuantity($value);
+    }
+
+    /**
+     * Fallback parser for shorthand byte values on PHP 8.1 (ini_parse_quantity is 8.2+).
+     *
+     * @param string $value
+     * @return int
+     */
+    protected function parseIniQuantity($value)
+    {
+        $value = trim((string) $value);
+        if ($value === '' || $value === '0') {
+            return 0;
+        }
+        if ($value === '-1') {
+            return -1;
+        }
+        if (!preg_match('/^(-?\d+(?:\.\d+)?)\s*([KMG])?$/i', $value, $matches)) {
+            return (int) $value;
+        }
+        $bytes = (float) $matches[1];
+        $multiplier = match (strtoupper($matches[2] ?? '')) {
+            'G' => 1024 * 1024 * 1024,
+            'M' => 1024 * 1024,
+            'K' => 1024,
+            default => 1,
+        };
+
+        return (int) ($bytes * $multiplier);
     }
 
     /**
