@@ -297,9 +297,11 @@ Ext.extend(MODx.toolbar.ActionButtons,Ext.Toolbar,{
             }
         } else {
             // if just doing a URL redirect
-            var params = itm.params || {};
+            const params = itm.params || {};
             Ext.applyIf(params, o.baseParams || {});
-            MODx.loadPage('?' + Ext.urlEncode(params));
+            MODx.confirmUnsavedNavigation(() => {
+                MODx.loadPage(`?${Ext.urlEncode(params)}`);
+            });
         }
         return false;
     }

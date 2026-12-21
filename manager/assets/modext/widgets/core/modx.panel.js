@@ -55,6 +55,13 @@ MODx.FormPanel = function(config = {}) {
         success: true,
         failure: true
     });
+    this.on('fieldChange', payload => {
+        // markDirty() and direct fireEvent('fieldChange') calls arrive without
+        // a field: Ext.form.isDirty() cannot see those changes (grids, RTE, combos).
+        if (!payload || !payload.field) {
+            this.unsavedChanges = true;
+        }
+    });
     this.dropTargets = [];
     this.on('ready', this.onReady);
     if (this.config.useLoadingMask) {
@@ -72,6 +79,12 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
     isReady: false,
     defaultValues: [],
     initialized: false,
+    /**
+     * @property {Boolean} unsavedChanges - Set when changes come through
+     * markDirty()/fireEvent('fieldChange') without a form field, so
+     * Ext.form.isDirty() cannot see them (grids, RTE, combo boxes).
+     */
+    unsavedChanges: false,
     /**
      * @property {Boolean} isStatic - Used to track the state of the static file switch
      * and its toggled fieldset; present in element editing form panels
@@ -113,6 +126,10 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
                         }
                     },
                     success: function(f, a) {
+                        // Clear dirty first: config.success often redirects, and
+                        // an unsaved-changes warning after a successful save
+                        // would be wrong.
+                        this.clearDirty();
                         if (this.config.success) {
                             Ext.callback(this.config.success, this.config.scope || this, [f, a]);
                         }
@@ -122,7 +139,6 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
                             options: o,
                             config: this.config
                         });
-                        this.clearDirty();
                         this.fireEvent('setup', this.config);
 
                         // get our Active input value and keep focus
@@ -144,7 +160,6 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
     },
 
     failure: function(o) {
-        this.warnUnsavedChanges = true;
         if (this.getForm().baseParams.action.search(/\/create/i) !== -1) {
             const btn = Ext.getCmp('modx-abtn-save');
             if (btn) {
@@ -257,7 +272,17 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
         return f.isDirty();
     },
 
+    /**
+     * Dirty either through form fields or through markDirty() callers.
+     *
+     * @returns {Boolean}
+     */
+    hasUnsavedChanges: function() {
+        return this.unsavedChanges || this.isDirty();
+    },
+
     clearDirty: function() {
+        this.unsavedChanges = false;
         const f = this.config.onDirtyForm ? Ext.getCmp(this.config.onDirtyForm) : this.getForm();
         return f.clearDirty();
     },
@@ -271,6 +296,9 @@ Ext.extend(MODx.FormPanel, Ext.FormPanel, {
             this.mask.hide();
         }
         this.fireEvent('postReady');
+        if (parseInt(MODx.config.confirm_navigation, 10) === 1 && MODx.bindUnsavedBeforeUnload) {
+            MODx.bindUnsavedBeforeUnload();
+        }
     },
 
     loadDropZones: function() {

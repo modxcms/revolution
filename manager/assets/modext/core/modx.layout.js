@@ -876,6 +876,8 @@ MODx.LayoutMgr = function() {
                 if (middleMouseButtonClick || keyboardKeyPressed) {
                     // Middle mouse button click or keyboard key pressed,
                     // let the browser handle the way it should be opened (new tab/window)
+                    // Current page stays alive, so don't silence its unload warning.
+                    MODx.suppressUnsavedWarning = false;
                     return window.open(url);
                 }
 
@@ -898,6 +900,80 @@ MODx.LayoutMgr = function() {
         }
     };
 }();
+
+/**
+ * Whether any visible content form has unsaved changes.
+ *
+ * Walks the component registry instead of a fixed list of panel ids, so a new
+ * content type (or a custom panel) is covered without another edit here.
+ *
+ * @returns {Boolean}
+ */
+MODx.hasUnsavedChanges = () => {
+    let dirty = false;
+    Ext.ComponentMgr.all.each(cmp => {
+        if (
+            cmp instanceof MODx.FormPanel
+            && cmp.isVisible()
+            && cmp.hasUnsavedChanges
+            && cmp.hasUnsavedChanges()
+        ) {
+            dirty = true;
+            return false;
+        }
+        return true;
+    });
+    return dirty;
+};
+
+/**
+ * Ask before leaving a form with unsaved changes.
+ *
+ * Runs the callback immediately when there is nothing to lose. After a
+ * confirmed leave, `suppressUnsavedWarning` silences the native
+ * beforeunload dialog for the navigation that follows.
+ *
+ * @param {Function} callback
+ * @param {Object} [scope]
+ */
+MODx.confirmUnsavedNavigation = (callback, scope) => {
+    if (!MODx.hasUnsavedChanges()) {
+        callback.call(scope || MODx);
+        return;
+    }
+    Ext.Msg.confirm(_('warning'), _('unsaved_changes'), button => {
+        if (button === 'yes') {
+            MODx.suppressUnsavedWarning = true;
+            callback.call(scope || MODx);
+        }
+    });
+};
+
+/**
+ * Bind a single beforeunload handler that checks dirty content forms.
+ * FormPanel.onReady calls this so multiple panels do not overwrite each other.
+ */
+MODx.bindUnsavedBeforeUnload = () => {
+    if (MODx.unsavedBeforeUnloadBound) {
+        return;
+    }
+    MODx.unsavedBeforeUnloadBound = true;
+    window.addEventListener('beforeunload', event => {
+        if (MODx.suppressUnsavedWarning) {
+            // One-shot: our own confirm already asked the user.
+            MODx.suppressUnsavedWarning = false;
+            return undefined;
+        }
+        if (!MODx.hasUnsavedChanges()) {
+            return undefined;
+        }
+        const message = _('unsaved_changes');
+        // The browser only shows the dialog when returnValue is set.
+        // eslint-disable-next-line no-param-reassign
+        event.returnValue = message;
+        return message;
+    });
+};
 
 /* aliases for quicker reference */
 MODx.getPage = MODx.LayoutMgr.getPage;

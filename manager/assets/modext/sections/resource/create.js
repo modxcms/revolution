@@ -30,20 +30,11 @@ MODx.page.CreateResource = function(config) {
 };
 Ext.extend(MODx.page.CreateResource,MODx.Component,{
     cancel: function(btn,e) {
-        var fp = Ext.getCmp(this.config.formpanel);
-        if (fp && fp.isDirty()) {
-            Ext.Msg.confirm(_('warning'),_('resource_cancel_dirty_confirm'),function(e) {
-                if (e == 'yes') {
-                    fp.warnUnsavedChanges = false;
-                    MODx.releaseLock(MODx.request.id);
-                    MODx.sleep(400);
-                    MODx.loadPage('?');
-                }
-            },this);
-        } else {
+        MODx.confirmUnsavedNavigation(() => {
             MODx.releaseLock(MODx.request.id);
+            MODx.sleep(400);
             MODx.loadPage('?');
-        }
+        });
     }
 
     ,getButtons: function(config) {
