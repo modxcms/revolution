@@ -140,12 +140,20 @@ class Update extends Processor
      */
     private function validateBackupEmail(): void
     {
-        $backupEmail = trim((string) $this->getProperty('backup_email', ''));
-        if ($backupEmail === '') {
-            $this->setProperty('backup_email', '');
+        $properties = $this->getProperties();
+        /* Only touch the field when the client sent it, otherwise an API call
+           without backup_email would erase the stored one. */
+        if (!array_key_exists('backup_email', $properties)) {
             return;
         }
-        if (strlen($backupEmail) > 100) {
+        $backupEmail = trim((string) $properties['backup_email']);
+        /* Persist the trimmed value: login matches it verbatim. */
+        $this->setProperty('backup_email', $backupEmail);
+        if ($backupEmail === '') {
+            return;
+        }
+        $length = function_exists('mb_strlen') ? mb_strlen($backupEmail, 'UTF-8') : strlen($backupEmail);
+        if ($length > 100) {
             $this->addFieldError('backup_email', $this->modx->lexicon('user_err_not_specified_email'));
             return;
         }

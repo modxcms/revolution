@@ -76,7 +76,7 @@ class modUserProfile extends \MODX\Revolution\modUserProfile
                 'dbtype' => 'varchar',
                 'precision' => '100',
                 'phptype' => 'string',
-                'null' => true,
+                'null' => false,
                 'default' => '',
             ),
             'phone' => 

@@ -566,7 +566,7 @@ class SecurityLoginManagerController extends modManagerController
     public function handlePasswordlessLoginRequest()
     {
 
-        $email = $this->scriptProperties['passwordless_login_email'];
+        $email = trim((string)$this->scriptProperties['passwordless_login_email']);
         $c = $this->modx->newQuery(modUser::class);
         $c->select(['modUser.*', 'Profile.email', 'Profile.fullname']);
         $c->innerJoin(modUserProfile::class, 'Profile');
@@ -575,9 +575,9 @@ class SecurityLoginManagerController extends modManagerController
             'OR:Profile.backup_email:=' => $email,
         ]);
 
-        $matchCount = $this->modx->getCount(modUser::class, $c);
+        $matches = $this->modx->getCollection(modUser::class, $c);
         /** @var modUser|null $user */
-        $user = $matchCount === 1 ? $this->modx->getObject(modUser::class, $c) : null;
+        $user = count($matches) === 1 ? reset($matches) : null;
 
         if ($user) {
             /** @disregard P1009 */
@@ -619,10 +619,10 @@ class SecurityLoginManagerController extends modManagerController
                 ]));
             }
         } else {
-            // this logline can be used to feed fail2ban to blog continuing failures from an IP
+            // this logline can be used to feed fail2ban to block continuing failures from an IP
             /** @disregard P1009 */
-            $this->modx->log(modX::LOG_LEVEL_WARN, "Magic login link failure. User with email '" .
-                $email . "' does not exist. IP: " . $_SERVER["REMOTE_ADDR"]);
+            $this->modx->log(modX::LOG_LEVEL_WARN, "Magic login link failure. No single user matches email '" .
+                $email . "'. IP: " . $_SERVER["REMOTE_ADDR"]);
             $this->setPlaceholder('success_message', $this->modx->lexicon('login_magiclink_default_msg', [
                 'email' => $email,
             ]));

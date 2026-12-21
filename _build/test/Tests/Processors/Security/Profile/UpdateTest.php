@@ -35,6 +35,9 @@ class UpdateTest extends MODxTestCase
     /** @var modUser|null */
     private $otherUser;
 
+    /** @var modUser|null */
+    private $originalUser;
+
     /**
      * @before
      */
@@ -78,6 +81,7 @@ class UpdateTest extends MODxTestCase
         ]);
         $otherProfile->save();
 
+        $this->originalUser = $this->modx->user;
         $this->modx->user = $this->testUser;
     }
 
@@ -95,6 +99,9 @@ class UpdateTest extends MODxTestCase
                 $profile->remove();
             }
             $user->remove();
+        }
+        if ($this->originalUser) {
+            $this->modx->user = $this->originalUser;
         }
         parent::tearDownFixtures();
     }
@@ -150,6 +157,7 @@ class UpdateTest extends MODxTestCase
                 'Backup email cannot be the same',
             ],
             'invalid email format fails' => [false, 'not-an-email', null, 'valid email'],
+            'more than 100 characters fails' => [false, str_repeat('a', 90) . '@example.com', null, 'valid email'],
         ];
     }
 

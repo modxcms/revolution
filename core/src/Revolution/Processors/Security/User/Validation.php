@@ -137,9 +137,15 @@ class Validation
 
         $backupEmail = trim((string) $this->processor->getProperty('backup_email', ''));
         if ($backupEmail !== '') {
-            if (strlen($backupEmail) > 100 || !filter_var($backupEmail, FILTER_VALIDATE_EMAIL)) {
+            $length = function_exists('mb_strlen') ? mb_strlen($backupEmail, 'UTF-8') : strlen($backupEmail);
+            $primaryEmail = trim((string) $email);
+            if ($primaryEmail === '') {
+                $profile = $this->user ? $this->user->getOne('Profile') : null;
+                $primaryEmail = $profile ? trim((string) $profile->get('email')) : '';
+            }
+            if ($length > 100 || !filter_var($backupEmail, FILTER_VALIDATE_EMAIL)) {
                 $this->processor->addFieldError('backup_email', $this->modx->lexicon('user_err_not_specified_email'));
-            } elseif (strtolower($backupEmail) === strtolower((string) $email)) {
+            } elseif (strtolower($backupEmail) === strtolower($primaryEmail)) {
                 $this->processor->addFieldError('backup_email', $this->modx->lexicon('user_err_backup_email_same'));
             } elseif (modUserProfile::isLoginEmailTaken($this->modx, $backupEmail, $excludeId)) {
                 $this->processor->addFieldError('backup_email', $this->modx->lexicon('user_err_already_exists_email'));

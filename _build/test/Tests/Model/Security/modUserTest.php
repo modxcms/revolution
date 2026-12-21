@@ -269,17 +269,25 @@ class modUserTest extends MODxTestCase
             }
         };
 
+        $previousMail = $this->modx->services->has('mail') ? $this->modx->services->get('mail') : null;
         $this->modx->services->add('mail', $mockMail);
+        try {
+            $customEmail = 'backup@example.com';
+            $customName = 'Backup Recipient';
+            $result = $this->user->sendEmail('Test body', [
+                'to' => $customEmail,
+                'toName' => $customName,
+            ]);
 
-        $customEmail = 'backup@example.com';
-        $customName = 'Backup Recipient';
-        $result = $this->user->sendEmail('Test body', [
-            'to' => $customEmail,
-            'toName' => $customName,
-        ]);
-
-        $this->assertTrue($result);
-        $this->assertSame($customEmail, $capture->to);
-        $this->assertSame($customName, $capture->toName);
+            $this->assertTrue($result);
+            $this->assertSame($customEmail, $capture->to);
+            $this->assertSame($customName, $capture->toName);
+        } finally {
+            if ($previousMail) {
+                $this->modx->services->add('mail', $previousMail);
+            } else {
+                unset($this->modx->services['mail']);
+            }
+        }
     }
 }
