@@ -15,9 +15,8 @@ namespace MODX\Revolution\Tests\Model\Dashboard;
 use MODX\Revolution\modDashboard;
 use MODX\Revolution\modDashboardWidget;
 use MODX\Revolution\modDashboardWidgetPlacement;
-use MODX\Revolution\modManagerController;
-use MODX\Revolution\Processors\System\Dashboard\Update;
 use MODX\Revolution\MODxTestCase;
+use MODX\Revolution\Processors\System\Dashboard\Update;
 use xPDO\xPDOException;
 
 /**
@@ -61,14 +60,7 @@ class modDashboardTest extends MODxTestCase
      */
     public function testRender()
     {
-        /** @var modManagerController $controller Fake running the welcome controller */
-        $controller = new \WelcomeManagerController($this->modx, [
-            'namespace' => 'core',
-            'namespace_name' => 'core',
-            'namespace_path' => MODX_MANAGER_PATH,
-            'lang_topics' => 'dashboards',
-            'controller' => 'system/dashboards',
-        ]);
+        $controller = $this->createWelcomeController();
         /** @var modDashboard $dashboard */
         $dashboard = modDashboard::getDefaultDashboard($this->modx);
         $output = $dashboard->render($controller);
@@ -76,9 +68,13 @@ class modDashboardTest extends MODxTestCase
     }
 
     /**
-     * Regression test for #14753 and #15390: widgets removed from a dashboard template
-     * (the user = 0 placements) must also be removed from the per-user placements that were
-     * copied when the user loaded the customizable dashboard, and render() must stop showing them.
+     * Regression test for #14753: widgets removed from a dashboard template (the user = 0
+     * placements) must also be removed from the per-user placements that were copied when
+     * the user loaded the customizable dashboard, and render() must stop showing them.
+     *
+     * This protects the removal sync shipped in #15390, so it passes on 3.x; the companion
+     * test below covers the added-widget half and fails without the rank fix in
+     * Update::setWidgets().
      *
      * The Default dashboard goes through the same Update::setWidgets() path as any other
      * dashboard, so an isolated dashboard is used instead of mutating the site's Default one.
@@ -89,6 +85,7 @@ class modDashboardTest extends MODxTestCase
     {
         $suffix = uniqid('dashboard_removal_', true);
         $dashboardId = null;
+        $otherDashboardId = null;
         $widgetIds = [];
 
         try {
@@ -96,6 +93,8 @@ class modDashboardTest extends MODxTestCase
             $dashboardId = (int)$dashboard->get('id');
             $controller = $this->createWelcomeController();
             $userId = (int)$this->modx->user->get('id');
+            $this->assertGreaterThan(0, $userId, 'A logged-in test user is required');
+            $otherUserId = $userId + 1;
 
             $this->addPlacement($dashboardId, 0, $widgetIds[0], 0);
             $this->addPlacement($dashboardId, 0, $widgetIds[1], 1);
@@ -106,6 +105,15 @@ class modDashboardTest extends MODxTestCase
                 $this->getPlacements($dashboardId, $userId),
                 'Rendering a customizable dashboard must copy the template placements to the user'
             );
+
+            // A second user with their own copy of the same dashboard.
+            $this->addPlacement($dashboardId, $otherUserId, $widgetIds[0], 0);
+            $this->addPlacement($dashboardId, $otherUserId, $widgetIds[1], 1);
+
+            // Another dashboard using the same widget must keep its placement.
+            [$otherDashboard] = $this->createDashboardFixture($suffix . '_other', 0);
+            $otherDashboardId = (int)$otherDashboard->get('id');
+            $this->addPlacement($otherDashboardId, $userId, $widgetIds[1], 0);
 
             $result = $this->modx->runProcessor(Update::class, [
                 'id' => $dashboardId,
@@ -128,19 +136,32 @@ class modDashboardTest extends MODxTestCase
             );
             $this->assertSame($widgetIds[0], (int)$userPlacements[0]->get('widget'));
 
+            $this->assertCount(
+                1,
+                $this->getPlacements($dashboardId, $otherUserId),
+                'The removed widget must be removed for every user'
+            );
+            $this->assertCount(
+                1,
+                $this->getPlacements($otherDashboardId, $userId),
+                'Placements of other dashboards must not be removed'
+            );
+
             $reloaded = $this->modx->getObject(modDashboard::class, $dashboardId);
             $this->assertInstanceOf(modDashboard::class, $reloaded);
             $output = $reloaded->render($controller);
             $this->assertStringContainsString('Unit Test Widget 0', $output);
             $this->assertStringNotContainsString('Unit Test Widget 1', $output);
         } finally {
+            $this->removeDashboardFixtures($otherDashboardId, []);
             $this->removeDashboardFixtures($dashboardId, $widgetIds);
         }
     }
 
     /**
      * Companion regression for #15390: a widget added to a dashboard template must be copied
-     * to users that already have their own placements, using the rank from the template.
+     * to users that already have their own placements, using the rank from the template, and
+     * must not disturb the rank of placements the user already customized.
      *
      * @medium
      */
@@ -151,14 +172,20 @@ class modDashboardTest extends MODxTestCase
         $widgetIds = [];
 
         try {
-            [$dashboard, $widgetIds] = $this->createDashboardFixture($suffix, 2);
+            [$dashboard, $widgetIds] = $this->createDashboardFixture($suffix, 3);
             $dashboardId = (int)$dashboard->get('id');
             $controller = $this->createWelcomeController();
             $userId = (int)$this->modx->user->get('id');
+            $this->assertGreaterThan(0, $userId, 'A logged-in test user is required');
 
-            $this->addPlacement($dashboardId, 0, $widgetIds[0], 3, 'full');
+            $this->addPlacement($dashboardId, 0, $widgetIds[0], 3);
             $dashboard->render($controller);
-            $this->assertCount(1, $this->getPlacements($dashboardId, $userId));
+            $userPlacements = $this->getPlacements($dashboardId, $userId);
+            $this->assertCount(1, $userPlacements);
+
+            // Simulate a user customization: it must survive later template updates.
+            $userPlacements[0]->set('rank', 5);
+            $this->assertTrue($userPlacements[0]->save(), 'Failed to customize the user placement');
 
             $result = $this->modx->runProcessor(Update::class, [
                 'id' => $dashboardId,
@@ -170,13 +197,10 @@ class modDashboardTest extends MODxTestCase
             ]);
             $this->assertFalse($result->isError(), 'Dashboard update must succeed: ' . $result->getMessage());
 
-            $userPlacements = [];
-            foreach ($this->getPlacements($dashboardId, $userId) as $placement) {
-                $userPlacements[(int)$placement->get('widget')] = $placement;
-            }
+            $userPlacements = $this->mapPlacementsByWidget($this->getPlacements($dashboardId, $userId));
             $this->assertCount(2, $userPlacements, 'The added widget must be copied to the user placements');
             $this->assertSame(
-                3,
+                5,
                 (int)$userPlacements[$widgetIds[0]]->get('rank'),
                 'Existing user placement must keep its rank'
             );
@@ -186,11 +210,42 @@ class modDashboardTest extends MODxTestCase
                 'Added widget must use the template rank'
             );
 
+            // Adding a widget whose template rank collides with a customized user rank must
+            // leave the user with unique ranks.
+            $result = $this->modx->runProcessor(Update::class, [
+                'id' => $dashboardId,
+                'name' => $dashboard->get('name'),
+                'widgets' => json_encode([
+                    ['widget' => $widgetIds[0], 'rank' => 3],
+                    ['widget' => $widgetIds[1], 'rank' => 7],
+                    ['widget' => $widgetIds[2], 'rank' => 5],
+                ]),
+            ]);
+            $this->assertFalse($result->isError(), 'Dashboard update must succeed: ' . $result->getMessage());
+
+            $userPlacements = $this->mapPlacementsByWidget($this->getPlacements($dashboardId, $userId));
+            $this->assertCount(3, $userPlacements);
+            $this->assertSame(
+                5,
+                (int)$userPlacements[$widgetIds[2]]->get('rank'),
+                'Added widget must use the template rank'
+            );
+            $this->assertSame(
+                6,
+                (int)$userPlacements[$widgetIds[0]]->get('rank'),
+                'Colliding user placement must be shifted down'
+            );
+            $ranks = array_map(function ($placement) {
+                return (int)$placement->get('rank');
+            }, $userPlacements);
+            $this->assertCount(3, array_unique($ranks), 'User placement ranks must stay unique after a collision');
+
             $reloaded = $this->modx->getObject(modDashboard::class, $dashboardId);
             $this->assertInstanceOf(modDashboard::class, $reloaded);
             $output = $reloaded->render($controller);
             $this->assertStringContainsString('Unit Test Widget 0', $output);
             $this->assertStringContainsString('Unit Test Widget 1', $output);
+            $this->assertStringContainsString('Unit Test Widget 2', $output);
         } finally {
             $this->removeDashboardFixtures($dashboardId, $widgetIds);
         }
@@ -283,6 +338,20 @@ class modDashboardTest extends MODxTestCase
             'dashboard' => $dashboardId,
             'user' => $userId,
         ]));
+    }
+
+    /**
+     * @param modDashboardWidgetPlacement[] $placements
+     * @return modDashboardWidgetPlacement[] Keyed by widget id
+     */
+    private function mapPlacementsByWidget(array $placements): array
+    {
+        $mapped = [];
+        foreach ($placements as $placement) {
+            $mapped[(int)$placement->get('widget')] = $placement;
+        }
+
+        return $mapped;
     }
 
     /**
