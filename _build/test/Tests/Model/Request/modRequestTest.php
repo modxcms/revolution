@@ -308,4 +308,87 @@ class modRequestTest extends MODxTestCase {
             ['Testing entities &#123;kthx','Testing entities kthx'],
         ];
     }
+
+    /**
+     * The stock install grants Anonymous the load policy on the web Context, so requests may load it.
+     */
+    public function testCanLoadContextWithAnonymousAccess() {
+        $this->assertTrue($this->request->canLoadContext(), 'The web Context should be loadable with the stock Anonymous Load Only ACL.');
+    }
+
+    /**
+     * A Context whose load policy is denied must not be loadable.
+     */
+    public function testCanLoadContextDenied() {
+        $context = $this->modx->context;
+        $contextKey = $context->get('key');
+        $context->setPolicies([
+            $contextKey => [
+                \MODX\Revolution\modAccessContext::class => [
+                    $contextKey => [
+                        ['principal' => 0, 'authority' => 9999, 'policy' => ['load' => false]],
+                    ],
+                ],
+            ],
+        ]);
+        try {
+            $this->assertFalse($this->request->canLoadContext(), 'A Context with a denied load policy should not be loadable.');
+        } finally {
+            $context->setPolicies([]);
+        }
+    }
+
+    /**
+     * An authenticated user without a Context policy keeps the public (Anonymous) access.
+     */
+    public function testCanLoadContextFallsBackToAnonymousForAuthenticatedUser() {
+        $oldUser = $this->modx->user;
+        $user = $this->modx->newObject(\MODX\Revolution\modUser::class);
+        $user->fromArray(['id' => 424242, 'username' => 'unit-test-user'], '', true);
+        $this->modx->user = $user;
+        try {
+            $this->assertTrue($this->request->canLoadContext(), 'An authenticated user without a Context policy should keep the public Anonymous access.');
+        } finally {
+            $this->modx->user = $oldUser;
+        }
+    }
+
+    /**
+     * A user with an explicit Context ACL that does not grant load must be denied,
+     * even when Anonymous can load the Context.
+     */
+    public function testCanLoadContextKeepsExplicitDenialForAuthenticatedUser() {
+        $oldUser = $this->modx->user;
+        $user = $this->modx->newObject(\MODX\Revolution\modUser::class);
+        $user->fromArray(['id' => 424242, 'username' => 'unit-test-banned'], '', true);
+        $attributes = new \ReflectionProperty(\MODX\Revolution\modUser::class, '_attributes');
+        $attributes->setValue($user, [
+            'web' => [
+                \MODX\Revolution\modAccessContext::class => [
+                    'web' => [
+                        ['principal' => 0, 'authority' => 0, 'policy' => ['view' => true]],
+                    ],
+                ],
+            ],
+        ]);
+        $this->modx->user = $user;
+        try {
+            $this->assertFalse($this->request->canLoadContext(), 'An explicit Context ACL without load must be honored even if Anonymous can load.');
+        } finally {
+            $this->modx->user = $oldUser;
+        }
+    }
+
+    /**
+     * Without a Context there is nothing to load.
+     */
+    public function testCanLoadContextWithoutContext() {
+        $context = $this->modx->context;
+        $this->modx->context = null;
+        try {
+            $this->assertFalse($this->request->canLoadContext(), 'A missing Context should not be loadable.');
+        } finally {
+            $this->modx->context = $context;
+        }
+    }
 }
