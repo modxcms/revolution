@@ -58,6 +58,7 @@
         <testsuite name="Cases">
             <directory>Tests/Cases/Modx/</directory>
             <directory>Tests/Cases/Request/</directory>
+            <directory>Tests/Cases/Setup/</directory>
         </testsuite>
         <testsuite name="Teardown">
             <file>Tests/modXTeardownTest.php</file>

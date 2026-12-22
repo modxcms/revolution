@@ -24,9 +24,11 @@ use Yoast\PHPUnitPolyfills\TestCases\XTestCase;
  */
 class CliInstallPathNormalizeTest extends XTestCase
 {
-    public static function setUpBeforeClass(): void
+    /**
+     * @before
+     */
+    public function requirePathUtil()
     {
-        parent::setUpBeforeClass();
         require_once dirname(__DIR__, 5) . '/setup/includes/modinstallpathutil.class.php';
     }
 
@@ -43,16 +45,27 @@ class CliInstallPathNormalizeTest extends XTestCase
     /**
      * @return array
      */
-    public function providerNormalizePathOrUrl()
+    public static function providerNormalizePathOrUrl()
     {
         return [
             ['D:/laragon/www/site/core', 'D:/laragon/www/site/core/'],
             ['D:\\laragon\\www\\site\\core', 'D:/laragon/www/site/core/'],
+            ['D:/a\\b', 'D:/a/b/'],
+            ['D:/x/', 'D:/x/'],
+            ['C:', 'C:/'],
             ['\\\\server\\share\\site\\core', '//server/share/site/core/'],
             ['//server/share/site/core', '//server/share/site/core/'],
+            ['//server//share', '//server/share/'],
+            ['\\var\\www', '/var/www/'],
+            ['///var/www', '/var/www/'],
             ['/var/www/site/core', '/var/www/site/core/'],
+            ['/var//www/site', '/var/www/site/'],
             ['var/www/site/core', '/var/www/site/core/'],
             ['/manager/', '/manager/'],
+            ['', '/'],
+            ['http://localhost/modx/manager/', 'http://localhost/modx/manager/'],
+            ['https://example.com', 'https://example.com/'],
+            ['file:///tmp/x', 'file:///tmp/x/'],
         ];
     }
 }
