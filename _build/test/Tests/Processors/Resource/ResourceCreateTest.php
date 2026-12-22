@@ -221,4 +221,45 @@ class ResourceCreateProcessorTest extends MODxTestCase {
             ],
         ];
     }
+
+    /**
+     * The default response keeps the historical minimal shape.
+     */
+    public function testCreateResponseIsMinimalByDefault()
+    {
+        $pageTitle = 'Unit Test Resource Response Default';
+        /** @var ProcessorResponse $result */
+        $result = $this->modx->runProcessor(Create::class, ['pagetitle' => $pageTitle]);
+        $this->assertFalse($result->isError(), 'Could not create the resource: ' . $result->getMessage());
+
+        $object = $result->getObject();
+        $this->assertIsArray($object);
+        $this->assertSame(['id'], array_keys($object), 'The default response must only contain the id.');
+
+        $resource = $this->modx->getObject(modResource::class, ['pagetitle' => $pageTitle]);
+        $this->assertNotNull($resource, 'The resource was not created.');
+        $this->assertSame((int) $resource->get('id'), (int) $object['id']);
+    }
+
+    /**
+     * The return_object property asks for the full resource in the response.
+     */
+    public function testCreateResponseCanReturnTheResource()
+    {
+        $pageTitle = 'Unit Test Resource Response Object';
+        /** @var ProcessorResponse $result */
+        $result = $this->modx->runProcessor(Create::class, [
+            'pagetitle' => $pageTitle,
+            'alias' => 'unit-test-response-object',
+            'return_object' => 1,
+        ]);
+        $this->assertFalse($result->isError(), 'Could not create the resource: ' . $result->getMessage());
+
+        $object = $result->getObject();
+        $this->assertIsArray($object);
+        $this->assertSame($pageTitle, $object['pagetitle'] ?? null);
+        $this->assertSame('unit-test-response-object', $object['alias'] ?? null);
+        $this->assertArrayHasKey('class_key', $object);
+        $this->assertArrayHasKey('id', $object);
+    }
 }

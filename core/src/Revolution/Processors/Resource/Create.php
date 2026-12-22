@@ -237,7 +237,16 @@ class Create extends CreateProcessor
     {
         $this->object->removeLock();
         $this->clearCache();
-        return $this->success('', $this->object);
+
+        /*
+         * Keep the historical minimal response unless the caller asks for the resource.
+         * The full object may contain content and properties, so it is opt-in.
+         */
+        if ($this->getProperty('return_object')) {
+            return parent::cleanup();
+        }
+
+        return $this->success('', ['id' => $this->object->get('id')]);
     }
 
     /**
