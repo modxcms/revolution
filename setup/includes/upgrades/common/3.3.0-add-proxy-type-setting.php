@@ -1,12 +1,13 @@
 <?php
 
 /**
- * Add proxy_type system setting for SOCKS5 support
+ * Add proxy_type system setting for SOCKS5 support (3.3.0)
  *
+ * @var modInstallVersion $this
  * @var modX $modx
- * @var modInstallRunner $this
  * @package setup
  * @subpackage upgrades
+ * @see https://github.com/modxcms/revolution/pull/16900
  */
 
 use MODX\Revolution\modSystemSetting;

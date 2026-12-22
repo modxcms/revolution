@@ -464,8 +464,8 @@ class modTransportPackage extends xPDOObject
                 $proxyUrl = $this->xpdo->getProxyUrl();
                 if (!empty($proxyUrl)) {
                     curl_setopt($ch, CURLOPT_PROXY, $proxyUrl);
-                    if ($this->xpdo->getProxyType() === 'HTTP') {
-                        curl_setopt($ch, CURLOPT_HTTPPROXYTUNNEL, true);
+                    foreach ($this->xpdo->getProxyCurlOptions() as $option => $value) {
+                        curl_setopt($ch, $option, $value);
                     }
                 }
                 $content = curl_exec($ch);

@@ -2844,49 +2844,93 @@ class modX extends xPDO {
     }
 
     /**
+     * Curl proxy schemes supported, keyed by the normalized proxy type.
+     */
+    private const PROXY_PROTOCOLS = [
+        'HTTP' => 'http://',
+        'SOCKS4' => 'socks4://',
+        'SOCKS5' => 'socks5://',
+        'SOCKS5_HOSTNAME' => 'socks5h://',
+    ];
+
+    /**
      * Normalized proxy type (e.g. HTTP, SOCKS5) from system settings.
      *
      * @return string Uppercase proxy type; 'HTTP' if unknown or not set.
      */
     public function getProxyType()
     {
-        $type = strtoupper((string) $this->getOption('proxy_type', null, 'HTTP'));
+        $type = strtoupper(trim((string) $this->getOption('proxy_type', null, 'HTTP')));
         if ($type === 'SOCKS5H') {
             $type = 'SOCKS5_HOSTNAME';
         }
-        $allowed = ['HTTP', 'SOCKS4', 'SOCKS5', 'SOCKS5_HOSTNAME'];
-        return in_array($type, $allowed, true) ? $type : 'HTTP';
+        return isset(self::PROXY_PROTOCOLS[$type]) ? $type : 'HTTP';
     }
 
     /**
      * Build the full proxy URL including protocol prefix (e.g. http://, socks5h://).
      * Used by HTTP client, transport package download, and dashboard feed.
-     * Username and password are rawurlencode'd to support : and @ in credentials.
      *
-     * @return string Full proxy URL or empty string if proxy is not configured.
+     * Host and port are normalized and validated; an invalid value disables the proxy
+     * instead of producing a malformed URL (which curl echoes, credentials included,
+     * in its error message). Username and password are rawurlencode'd once to support
+     * : and @ in credentials; curl URL-decodes them.
+     *
+     * @return string Full proxy URL or empty string if the proxy is not configured or invalid.
      */
     public function getProxyUrl()
     {
-        $proxyHost = $this->getOption('proxy_host', null, '');
-        if (empty($proxyHost)) {
+        $proxyHost = trim((string) $this->getOption('proxy_host', null, ''));
+        $proxyHost = rtrim(trim(preg_replace('#^[a-z][a-z0-9+.-]*://#i', '', $proxyHost)), '/');
+        if ($proxyHost === '' || preg_match('#[\s@/]#', $proxyHost)) {
             return '';
         }
-        $protocolMap = [
-            'HTTP' => 'http://',
-            'SOCKS4' => 'socks4://',
-            'SOCKS5' => 'socks5://',
-            'SOCKS5_HOSTNAME' => 'socks5h://',
-        ];
-        $protocol = $protocolMap[$this->getProxyType()] ?? 'http://';
-        $proxyPort = $this->getOption('proxy_port', null, '');
-        $hostPart = $proxyHost . (!empty($proxyPort) ? ':' . $proxyPort : '');
-        $proxyUsername = $this->getOption('proxy_username', null, '');
+        $proxyPort = trim((string) $this->getOption('proxy_port', null, ''));
+        $embeddedPort = '';
+        if (preg_match('#^([^:\[\]]+):(\d+)$#', $proxyHost, $matches)) {
+            $proxyHost = $matches[1];
+            $embeddedPort = $matches[2];
+        }
+        if ($proxyPort === '') {
+            $proxyPort = $embeddedPort;
+        }
+        if ($proxyPort !== '' && (!ctype_digit($proxyPort) || (int) $proxyPort < 1 || (int) $proxyPort > 65535)) {
+            return '';
+        }
+        if (strpos($proxyHost, ':') !== false && $proxyHost[0] !== '[') {
+            $proxyHost = '[' . $proxyHost . ']';
+        }
+        $hostPart = $proxyHost . ($proxyPort !== '' ? ':' . $proxyPort : '');
+        $proxyUsername = (string) $this->getOption('proxy_username', null, '');
         $auth = '';
         if ($proxyUsername !== '') {
-            $password = $this->getOption('proxy_password', null, '');
+            $password = (string) $this->getOption('proxy_password', null, '');
             $auth = rawurlencode($proxyUsername) . ':' . rawurlencode($password) . '@';
         }
-        return $protocol . $auth . $hostPart;
+        return self::PROXY_PROTOCOLS[$this->getProxyType()] . $auth . $hostPart;
+    }
+
+    /**
+     * Curl options for the configured proxy, shared by the HTTP client, the package
+     * transport and the dashboard feed.
+     *
+     * @return array Integer-keyed curl options.
+     */
+    public function getProxyCurlOptions(): array
+    {
+        $options = [];
+        if ($this->getProxyUrl() === '') {
+            return $options;
+        }
+        $proxyUsername = (string) $this->getOption('proxy_username', null, '');
+        if (
+            $this->getProxyType() === 'HTTP'
+            && $proxyUsername !== ''
+            && strtoupper((string) $this->getOption('proxy_auth_type', null, 'BASIC')) === 'NTLM'
+        ) {
+            $options[CURLOPT_PROXYAUTH] = CURLAUTH_NTLM;
+        }
+        return $options;
     }
 
     /**
@@ -2900,10 +2944,9 @@ class modX extends xPDO {
         $proxyUrl = $this->getProxyUrl();
         if (!empty($proxyUrl)) {
             $opts['proxy'] = $proxyUrl;
-            if ($this->getProxyType() === 'HTTP') {
-                $opts['curl'] = [
-                    CURLOPT_HTTPPROXYTUNNEL => true,
-                ];
+            $curlOptions = $this->getProxyCurlOptions();
+            if (!empty($curlOptions)) {
+                $opts['curl'] = $curlOptions;
             }
         }
         return $opts;

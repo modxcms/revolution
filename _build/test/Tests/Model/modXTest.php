@@ -110,7 +110,9 @@ class modXTest extends MODxTestCase
         $this->modx->placeholders = [];
         $this->modx->resourceMap = [[1]];
         unset($this->modx->contexts['custom']);
-        $this->modx->setOption('proxy_host', '');
+        foreach (['proxy_host', 'proxy_port', 'proxy_username', 'proxy_password', 'proxy_auth_type'] as $proxyOption) {
+            $this->modx->setOption($proxyOption, '');
+        }
         $this->modx->setOption('proxy_type', 'HTTP');
     }
     /**
@@ -577,7 +579,52 @@ class modXTest extends MODxTestCase
             ['proxy.example.com', '1080', 'SOCKS5_HOSTNAME', '', '', 'socks5h://proxy.example.com:1080'],
             ['proxy.example.com', '8080', 'HTTP', 'user', 'pass', 'http://user:pass@proxy.example.com:8080'],
             ['proxy.example.com', '', 'SOCKS5', 'u', 'p', 'socks5://u:p@proxy.example.com'],
-            ['host', '3128', 'HTTP', 'u%3A', 'p@ss', 'http://u%253A:p%40ss@host:3128'],
+            ['host', '3128', 'HTTP', 'u:', 'p@ss w%rd', 'http://u%3A:p%40ss%20w%25rd@host:3128'],
+            ['::1', '8080', 'HTTP', '', '', 'http://[::1]:8080'],
+            ['[::1]', '', 'SOCKS5', '', '', 'socks5://[::1]'],
+            [' http://proxy.example.com/ ', '', 'HTTP', '', '', 'http://proxy.example.com'],
+            ['proxy.example.com:8080', '', 'HTTP', '', '', 'http://proxy.example.com:8080'],
+            ['proxy.example.com', '1080', ' SOCKS5 ', '', '', 'socks5://proxy.example.com:1080'],
+            ['proxy.example.com', 'not-a-port', 'HTTP', '', '', ''],
+            ['proxy.example.com', '70000', 'HTTP', '', '', ''],
         ];
+    }
+
+    /**
+     * @param string $proxyType
+     * @param string $authType
+     * @param string $username
+     * @param array $expected
+     * @dataProvider providerGetProxyCurlOptions
+     */
+    public function testGetProxyCurlOptions($proxyType, $authType, $username, $expected)
+    {
+        $this->modx->setOption('proxy_host', 'proxy.example.com');
+        $this->modx->setOption('proxy_port', '8080');
+        $this->modx->setOption('proxy_type', $proxyType);
+        $this->modx->setOption('proxy_auth_type', $authType);
+        $this->modx->setOption('proxy_username', $username);
+
+        $this->assertEquals($expected, $this->modx->getProxyCurlOptions());
+    }
+
+    public function providerGetProxyCurlOptions()
+    {
+        return [
+            ['HTTP', 'NTLM', 'user', [CURLOPT_PROXYAUTH => CURLAUTH_NTLM]],
+            ['HTTP', 'BASIC', 'user', []],
+            ['HTTP', 'NTLM', '', []],
+            ['SOCKS5', 'NTLM', 'user', []],
+        ];
+    }
+
+    /**
+     * No proxy configured means no proxy curl options.
+     */
+    public function testGetProxyCurlOptionsWithoutProxy()
+    {
+        $this->modx->setOption('proxy_host', '');
+
+        $this->assertEquals([], $this->modx->getProxyCurlOptions());
     }
 }

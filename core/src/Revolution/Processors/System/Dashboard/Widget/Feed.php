@@ -144,8 +144,8 @@ class Feed extends Processor
         $proxyUrl = $this->modx->getProxyUrl();
         if (!empty($proxyUrl)) {
             $config[CURLOPT_PROXY] = $proxyUrl;
-            if ($this->modx->getProxyType() === 'HTTP') {
-                $config[CURLOPT_HTTPPROXYTUNNEL] = true;
+            foreach ($this->modx->getProxyCurlOptions() as $option => $value) {
+                $config[$option] = $value;
             }
         }
         return $config;
