@@ -1,5 +1,4 @@
 <?php
-
 /*
  * This file is part of the MODX Revolution package.
  *
@@ -10,6 +9,7 @@
  */
 
 namespace MODX\Revolution\Processors\Search;
+
 
 use MODX\Revolution\modChunk;
 use MODX\Revolution\modContext;
@@ -122,94 +122,94 @@ class Search extends Processor
      */
     protected function getEscapedQueryLike(): string
     {
-        return '%' . addcslashes($this->query, '%_') . '%';
+        return '%' . addcslashes($this->query, '%_\\') . '%';
     }
 
     /**
-     * SQL expression for the effective TV value on a resource (stored value or TV default).
-     */
-    protected function getEffectiveTvValueSql(): string
-    {
-        return 'IF(ISNULL(`TvResource`.`value`) OR `TvResource`.`value` = \'\', `Tv`.`default_text`, `TvResource`.`value`)';
-    }
-
-    /**
-     * Adds LEFT JOINs for template TVs and per-resource TV values.
+     * Fields of a resource that are matched against the search query.
+     * Also drives the relevance sort tiers in applyResourceSearchSortBy().
      *
-     * @param \xPDO\Om\xPDOQuery $c
+     * @return string[]
      */
-    protected function applyResourceTvJoin(\xPDO\Om\xPDOQuery $c): void
+    protected function getSearchableResourceFields(): array
     {
-        $c->leftJoin(modTemplateVarTemplate::class, 'TvTemplate', [
-            'TvTemplate.templateid = modResource.template',
-        ]);
-        $c->leftJoin(modTemplateVar::class, 'Tv', 'Tv.id = TvTemplate.tmplvarid');
-        $c->leftJoin(modTemplateVarResource::class, 'TvResource', [
-            'TvResource.contentid = modResource.id',
-            'TvResource.tmplvarid = Tv.id',
-        ]);
+        return ['pagetitle', 'longtitle', 'alias', 'description', 'introtext'];
     }
 
     /**
      * SQL condition matching resources whose effective TV value contains the query.
+     *
+     * The effective value is the stored value or, when none is stored, the TV default text.
+     * A correlated EXISTS keeps the outer query at one row per resource (no joins/DISTINCT).
      */
     protected function getTvValueMatchCondition(): string
     {
-        return '(' . $this->getEffectiveTvValueSql() . ' LIKE ' . $this->modx->quote($this->getEscapedQueryLike())
-            . ' AND `Tv`.`id` IS NOT NULL)';
+        $tvTemplateTable = $this->modx->getTableName(modTemplateVarTemplate::class);
+        $tvTable = $this->modx->getTableName(modTemplateVar::class);
+        $tvResourceTable = $this->modx->getTableName(modTemplateVarResource::class);
+
+        return 'EXISTS (SELECT 1 FROM ' . $tvTemplateTable . ' `TvTemplate`'
+            . ' INNER JOIN ' . $tvTable . ' `Tv` ON `Tv`.`id` = `TvTemplate`.`tmplvarid`'
+            . ' LEFT JOIN ' . $tvResourceTable . ' `TvResource` ON `TvResource`.`tmplvarid` = `Tv`.`id`'
+            . ' AND `TvResource`.`contentid` = `modResource`.`id`'
+            . ' WHERE `TvTemplate`.`templateid` = `modResource`.`template`'
+            . ' AND COALESCE(`TvResource`.`value`, `Tv`.`default_text`) LIKE '
+            . $this->modx->quote($this->getEscapedQueryLike()) . ')';
     }
 
     /**
-     * Builds search criteria and context for resource query.
+     * Builds the complete WHERE condition for the resource search.
      *
-     * TV values are always included here; resource content is gated by quick_search_in_content.
+     * TV values are always searched; resource content is gated by quick_search_in_content.
      *
      * @param array<int, string> $contextKeys
-     * @return array{search: array, context: array}
+     * @return string
      */
-    protected function buildResourceSearchCriteria(array $contextKeys): array
+    protected function getResourceSearchWhere(array $contextKeys): string
     {
-        $like = $this->getEscapedQueryLike();
-        $querySearch = [
-            'modResource.pagetitle:LIKE' => $like,
-            'OR:modResource.longtitle:LIKE' => $like,
-            'OR:modResource.alias:LIKE' => $like,
-            'OR:modResource.description:LIKE' => $like,
-            'OR:modResource.introtext:LIKE' => $like,
-        ];
-        if ($this->searchInContent()) {
-            $querySearch['OR:modResource.content:LIKE'] = $like;
+        $like = $this->modx->quote($this->getEscapedQueryLike());
+        $fieldConditions = [];
+        foreach ($this->getSearchableResourceFields() as $field) {
+            $fieldConditions[] = '`modResource`.`' . $field . '` LIKE ' . $like;
         }
-        $querySearch['OR:modResource.id:='] = $this->query;
-        $queryContext = [
-            'modResource.context_key:IN' => $contextKeys,
-        ];
+        if ($this->searchInContent()) {
+            $fieldConditions[] = '`modResource`.`content` LIKE ' . $like;
+        }
+        $fieldConditions[] = '`modResource`.`id` = ' . $this->modx->quote($this->query);
 
-        return ['search' => $querySearch, 'context' => $queryContext];
+        $conditions = '((' . implode(' OR ', $fieldConditions) . ') OR ' . $this->getTvValueMatchCondition() . ')';
+        if (!empty($contextKeys)) {
+            $conditions .= ' AND `modResource`.`context_key` IN ('
+                . implode(',', array_map([$this->modx, 'quote'], $contextKeys)) . ')';
+        }
+
+        return $conditions;
     }
 
     /**
      * Applies relevance-based sort order to the resource search query.
-     * Sort levels must stay in sync with fields in buildResourceSearchCriteria().
      *
-     * @param \xPDO\Om\xPDOQuery $c
+     * @param xPDOQuery $c
      */
-    protected function applyResourceSearchSortBy(\xPDO\Om\xPDOQuery $c): void
+    protected function applyResourceSearchSortBy(xPDOQuery $c): void
     {
-        $q = $this->modx->quote($this->query);
-        $qLike = $this->modx->quote($this->query . '%');
-        $qContains = $this->modx->quote($this->getEscapedQueryLike());
+        $exact = $this->modx->quote($this->query);
+        $startsWith = $this->modx->quote(addcslashes($this->query, '%_\\') . '%');
+        $contains = $this->modx->quote($this->getEscapedQueryLike());
 
-        $c->sortby('(`modResource`.`pagetitle` = ' . $q . ')', 'DESC');
-        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $qLike . ')', 'DESC');
-        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $qContains . ')', 'DESC');
-        $otherFieldsLike = '(`modResource`.`longtitle` LIKE ' . $qContains
-            . ' OR `modResource`.`alias` LIKE ' . $qContains
-            . ' OR `modResource`.`description` LIKE ' . $qContains
-            . ' OR `modResource`.`introtext` LIKE ' . $qContains . ')';
-        $c->sortby($otherFieldsLike, 'DESC');
+        if (ctype_digit($this->query)) {
+            $c->sortby('(`modResource`.`id` = ' . (int) $this->query . ')', 'DESC');
+        }
+        $c->sortby('(`modResource`.`pagetitle` = ' . $exact . ')', 'DESC');
+        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $startsWith . ')', 'DESC');
+        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $contains . ')', 'DESC');
+        $otherFieldConditions = [];
+        foreach (array_diff($this->getSearchableResourceFields(), ['pagetitle']) as $field) {
+            $otherFieldConditions[] = '`modResource`.`' . $field . '` LIKE ' . $contains;
+        }
+        $c->sortby('(' . implode(' OR ', $otherFieldConditions) . ')', 'DESC');
         if ($this->searchInContent()) {
-            $c->sortby('(`modResource`.`content` LIKE ' . $qContains . ')', 'DESC');
+            $c->sortby('(`modResource`.`content` LIKE ' . $contains . ')', 'DESC');
         }
         $c->sortby('(' . $this->getTvValueMatchCondition() . ')', 'DESC');
         $c->sortby('modResource.createdon', 'DESC');
@@ -241,16 +241,12 @@ class Search extends Processor
     protected function searchResources()
     {
         $contextKeys = $this->getResourceContextKeys();
-        $criteria = $this->buildResourceSearchCriteria($contextKeys);
 
         $c = $this->modx->newQuery(modResource::class);
         $c->leftJoin(modTemplate::class, 'modTemplate', 'modResource.template = modTemplate.id');
-        $this->applyResourceTvJoin($c);
-        $c->distinct();
         $c->select($this->modx->getSelectColumns(modResource::class, 'modResource'));
         $c->select('modTemplate.icon as icon');
-        $c->where($criteria['search'], $criteria['context']);
-        $c->where($this->getTvValueMatchCondition(), xPDOQuery::SQL_OR);
+        $c->where($this->getResourceSearchWhere($contextKeys));
         $this->applyResourceSearchSortBy($c);
         $c->limit($this->getMaxResults());
 
@@ -272,10 +268,10 @@ class Search extends Processor
         $c = $this->modx->newQuery($class);
         $querySearch = [
             $nameField . ':LIKE' => '%' . $this->query . '%',
-            'OR:' . $descriptionField . ':LIKE' => '%' . $this->query . '%',
+            'OR:' . $descriptionField . ':LIKE' => '%' . $this->query .'%',
         ];
         if ($this->searchInContent() && !empty($contentField)) {
-            $querySearch['OR:' . $contentField . ':LIKE'] = '%' . $this->query . '%';
+            $querySearch['OR:' . $contentField . ':LIKE'] = '%' . $this->query .'%';
         }
         $querySearch['OR:id:='] = $this->query;
         $c->where($querySearch);
@@ -310,8 +306,8 @@ class Search extends Processor
         $c->leftJoin(modUserProfile::class, 'Profile');
         $c->where([
             'username:LIKE' => '%' . $this->query . '%',
-            'OR:Profile.fullname:LIKE' => '%' . $this->query . '%',
-            'OR:Profile.email:LIKE' => '%' . $this->query . '%',
+            'OR:Profile.fullname:LIKE' => '%' . $this->query .'%',
+            'OR:Profile.email:LIKE' => '%' . $this->query .'%',
             'OR:id:=' => $this->query,
         ]);
 
@@ -325,7 +321,7 @@ class Search extends Processor
         foreach ($collection as $record) {
             $this->results[] = [
                 'name' => $record->get('username'),
-                'description' => $record->get('fullname') . ' / ' . $record->get('email'),
+                'description' => $record->get('fullname') .' / '. $record->get('email'),
                 '_action' => 'security/user/update&id=' . $record->get('internalKey'),
                 'type' => static::TYPE_USER . 's',
             ];
