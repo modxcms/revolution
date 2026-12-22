@@ -3,7 +3,9 @@
 /**
  * Add chunk_debug_placeholders system setting (default off).
  *
+ * @var modInstallVersion $this
  * @var modX $modx
+ * @package setup
  */
 
 use MODX\Revolution\modSystemSetting;

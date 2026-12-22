@@ -296,13 +296,6 @@ class modX extends xPDO {
     private $_deprecations = [];
 
     /**
-     * When true, getChunk() skips chunk_debug_placeholders injection (used by parseChunk).
-     *
-     * @var bool
-     */
-    private $suppressChunkDebugPlaceholders = false;
-
-    /**
      * Harden the environment against common security flaws.
      *
      * @static
@@ -1999,21 +1992,35 @@ class modX extends xPDO {
      * @return string The processed output of the Chunk.
      */
     public function getChunk($chunkName, array $properties= []) {
-        $output= '';
+        return $this->processChunk($chunkName, $properties, true);
+    }
+
+    /**
+     * Process and return the output from a Chunk by name.
+     *
+     * @param string $chunkName The name of the chunk.
+     * @param array $properties An associative array of properties to process the Chunk with.
+     * @param bool $injectDebug Whether the chunk debug placeholders should be injected when enabled.
+     * @return string The processed output of the Chunk.
+     */
+    private function processChunk($chunkName, array $properties, $injectDebug)
+    {
+        $output = '';
         if ($this->getParser()) {
-            $chunk= $this->parser->getElement(modChunk::class, $chunkName);
+            $chunk = $this->parser->getElement(modChunk::class, $chunkName);
             if ($chunk instanceof modChunk) {
                 $chunk->setCacheable(false);
-                if (
-                    !$this->suppressChunkDebugPlaceholders
-                    && (bool) $this->getOption('chunk_debug_placeholders', null, false)
-                ) {
-                    $debug = $this->buildChunkDebugPlaceholders($chunkName, $chunk, $properties);
+                if ($injectDebug && (bool) $this->getOption('chunk_debug_placeholders', null, false)) {
+                    $debug = $this->buildChunkDebugPlaceholders(
+                        $this->parser->realname($chunkName),
+                        $chunk,
+                        $chunk->getProperties($properties)
+                    );
                     $properties['this.name'] = $debug['name'];
                     $properties['this.id'] = $debug['id'];
                     $properties['this.placeholders'] = $debug['placeholders'];
                 }
-                $output= $chunk->process($properties);
+                $output = $chunk->process($properties);
             }
         }
         return $output;
@@ -2032,25 +2039,25 @@ class modX extends xPDO {
     public function parseChunk($chunkName, $chunkArr, $prefix='[[+', $suffix=']]') {
         $this->deprecated('3.0.0', 'Use $modx->getChunk instead');
         $debugEnabled = (bool) $this->getOption('chunk_debug_placeholders', null, false);
-        // Suppress debug injection in getChunk(): it would resolve [[+this.*]]
-        // against an empty property bag before $chunkArr is applied below.
-        $this->suppressChunkDebugPlaceholders = true;
-        try {
-            $chunk = $this->getChunk($chunkName);
-        } finally {
-            $this->suppressChunkDebugPlaceholders = false;
-        }
+        // Do not inject debug placeholders from getChunk(): [[+this.*]] would be
+        // resolved against an empty property bag before $chunkArr is applied below.
+        $chunk = $this->processChunk($chunkName, [], false);
         if (!empty($chunk) || $chunk === '0') {
             if (is_array($chunkArr)) {
                 if ($debugEnabled) {
-                    $chunkObj = $this->getParser() ? $this->parser->getElement(modChunk::class, $chunkName) : null;
-                    $debug = $this->buildChunkDebugPlaceholders($chunkName, $chunkObj, $chunkArr);
+                    $chunkObj = $this->parser->getElement(modChunk::class, $chunkName);
+                    $chunkObj = $chunkObj instanceof modChunk ? $chunkObj : null;
+                    $debug = $this->buildChunkDebugPlaceholders(
+                        $this->parser->realname($chunkName),
+                        $chunkObj,
+                        $chunkObj instanceof modChunk ? $chunkObj->getProperties($chunkArr) : $chunkArr
+                    );
                     $chunkArr['this.name'] = $debug['name'];
                     $chunkArr['this.id'] = $debug['id'];
                     $chunkArr['this.placeholders'] = $debug['placeholders'];
                 }
                 foreach ($chunkArr as $key => $value) {
-                    $chunk = str_replace($prefix.$key.$suffix, $value, $chunk);
+                    $chunk = str_replace($prefix . $key . $suffix, $value, $chunk);
                 }
             }
         }
@@ -2067,11 +2074,14 @@ class modX extends xPDO {
      */
     private function buildChunkDebugPlaceholders(string $chunkName, ?modChunk $chunk, array $source): array
     {
+        $id = ($chunk instanceof modChunk) ? $chunk->get('id') : null;
+        $dump = htmlspecialchars(print_r($source, true), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
         return [
-            'name' => $chunkName,
-            'id' => ($chunk instanceof modChunk) ? $chunk->get('id') : '',
-            // Escape so debug dumps do not inject markup when rendered in HTML.
-            'placeholders' => htmlspecialchars(print_r($source, true), ENT_QUOTES, 'UTF-8'),
+            'name' => htmlspecialchars($chunkName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            'id' => $id ?? '',
+            // Neutralize tag delimiters: placeholder values are parsed again, so a dumped
+            // [[...]] would execute instead of being displayed.
+            'placeholders' => str_replace(['[[', ']]'], ['&#91;&#91;', '&#93;&#93;'], $dump),
         ];
     }
 
