@@ -185,6 +185,9 @@ $_lang['setting_cache_scripts_desc'] = 'When enabled, MODX will cache all Script
 $_lang['setting_cache_system_settings'] = 'Enable System Setting Cache';
 $_lang['setting_cache_system_settings_desc'] = 'When enabled, system settings will be cached to reduce load times. MODX recommends leaving this on.';
 
+$_lang['setting_chunk_debug_placeholders'] = 'Chunk Debug Placeholders';
+$_lang['setting_chunk_debug_placeholders_desc'] = 'When enabled, chunks rendered through $modx->getChunk() or parseChunk() receive [[+this.name]], [[+this.id]], and [[+this.placeholders]] for debugging. May expose sensitive values; use in development only.';
+
 $_lang['setting_clear_cache_refresh_trees'] = 'Refresh Trees on Site Cache Clear';
 $_lang['setting_clear_cache_refresh_trees_desc'] = 'When enabled, will refresh the trees after clearing the site cache.';
 
