@@ -607,6 +607,7 @@ class modX extends xPDO {
             }
             $this->_initSession($options);
             $this->_initErrorHandler($options);
+            $this->_initError();
             $this->_initHttpClient();
             $this->_initCulture($options);
 
@@ -1640,7 +1641,7 @@ class modX extends xPDO {
             } elseif (strpos(strtolower($src), "<script") !== false) {
                 $this->sjscripts[count($this->sjscripts)]= $src;
             } else {
-                $this->sjscripts[count($this->sjscripts)]= '<script src="' . $src . '"></script>';
+                $this->sjscripts[count($this->sjscripts)] = '<script src="' . $src . '"></script>';
             }
         }
     }
@@ -1663,7 +1664,7 @@ class modX extends xPDO {
         } elseif (strpos(strtolower($src), "<script") !== false) {
             $this->jscripts[count($this->jscripts)]= $src;
         } else {
-            $this->jscripts[count($this->jscripts)]= '<script src="' . $src . '"></script>';
+            $this->jscripts[count($this->jscripts)] = '<script src="' . $src . '"></script>';
         }
     }
 
@@ -2799,6 +2800,20 @@ class modX extends xPDO {
         } catch (\Exception $exception) {
             $this->log(modX::LOG_LEVEL_ERROR, 'Error handler not found: ' . $exception->getMessage());
         }
+    }
+
+    /**
+     * Loads the modError instance for validation/response errors (e.g. processors).
+     */
+    // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- matches the existing _init* methods
+    protected function _initError()
+    {
+        $error = $this->services->has('error') ? $this->services->get('error') : null;
+        if (!$error instanceof modError) {
+            $error = $this->error instanceof modError ? $this->error : new modError($this);
+            $this->services->add('error', $error);
+        }
+        $this->error = $error;
     }
 
     protected function _initHttpClient()

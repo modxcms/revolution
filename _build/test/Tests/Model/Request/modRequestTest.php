@@ -152,8 +152,38 @@ class modRequestTest extends MODxTestCase {
      * Test the loadErrorHandler method
      */
     public function testLoadErrorHandler() {
-        $this->request->loadErrorHandler();
-        $this->assertInstanceOf(modError::class, $this->modx->error,'modRequest.loadErrorHandler did not load a modError-derivative class!');
+        $servicesHadError = $this->modx->services->has('error');
+        $servicesError = $servicesHadError ? $this->modx->services->get('error') : null;
+        $originalError = $this->modx->error;
+        $this->modx->error = null;
+        try {
+            $this->request->loadErrorHandler();
+            $this->assertInstanceOf(
+                modError::class,
+                $this->modx->error,
+                'modRequest.loadErrorHandler did not load a modError-derivative class!'
+            );
+            $this->assertSame(
+                $this->modx->error,
+                $this->modx->services->get('error'),
+                'modRequest.loadErrorHandler did not register the error instance in the services container!'
+            );
+
+            $loaded = $this->modx->error;
+            $this->request->loadErrorHandler();
+            $this->assertSame(
+                $loaded,
+                $this->modx->error,
+                'modRequest.loadErrorHandler must keep an existing modError instance!'
+            );
+        } finally {
+            $this->modx->error = $originalError;
+            if ($servicesHadError) {
+                $this->modx->services->add('error', $servicesError);
+            } else {
+                $this->modx->services->offsetUnset('error');
+            }
+        }
     }
 
     /**

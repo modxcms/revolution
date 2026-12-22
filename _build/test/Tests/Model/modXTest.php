@@ -12,6 +12,7 @@
 namespace MODX\Revolution\Tests\Model;
 
 use MODX\Revolution\modCacheManager;
+use MODX\Revolution\Error\modError;
 use MODX\Revolution\modLexiconEntry;
 use MODX\Revolution\modParser;
 use MODX\Revolution\modX;
@@ -518,5 +519,37 @@ class modXTest extends MODxTestCase
             [6, null, [], [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]],
             [22, 2, ['context' => 'custom'], [23, 24]]
         ];
+    }
+
+    /**
+     * Ensure _initError registers a modError instance in the services container.
+     */
+    public function testInitError()
+    {
+        $servicesHadError = $this->modx->services->has('error');
+        $servicesError = $servicesHadError ? $this->modx->services->get('error') : null;
+        $originalError = $this->modx->error;
+        try {
+            $this->modx->services->offsetUnset('error');
+            $this->modx->error = null;
+
+            $method = new \ReflectionMethod($this->modx, '_initError');
+            $method->setAccessible(true);
+            $method->invoke($this->modx);
+
+            $this->assertInstanceOf(modError::class, $this->modx->error);
+            $this->assertSame($this->modx->error, $this->modx->services->get('error'));
+
+            $initialized = $this->modx->error;
+            $method->invoke($this->modx);
+            $this->assertSame($initialized, $this->modx->error, '_initError must keep an existing modError instance');
+        } finally {
+            $this->modx->error = $originalError;
+            if ($servicesHadError) {
+                $this->modx->services->add('error', $servicesError);
+            } else {
+                $this->modx->services->offsetUnset('error');
+            }
+        }
     }
 }
