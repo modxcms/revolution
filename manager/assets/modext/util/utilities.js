@@ -132,8 +132,10 @@ MODx.util.getFilePublicUrl = function(data = {}) {
             ? MODx.config.site_url
             : '/';
         const anchor = document.createElement('a');
-        anchor.href = url.charAt(0) === '/' ? url : site.replace(/\/?$/, '/') + url;
-        url = `${anchor.protocol}//${anchor.host}${anchor.pathname}`;
+        anchor.href = site;
+        const sitePath = anchor.pathname.replace(/\/?$/, '/');
+        url = `${anchor.protocol}//${anchor.host}`
+            + (url.charAt(0) === '/' ? url : sitePath + url);
     }
 
     return MODx.util.encodeUrlPath(url);
