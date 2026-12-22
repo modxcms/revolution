@@ -64,7 +64,7 @@ class modUserGroup extends modPrincipal
 
         $removed = parent::remove($ancestors);
 
-        if ($this->xpdo instanceof modX) {
+        if ($removed && $this->xpdo instanceof modX) {
             $this->xpdo->invokeEvent('OnUserGroupRemove', [
                 'usergroup' => &$this,
                 'ancestors' => $ancestors,

@@ -16,6 +16,17 @@ use xPDO\xPDO;
  */
 abstract class modPrincipal extends xPDOSimpleObject
 {
+    /**
+     * Classes that can hold ACL rows for a principal when none is configured in principal_targets.
+     */
+    private const DEFAULT_PRINCIPAL_TARGETS = [
+        modAccessContext::class,
+        modAccessResourceGroup::class,
+        modAccessCategory::class,
+        \MODX\Revolution\Sources\modAccessMediaSource::class,
+        modAccessNamespace::class,
+    ];
+
     /** @var modX|xPDO $xpdo */
     public $xpdo;
 
@@ -29,75 +40,135 @@ abstract class modPrincipal extends xPDOSimpleObject
 
     /**
      * Overrides xPDOObject::remove to delete ACL records before removing the principal.
-     * modAccess is abstract and has no table; xPDO cannot cascade-delete it, so we delete
-     * from each concrete principal_target table by principal_class and principal.
+     *
+     * modAccess is abstract and has no table, so xPDO cannot cascade-delete it; the ACL
+     * rows are removed from every concrete modAccess table instead. The whole operation
+     * runs in a transaction that is only owned by the outermost remove() call, since
+     * removing a user group cascades into its child groups.
      *
      * {@inheritDoc}
      */
     public function remove(array $ancestors = [])
     {
-        $principalClass = get_class($this);
-        $principalId = $this->get('id');
-        $targets = $this->getPrincipalRemovalTargets();
+        $principalId = (int) $this->get('id');
+        if (!$principalId) {
+            return parent::remove($ancestors);
+        }
 
-        if (!$this->xpdo->beginTransaction()) {
+        $ownsTransaction = !($this->xpdo->pdo && $this->xpdo->pdo->inTransaction());
+        if ($ownsTransaction && !$this->xpdo->beginTransaction()) {
             return false;
         }
 
-        foreach ($targets as $target) {
-            $fields = $this->xpdo->getFields($target);
-            $hasPrincipalFields = is_array($fields)
-                && array_key_exists('principal_class', $fields)
-                && array_key_exists('principal', $fields);
-            if (!$hasPrincipalFields) {
-                continue;
+        try {
+            $principalClasses = $this->getPrincipalClasses();
+            foreach ($this->getPrincipalRemovalTargets() as $target) {
+                $fields = $this->xpdo->getFields($target);
+                if (
+                    !is_array($fields)
+                    || !array_key_exists('principal_class', $fields)
+                    || !array_key_exists('principal', $fields)
+                ) {
+                    continue;
+                }
+                if (empty($this->xpdo->getTableName($target))) {
+                    continue;
+                }
+                $removed = $this->xpdo->removeCollection($target, [
+                    'principal_class:IN' => $principalClasses,
+                    'principal' => $principalId,
+                ]);
+                if ($removed === false) {
+                    if ($ownsTransaction) {
+                        $this->xpdo->rollBack();
+                    }
+                    return false;
+                }
             }
-            $tableName = $this->xpdo->getTableName($target);
-            if (empty($tableName)) {
-                continue;
-            }
-            $principalClassField = $this->xpdo->escape('principal_class');
-            $principalField = $this->xpdo->escape('principal');
-            $quotedClass = $this->xpdo->quote($principalClass);
-            $principalIdInt = (int) $principalId;
-            $sql = "DELETE FROM {$tableName} WHERE {$principalClassField} = {$quotedClass} "
-                . "AND {$principalField} = {$principalIdInt}";
-            if ($this->xpdo->query($sql) === false) {
-                $this->xpdo->rollBack();
 
+            if (!parent::remove($ancestors)) {
+                if ($ownsTransaction) {
+                    $this->xpdo->rollBack();
+                }
                 return false;
             }
+
+            if ($ownsTransaction && !$this->xpdo->commit()) {
+                $this->xpdo->rollBack();
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            if ($ownsTransaction && $this->xpdo->pdo && $this->xpdo->pdo->inTransaction()) {
+                $this->xpdo->rollBack();
+            }
+            throw $e;
         }
-
-        if (!parent::remove($ancestors)) {
-            $this->xpdo->rollBack();
-
-            return false;
-        }
-
-        return $this->xpdo->commit();
     }
 
     /**
-     * Built-in ACL targets plus any configured in the principal_targets setting.
+     * Class names a principal can be stored under in an ACL's principal_class column.
+     *
+     * Objects are instantiated as platform subclasses (e.g. MODX\Revolution\mysql\modUserGroup)
+     * while ACL rows store the domain class, optionally a derivative recorded in class_key.
+     * Ancestors are included so ACL rows written for a parent or derivative class still match.
+     *
+     * @return string[]
+     */
+    protected function getPrincipalClasses(): array
+    {
+        $classes = [];
+        $classKey = (string) $this->get('class_key');
+        if ($classKey !== '') {
+            $classes[$classKey] = $classKey;
+        }
+        $platformNamespace = '\\' . $this->xpdo->getOption('dbtype') . '\\';
+        $domainClass = str_replace($platformNamespace, '\\', get_class($this));
+        $classes[$domainClass] = $domainClass;
+        foreach ($this->xpdo->getAncestry($domainClass) as $ancestor) {
+            if ($ancestor !== modPrincipal::class && is_subclass_of($ancestor, modPrincipal::class)) {
+                $classes[$ancestor] = $ancestor;
+            }
+        }
+
+        return array_values($classes);
+    }
+
+    /**
+     * Every concrete ACL class, plus any extra class configured in principal_targets.
      *
      * @return string[]
      */
     protected function getPrincipalRemovalTargets(): array
     {
-        $defaultTargets = [
-            modAccessContext::class,
-            modAccessResourceGroup::class,
-            modAccessCategory::class,
-            \MODX\Revolution\Sources\modAccessMediaSource::class,
-            modAccessNamespace::class,
-        ];
-        $configuredTargets = array_map('trim', explode(',', (string) $this->xpdo->getOption('principal_targets', null, '')));
-        $configuredTargets = array_filter($configuredTargets, static function ($target) {
-            return $target !== '';
-        });
+        $targets = $this->xpdo->getDescendants(modAccess::class);
+        if (!is_array($targets)) {
+            $targets = [];
+        }
 
-        return array_values(array_unique(array_merge($defaultTargets, $configuredTargets)));
+        return array_values(array_unique(array_merge(
+            self::DEFAULT_PRINCIPAL_TARGETS,
+            $targets,
+            $this->getConfiguredPrincipalTargets()
+        )));
+    }
+
+    /**
+     * ACL classes configured in the principal_targets setting.
+     *
+     * @return string[]
+     */
+    protected function getConfiguredPrincipalTargets(): array
+    {
+        $targets = array_map(
+            'trim',
+            explode(',', (string) $this->xpdo->getOption('principal_targets', null, ''))
+        );
+
+        return array_values(array_filter($targets, static function ($target) {
+            return $target !== '';
+        }));
     }
 
     /**
@@ -131,10 +202,10 @@ abstract class modPrincipal extends xPDOSimpleObject
     {
         $context = !empty($context) ? $context : $this->xpdo->context->get('key');
         if (!is_array($targets) || empty($targets)) {
-            $defaultPrincipalTargets = 'MODX\\Revolution\\modAccessContext,'
-                . 'MODX\\Revolution\\modAccessResourceGroup,MODX\\Revolution\\modAccessCategory,'
-                . 'MODX\\Revolution\\Sources\\modAccessMediaSource,MODX\\Revolution\\modAccessNamespace';
-            $targets = array_map('trim', explode(',', $this->xpdo->getOption('principal_targets', null, $defaultPrincipalTargets)));
+            $targets = $this->getConfiguredPrincipalTargets();
+            if (empty($targets)) {
+                $targets = self::DEFAULT_PRINCIPAL_TARGETS;
+            }
         }
         $this->loadAttributes($targets, $context, $reload);
 
