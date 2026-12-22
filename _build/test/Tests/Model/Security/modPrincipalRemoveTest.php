@@ -124,7 +124,10 @@ class modPrincipalRemoveTest extends MODxTestCase
         $this->assertTrue($loaded->remove(), 'Removing the user failed.');
 
         $this->assertNull($this->modx->getObject(modUser::class, $user->get('id')), 'The user was not removed.');
-        $this->assertNotNull($this->modx->getObject(modAccessContext::class, $acl->get('id')), 'The ACL of the group must survive the user removal.');
+        $this->assertNotNull(
+            $this->modx->getObject(modAccessContext::class, $acl->get('id')),
+            'The ACL of the group must survive the user removal.'
+        );
     }
 
     /**
@@ -139,7 +142,10 @@ class modPrincipalRemoveTest extends MODxTestCase
         $this->assertTrue($loaded->remove(), 'Removing the group failed.');
 
         $this->assertNull($this->modx->getObject(modUserGroup::class, $group->get('id')), 'The group was not removed.');
-        $this->assertNull($this->modx->getObject(modAccessContext::class, $acl->get('id')), 'The ACL of the group was not removed.');
+        $this->assertNull(
+            $this->modx->getObject(modAccessContext::class, $acl->get('id')),
+            'The ACL of the group was not removed.'
+        );
     }
 
     /**
@@ -155,10 +161,22 @@ class modPrincipalRemoveTest extends MODxTestCase
         $loaded = $this->modx->getObject(modUserGroup::class, $parent->get('id'));
         $this->assertTrue($loaded->remove(), 'Removing the parent group failed.');
 
-        $this->assertNull($this->modx->getObject(modUserGroup::class, $parent->get('id')), 'The parent group was not removed.');
-        $this->assertNull($this->modx->getObject(modUserGroup::class, $child->get('id')), 'The child group was not removed.');
-        $this->assertNull($this->modx->getObject(modAccessContext::class, $parentAcl->get('id')), 'The ACL of the parent group was not removed.');
-        $this->assertNull($this->modx->getObject(modAccessContext::class, $childAcl->get('id')), 'The ACL of the child group was not removed.');
+        $this->assertNull(
+            $this->modx->getObject(modUserGroup::class, $parent->get('id')),
+            'The parent group was not removed.'
+        );
+        $this->assertNull(
+            $this->modx->getObject(modUserGroup::class, $child->get('id')),
+            'The child group was not removed.'
+        );
+        $this->assertNull(
+            $this->modx->getObject(modAccessContext::class, $parentAcl->get('id')),
+            'The ACL of the parent group was not removed.'
+        );
+        $this->assertNull(
+            $this->modx->getObject(modAccessContext::class, $childAcl->get('id')),
+            'The ACL of the child group was not removed.'
+        );
     }
 
     /**
@@ -191,7 +209,13 @@ class modPrincipalRemoveTest extends MODxTestCase
 
         $group->remove();
 
-        $this->assertNull($this->modx->getObject(modAccessContext::class, $groupAcl->get('id')), 'The ACL of the group was not removed.');
-        $this->assertNotNull($this->modx->getObject(modAccessContext::class, $otherAcl->get('id')), 'The ACL of another principal class was deleted.');
+        $this->assertNull(
+            $this->modx->getObject(modAccessContext::class, $groupAcl->get('id')),
+            'The ACL of the group was not removed.'
+        );
+        $this->assertNotNull(
+            $this->modx->getObject(modAccessContext::class, $otherAcl->get('id')),
+            'The ACL of another principal class was deleted.'
+        );
     }
 }
