@@ -15,11 +15,14 @@
     <testsuites>
         <testsuite name="Setup">
             <file>Tests/modXSetupTest.php</file>
+            <directory>Tests/Setup</directory>
         </testsuite>
         <testsuite name="Model">
             <file>Tests/Model/modXTest.php</file>
             <file>Tests/Model/modXInvokeEventTest.php</file>
             <file>Tests/Model/modXLoggingTest.php</file>
+            <file>Tests/Model/modXSessionTest.php</file>
+            <file>Tests/Model/modSessionHandlerTest.php</file>
             <file>Tests/Model/modParserTest.php</file>
             <directory>Tests/Model/Dashboard</directory>
             <directory>Tests/Model/Element</directory>
@@ -47,6 +50,8 @@
             <directory>Tests/Processors/Context</directory>
             <directory>Tests/Processors/Element</directory>
             <directory>Tests/Processors/Resource</directory>
+            <directory>Tests/Processors/Security</directory>
+            <directory>Tests/Processors/System</directory>
         </testsuite>
         <testsuite name="Transport">
             <directory>Tests/Transport</directory>

@@ -17,6 +17,7 @@ use MODX\Revolution\Processors\Security\User\Update;
 use MODX\Revolution\Processors\Security\User\Validation;
 use MODX\Revolution\Registry\modDbRegister;
 use MODX\Revolution\Registry\modRegistry;
+use MODX\Revolution\Security\PasswordResetToken;
 
 /**
  * Loads the login screen
@@ -262,12 +263,15 @@ class SecurityLoginManagerController extends modManagerController
         // Handle new password form
         if (!empty($_GET['modhash'])) {
             $hash = $this->modx->sanitizeString($_GET['modhash']);
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', modRegistry::class)
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
-            $registry->subscribe('/pwd/change/' . $hash);
-            if (!empty($registry->read(['poll_limit' => 1, 'remove_read' => false]))) {
+            $registry->subscribe('/pwd/change/' . $key);
+            $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
+            $value = !empty($record) ? reset($record) : null;
+            if ($value !== null && PasswordResetToken::verify($this->modx, '/pwd/change/', $key, $value) !== null) {
                 $this->scriptProperties['modhash'] = $this->modx->sanitizeString($hash);
                 // Reassign lexicons to smarty so we could use system setting here
                 $this->placeholders['_lang']['login_new_password_note'] = $this->modx->lexicon('login_new_password_note', [
@@ -290,16 +294,18 @@ class SecurityLoginManagerController extends modManagerController
 
         if (!empty($_GET['magiclink'])) {
             $hash = $this->modx->sanitizeString($_GET['magiclink']);
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', 'registry.modRegistry')
                 ->getRegister('user', 'registry.modDbRegister');
             $registry->connect();
-            $registry->subscribe('/pwd/magiclink/' . $hash);
+            $registry->subscribe('/pwd/magiclink/' . $key);
 
             $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
+            $value = !empty($record) ? reset($record) : null;
 
             /** @var modUser $user */
-            if (empty($record) || !$user = $this->modx->getObject(modUser::class, ['username' => reset($record)])) {
+            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/magiclink/', $key, $value)) {
                 $this->modx->smarty->assign('error_message', $this->modx->lexicon('login_magiclink_err'));
 
                 return;
@@ -311,7 +317,7 @@ class SecurityLoginManagerController extends modManagerController
             $this->modx->lexicon->load('core:user');
 
             // create a temporary password and immediately use it once to login with the standard method
-            $password = uniqid("tmp-password-", true);
+            $password = "tmp-password-" . bin2hex(random_bytes(16));
             $user->set('password', $password);
             $user->save();
 
@@ -410,14 +416,16 @@ class SecurityLoginManagerController extends modManagerController
     {
         $hash = $this->modx->sanitizeString($this->scriptProperties['modhash']);
         if (!empty($hash)) {
+            $key = PasswordResetToken::storageKey($hash);
             /** @var modDbRegister $registry */
             $registry = $this->modx->getService('registry', modRegistry::class)
                 ->getRegister('user', modDbRegister::class);
             $registry->connect();
-            $registry->subscribe('/pwd/change/' . $hash);
+            $registry->subscribe('/pwd/change/' . $key);
             $record = $registry->read(['poll_limit' => 1, 'remove_read' => false]);
+            $value = !empty($record) ? reset($record) : null;
             /** @var modUser $user */
-            if (empty($record) || !$user = $this->modx->getObject(modUser::class, ['username' => reset($record)])) {
+            if ($value === null || !$user = PasswordResetToken::verify($this->modx, '/pwd/change/', $key, $value)) {
                 $this->modx->smarty->assign('error_message', $this->modx->lexicon('login_activation_key_err'));
 
                 return;
@@ -530,7 +538,7 @@ class SecurityLoginManagerController extends modManagerController
      */
     private function setActivationHash($user, $ttl = 86400, $topic = '/pwd/change/')
     {
-        $hash = md5(uniqid(md5($user->get('email') . '/' . $user->get('id')), true));
+        $hash = bin2hex(random_bytes(32));
 
         /** @var modRegistry $registry */
         $registry = $this->modx->getService('registry', modRegistry::class);
@@ -539,8 +547,9 @@ class SecurityLoginManagerController extends modManagerController
         $register->connect();
         $register->subscribe($topic);
 
+        $key = PasswordResetToken::storageKey($hash);
         $register->send($topic, [
-            $hash => $user->get('username')
+            $key => PasswordResetToken::sign($user, $topic, $key)
         ], [
             'ttl' => $ttl
         ]);

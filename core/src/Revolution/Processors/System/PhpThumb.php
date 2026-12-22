@@ -11,6 +11,7 @@
 
 namespace MODX\Revolution\Processors\System;
 
+use League\Flysystem\FilesystemException;
 use MODX\Revolution\File\modFileHandler;
 use MODX\Revolution\modPhpThumb;
 use MODX\Revolution\Processors\Processor;
@@ -29,6 +30,27 @@ class PhpThumb extends Processor
 
     /** @var modMediaSource|modFileMediaSource $source */
     public $source;
+
+    /**
+     * Thumbnails may only be generated for users authenticated in the current context.
+     *
+     * @return bool
+     */
+    public function checkPermissions()
+    {
+        $contextKey = $this->modx->context->get('key');
+
+        return !empty($this->modx->user->getUserToken($contextKey))
+            && $this->modx->user->isAuthenticated($contextKey);
+    }
+
+    /**
+     * @return array
+     */
+    public function getLanguageTopics()
+    {
+        return ['source'];
+    }
 
     /**
      * @return bool
@@ -61,21 +83,30 @@ class PhpThumb extends Processor
         }
         $this->unsetProperty('src');
 
-        $this->getSource($this->getProperty('source'));
-        if ($this->source === null) {
-            $this->failure($this->modx->lexicon('source_err_nf'));
+        if (!$this->getSource($this->getProperty('source'))) {
+            return $this->failure($this->modx->lexicon('source_err_nf'));
+        }
+        if (!$this->source->checkPolicy('view')) {
+            return $this->failure($this->modx->lexicon('permission_denied'));
         }
         $this->unsetProperty('source');
 
+        $path = $src;
         $src = $this->source->prepareSrcForThumb($src);
         if (empty($src)) {
             return '';
         }
 
-        if (strtolower(pathinfo($src, PATHINFO_EXTENSION)) === 'svg') {
-            /* Skip thumbnail generation for svg and output the file directly */
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+            /* Skip thumbnail generation for svg and output the file directly, read through the source */
+            $svg = $this->readSvg($path);
+            if ($svg === null) {
+                return '';
+            }
             header('Content-Type: image/svg+xml');
-            echo file_get_contents($src);
+            header('X-Content-Type-Options: nosniff');
+            header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+            echo $svg;
             return '';
         }
 
@@ -120,6 +151,21 @@ class PhpThumb extends Processor
         $this->source->initialize();
 
         return $this->source;
+    }
+
+    /**
+     * Read an SVG file through the media source filesystem
+     * @param string $path The path of the file, relative to the source
+     * @return string|null The file contents, or null if it cannot be read
+     */
+    public function readSvg($path)
+    {
+        try {
+            return $this->source->getFilesystem()->read($path);
+        } catch (FilesystemException $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, $e->getMessage());
+            return null;
+        }
     }
 
     /**

@@ -131,8 +131,7 @@ class modFileRegister extends modRegister
             $iteration++;
             foreach ($this->subscriptions as $subIdx => $topic) {
                 $topicMessages = [];
-                $topicDirectory = $this->directory;
-                $topicDirectory .= $topic[0] == '/' ? substr($topic, 1) : $topic;
+                $topicDirectory = $this->directory . ltrim($this->sanitizePath($topic), '/');
                 if (is_dir($topicDirectory)) {
                     $dirListing = $this->getSortedDirectoryListing($topicDirectory);
                     if (!empty($dirListing)) {
@@ -264,7 +263,7 @@ class modFileRegister extends modRegister
         $topic = substr($topic, 1);
         if ($topicIdx !== false) {
             $messageType = isset($options['message_type']) ? $options['message_type'] : 'php';
-            $topicDirectory = $this->directory . $topic;
+            $topicDirectory = $this->directory . ltrim($this->sanitizePath($topic), '/');
             if ($topicDirectory[strlen($topicDirectory) - 1] != '/') {
                 $topicDirectory .= '/';
             }
@@ -281,7 +280,7 @@ class modFileRegister extends modRegister
                             $expires = isset($options['ttl']) && !empty($options['ttl']) ? time() + intval($options['ttl']) : 0;
                             $kill = isset($options['kill']) ? (bool)$options['kill'] : false;
                             if (!is_int($msgIdx)) {
-                                if (strpos($msgIdx, '../') !== false) {
+                                if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $msgIdx)) {
                                     $this->modx->log(modX::LOG_LEVEL_ERROR, "Directory traversal attempt in register message key; message skipped with key {$msgIdx}");
                                     break;
                                 }
@@ -315,12 +314,32 @@ class modFileRegister extends modRegister
     /**
      * Sanitize the specified path
      *
+     * Normalizes separators to forward slashes, collapses repeated separators,
+     * and removes any segment made up only of dots, so the result cannot
+     * traverse outside of the register directory. Leading and trailing
+     * slashes are preserved.
+     *
      * @param string $path The path to clean
      *
      * @return string The sanitized path
      */
     protected function sanitizePath($path)
     {
-        return preg_replace(["/\.*[\/|\\\]/i", "/[\/|\\\]+/i"], ['/', '/'], $path);
+        $path = str_replace(["\0", '\\'], ['', '/'], (string)$path);
+        $segments = array_filter(
+            explode('/', $path),
+            function ($segment) {
+                return $segment !== '' && trim($segment, '.') !== '';
+            }
+        );
+        $sanitized = implode('/', $segments);
+        if ($path !== '' && $path[0] === '/') {
+            $sanitized = '/' . $sanitized;
+        }
+        if ($sanitized !== '/' && $path !== '' && substr($path, -1) === '/') {
+            $sanitized .= '/';
+        }
+
+        return $sanitized;
     }
 }

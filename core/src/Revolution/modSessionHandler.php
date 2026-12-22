@@ -173,6 +173,35 @@ class modSessionHandler implements \SessionHandlerInterface
     }
 
     /**
+     * Checks whether a session record exists for an ID.
+     *
+     * PHP calls this when session.use_strict_mode is on, which is the default from PHP 8.6, to
+     * reject session IDs it did not issue, and to detect collisions with newly created IDs. It
+     * goes through _getSession() so subclasses that store sessions elsewhere are checked there.
+     *
+     * @param string $id The session ID to validate.
+     *
+     * @return bool True if a session record exists for the ID.
+     */
+    public function validateId($id): bool
+    {
+        return is_object($this->_getSession($id));
+    }
+
+    /**
+     * Creates a new session ID.
+     *
+     * Required alongside validateId() from PHP 8.6, and by SessionHandlerInterface in PHP 9.
+     *
+     * @return string A new session ID.
+     */
+    // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps -- name required by PHP
+    public function create_sid(): string
+    {
+        return session_create_id();
+    }
+
+    /**
      * Removes all sessions, logging out all users.
      *
      * @param modX $modx

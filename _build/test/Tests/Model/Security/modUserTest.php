@@ -142,4 +142,81 @@ class modUserTest extends MODxTestCase {
         $this->assertTrue($this->user->passwordMatches('boogles'));
         $this->assertFalse($this->user->passwordMatches('bugles'));
     }
+
+    /**
+     * The session token changes with the password and nothing else.
+     */
+    public function testSessionTokenChangesWithPassword()
+    {
+        $this->user->set('password', 'one-password');
+        $first = $this->user->getSessionToken();
+        $this->assertSame(1, preg_match('/^[a-f0-9]{64}$/', $first));
+        $this->assertSame($first, $this->user->getSessionToken());
+
+        $this->user->set('cachepwd', 'cache-value');
+        $this->assertSame($first, $this->user->getSessionToken());
+
+        $this->user->set('password', 'two-password');
+        $this->assertNotSame($first, $this->user->getSessionToken());
+    }
+
+    /**
+     * A context is authenticated only when its own copy of the token matches.
+     */
+    public function testIsSessionTokenValidPerContext()
+    {
+        $previous = isset($_SESSION) ? $_SESSION : null;
+        $_SESSION = [];
+
+        $this->assertFalse($this->user->isSessionTokenValid('web'));
+
+        $this->user->set('password', 'one-password');
+        $token = $this->user->getSessionToken();
+        $this->assertFalse($this->user->isSessionTokenValid('web'));
+
+        $_SESSION[modUser::SESSION_TOKENS_KEY] = [
+            'web' => $token,
+            'mgr' => 'different-token',
+        ];
+        $this->assertTrue($this->user->isSessionTokenValid('web'));
+        $this->assertFalse($this->user->isSessionTokenValid('mgr'));
+        $this->assertFalse($this->user->isSessionTokenValid(''));
+
+        if ($previous === null) {
+            unset($_SESSION);
+        } else {
+            $_SESSION = $previous;
+        }
+    }
+
+    /**
+     * After a password change, the current session keeps only its own contexts valid.
+     */
+    public function testRefreshSessionTokensUpdatesOnlyThisUsersContexts()
+    {
+        $previous = isset($_SESSION) ? $_SESSION : null;
+
+        $this->user->set('password', 'one-password');
+        $oldToken = $this->user->getSessionToken();
+        $_SESSION = [
+            'modx.user.contextTokens' => ['mgr' => 123456, 'web' => 654321],
+            modUser::SESSION_TOKENS_KEY => ['mgr' => $oldToken, 'web' => 'another-users-token'],
+        ];
+        $stolenSession = $_SESSION;
+
+        $this->user->set('password', 'two-password');
+        $this->user->refreshSessionTokens();
+
+        $this->assertTrue($this->user->isSessionTokenValid('mgr'));
+        $this->assertSame('another-users-token', $_SESSION[modUser::SESSION_TOKENS_KEY]['web']);
+
+        $_SESSION = $stolenSession;
+        $this->assertFalse($this->user->isSessionTokenValid('mgr'));
+
+        if ($previous === null) {
+            unset($_SESSION);
+        } else {
+            $_SESSION = $previous;
+        }
+    }
 }
