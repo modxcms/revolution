@@ -312,14 +312,19 @@ class modRequestTest extends MODxTestCase {
     /**
      * The stock install grants Anonymous the load policy on the web Context, so requests may load it.
      */
-    public function testCanLoadContextWithAnonymousAccess() {
-        $this->assertTrue($this->request->canLoadContext(), 'The web Context should be loadable with the stock Anonymous Load Only ACL.');
+    public function testCanLoadContextWithAnonymousAccess()
+    {
+        $this->assertTrue(
+            $this->request->canLoadContext(),
+            'The web Context should be loadable with the stock Anonymous Load Only ACL.'
+        );
     }
 
     /**
      * A Context whose load policy is denied must not be loadable.
      */
-    public function testCanLoadContextDenied() {
+    public function testCanLoadContextDenied()
+    {
         $context = $this->modx->context;
         $contextKey = $context->get('key');
         $context->setPolicies([
@@ -332,7 +337,10 @@ class modRequestTest extends MODxTestCase {
             ],
         ]);
         try {
-            $this->assertFalse($this->request->canLoadContext(), 'A Context with a denied load policy should not be loadable.');
+            $this->assertFalse(
+                $this->request->canLoadContext(),
+                'A Context with a denied load policy should not be loadable.'
+            );
         } finally {
             $context->setPolicies([]);
         }
@@ -341,13 +349,17 @@ class modRequestTest extends MODxTestCase {
     /**
      * An authenticated user without a Context policy keeps the public (Anonymous) access.
      */
-    public function testCanLoadContextFallsBackToAnonymousForAuthenticatedUser() {
+    public function testCanLoadContextFallsBackToAnonymousForAuthenticatedUser()
+    {
         $oldUser = $this->modx->user;
         $user = $this->modx->newObject(\MODX\Revolution\modUser::class);
         $user->fromArray(['id' => 424242, 'username' => 'unit-test-user'], '', true);
         $this->modx->user = $user;
         try {
-            $this->assertTrue($this->request->canLoadContext(), 'An authenticated user without a Context policy should keep the public Anonymous access.');
+            $this->assertTrue(
+                $this->request->canLoadContext(),
+                'An authenticated user without a Context policy should keep the public Anonymous access.'
+            );
         } finally {
             $this->modx->user = $oldUser;
         }
@@ -357,7 +369,8 @@ class modRequestTest extends MODxTestCase {
      * A user with an explicit Context ACL that does not grant load must be denied,
      * even when Anonymous can load the Context.
      */
-    public function testCanLoadContextKeepsExplicitDenialForAuthenticatedUser() {
+    public function testCanLoadContextKeepsExplicitDenialForAuthenticatedUser()
+    {
         $oldUser = $this->modx->user;
         $user = $this->modx->newObject(\MODX\Revolution\modUser::class);
         $user->fromArray(['id' => 424242, 'username' => 'unit-test-banned'], '', true);
@@ -373,7 +386,10 @@ class modRequestTest extends MODxTestCase {
         ]);
         $this->modx->user = $user;
         try {
-            $this->assertFalse($this->request->canLoadContext(), 'An explicit Context ACL without load must be honored even if Anonymous can load.');
+            $this->assertFalse(
+                $this->request->canLoadContext(),
+                'An explicit Context ACL without load must be honored even if Anonymous can load.'
+            );
         } finally {
             $this->modx->user = $oldUser;
         }
@@ -382,11 +398,15 @@ class modRequestTest extends MODxTestCase {
     /**
      * Without a Context there is nothing to load.
      */
-    public function testCanLoadContextWithoutContext() {
+    public function testCanLoadContextWithoutContext()
+    {
         $context = $this->modx->context;
         $this->modx->context = null;
         try {
-            $this->assertFalse($this->request->canLoadContext(), 'A missing Context should not be loadable.');
+            $this->assertFalse(
+                $this->request->canLoadContext(),
+                'A missing Context should not be loadable.'
+            );
         } finally {
             $this->modx->context = $context;
         }
