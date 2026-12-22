@@ -298,11 +298,14 @@ class modS3MediaSource extends modMediaSource
      */
     public function getObjectUrl($object = '')
     {
-        $properties = $this->getPropertyList();
+        if ($this->objectUrlBase === null) {
+            $properties = $this->getPropertyList();
+            $this->objectUrlBase = !empty($properties['url'])
+                ? rtrim($properties['url'], '/') . '/'
+                : false;
+        }
 
-        return !empty($properties['url'])
-            ? rtrim($properties['url'], '/') . '/' . $object
-            : false;
+        return $this->objectUrlBase !== false ? $this->objectUrlBase . $object : false;
     }
 
 
@@ -782,11 +785,13 @@ class modS3MediaSource extends modMediaSource
             'leaf' => true,
             'page' => $page,
             'size' => $size,
-            'menu' => $this->getListFileContextMenu($path, !empty($page)),
+            'menu' => [],
         ];
+        $file_list = array_merge($file_list, $this->getFileUrlAttributes($path, $bases));
         if ($this->visibility_files && $visibility) {
             $file_list['visibility'] = $visibility;
         }
+        $file_list['menu'] = $this->getListFileContextMenu($path, !empty($page), $file_list);
 
         return $file_list;
     }

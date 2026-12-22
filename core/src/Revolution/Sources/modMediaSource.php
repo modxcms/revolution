@@ -55,6 +55,11 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
     protected $ctx;
     /** @var array $properties */
     protected $properties = [];
+
+    /**
+     * @var string|bool|null Cached base object URL for this request (null until resolved).
+     */
+    protected $objectUrlBase = null;
     /** @var array $permissions */
     protected $permissions = [];
     /** @var array $errors */
@@ -1341,17 +1346,38 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
     /**
      * Get the absolute URL for a specified object.
      *
+     * The base URL is cached for the request: a directory listing asks for it once per file.
+     *
      * @param string $object
      *
      * @return bool|string
      */
     public function getObjectUrl($object = '')
     {
-        $properties = $this->getPropertyList();
+        if ($this->objectUrlBase === null) {
+            $properties = $this->getPropertyList();
+            $this->objectUrlBase = !empty($properties['baseUrl'])
+                ? rtrim($properties['baseUrl'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
+                : false;
+        }
 
-        return !empty($properties['baseUrl'])
-            ? rtrim($properties['baseUrl'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $object
-            : false;
+        return $this->objectUrlBase !== false ? $this->objectUrlBase . $object : false;
+    }
+
+    /**
+     * URL attributes exposed to the manager file browser and file tree.
+     *
+     * @param string $path
+     * @param array $bases
+     *
+     * @return array
+     */
+    protected function getFileUrlAttributes($path, array $bases)
+    {
+        return [
+            'urlExternal' => $this->getObjectUrl($path),
+            'urlAbsolute' => $bases['urlAbsolute'] . ltrim($path, DIRECTORY_SEPARATOR),
+        ];
     }
 
 
@@ -1919,10 +1945,9 @@ abstract class modMediaSource extends modAccessibleSimpleObject implements modMe
             'pathRelative' => $path,
             'directory' => $bases['path'],
             'url' => $bases['url'] . $path,
-            'urlExternal' => $this->getObjectUrl($path),
-            'urlAbsolute' => $bases['urlAbsoluteWithPath'] . ltrim($file_name, DIRECTORY_SEPARATOR),
             'file' => rawurlencode($fullPath . $path),
         ];
+        $file_list = array_merge($file_list, $this->getFileUrlAttributes($path, $bases));
         if ($this->visibility_files && $visibility) {
             $file_list['visibility'] = $visibility;
         }
@@ -1967,10 +1992,9 @@ QTIP;
         $editAction = $this->getEditActionId();
 
         $page = null;
-        if (!$this->isFileBinary($path)) {
-            $page = !empty($editAction)
-                ? '?a=' . $editAction . '&file=' . $path . '&wctx=' . $this->ctx->get('key') . '&source=' . $this->get('id')
-                : null;
+        if (!$this->isFileBinary($path) && !empty($editAction)) {
+            $page = '?a=' . $editAction . '&file=' . $path
+                . '&wctx=' . $this->ctx->get('key') . '&source=' . $this->get('id');
         }
 
         $width = $this->ctx->getOption('filemanager_image_width', 800);
@@ -1990,8 +2014,22 @@ QTIP;
         $preview = 0;
         if ($this->isFileImage($path, $image_extensions)) {
             $preview = 1;
-            $preview_image_info = $this->buildManagerImagePreview($path, $ext, $width, $height, $bases, $properties);
-            $thumb_image_info = $this->buildManagerImagePreview($path, $ext, $thumb_width, $thumb_height, $bases, $properties);
+            $preview_image_info = $this->buildManagerImagePreview(
+                $path,
+                $ext,
+                $width,
+                $height,
+                $bases,
+                $properties
+            );
+            $thumb_image_info = $this->buildManagerImagePreview(
+                $path,
+                $ext,
+                $thumb_width,
+                $thumb_height,
+                $bases,
+                $properties
+            );
             $original = $this->getImageDimensions($path, $ext);
         }
 
@@ -2033,11 +2071,13 @@ QTIP;
             'leaf' => true,
             'page' => $page,
             'size' => $size,
-            'menu' => $this->getListFileContextMenu($path, !empty($page)),
+            'menu' => [],
         ];
+        $file_list = array_merge($file_list, $this->getFileUrlAttributes($path, $bases));
         if ($this->visibility_files && $visibility) {
             $file_list['visibility'] = $visibility;
         }
+        $file_list['menu'] = $this->getListFileContextMenu($path, !empty($page), $file_list);
 
         return $file_list;
     }
@@ -2214,8 +2254,9 @@ QTIP;
         $canSave = $this->checkPolicy('save');
         $canRemove = $this->checkPolicy('remove');
         $canView = $this->checkPolicy('view');
-        $canOpen = !empty($data['urlExternal']) &&
-            (empty($data['visibility']) || $data['visibility'] === Visibility::PUBLIC);
+        $isPublic = empty($data['visibility']) || $data['visibility'] === Visibility::PUBLIC;
+        $hasUrl = !empty($data['urlExternal']) || !empty($data['urlAbsolute']);
+        $canOpen = $hasUrl && $isPublic;
 
         $menu = [];
         if ($this->hasPermission('file_update') && $canSave) {
@@ -2240,6 +2281,10 @@ QTIP;
                 'handler' => 'this.copyRelativePath',
             ];
             $menu[] = [
+                'text' => $this->xpdo->lexicon('file_copy_url'),
+                'handler' => 'this.copyUrl',
+            ];
+            $menu[] = [
                 'text' => $this->xpdo->lexicon('file_open'),
                 'handler' => 'this.openFile',
             ];
@@ -2250,7 +2295,8 @@ QTIP;
                 'handler' => 'this.downloadFile',
             ];
         }
-        if ($this->hasPermission('file_unpack') && $canView && strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'zip') {
+        $extLower = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if ($this->hasPermission('file_unpack') && $canView && $extLower === 'zip') {
             if ($this instanceof modFileMediaSource) {
                 $menu[] = [
                     'text' => $this->xpdo->lexicon('file_download_unzip'),

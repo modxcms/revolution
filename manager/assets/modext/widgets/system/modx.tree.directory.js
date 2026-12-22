@@ -385,9 +385,11 @@ Ext.extend(MODx.tree.Directory,MODx.tree.Tree,{
         MODx.loadPage('system/file/edit', 'file='+this.cm.activeNode.attributes.id+'&source='+this.config.source);
     }
 
-    ,openFile: function(itm,e) {
-        if (this.cm.activeNode.attributes['urlExternal']) {
-            window.open(this.cm.activeNode.attributes['urlExternal']);
+    ,openFile: function(itm, e) {
+        const node = this.cm.activeNode,
+              url = node ? MODx.util.getFilePublicUrl(node.attributes) : '';
+        if (/^https?:\/\//i.test(url)) {
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
     }
 
@@ -700,16 +702,22 @@ Ext.extend(MODx.tree.Directory,MODx.tree.Tree,{
     }
 
     ,copyRelativePath: function(item,e) {
-        var node = this.cm.activeNode;
+        const node = this.cm.activeNode;
+        if (!node || !node.attributes.pathRelative) {
+            return;
+        }
+        MODx.util.copyToClipboard(node.attributes.pathRelative);
+    }
 
-        var dummyRelativePathInput = document.createElement("input");
-        document.body.appendChild(dummyRelativePathInput);
-        dummyRelativePathInput.setAttribute('value', node.attributes.pathRelative);
-
-        dummyRelativePathInput.select();
-        document.execCommand("copy");
-
-        document.body.removeChild(dummyRelativePathInput);
+    ,copyUrl: function(item,e) {
+        const node = this.cm.activeNode;
+        if (!node) {
+            return;
+        }
+        const url = MODx.util.getFilePublicUrl(node.attributes);
+        if (url) {
+            MODx.util.copyToClipboard(url);
+        }
     }
 
     ,getSource: function() {
