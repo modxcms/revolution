@@ -259,8 +259,8 @@ Ext.extend(MODx.browser.View,MODx.DataView,{
             return;
         }
         const url = MODx.util.getFilePublicUrl(data);
-        if (url) {
-            window.open(url);
+        if (/^https?:\/\//i.test(url)) {
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
     }
 

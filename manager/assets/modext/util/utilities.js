@@ -75,25 +75,48 @@ MODx.util.copyToClipboard = function(text) {
     if (!text) {
         return;
     }
+    const legacyCopy = function(value) {
+        const input = document.createElement('input');
+        input.style.position = 'fixed';
+        input.style.left = '-9999px';
+        input.setAttribute('value', value);
+        document.body.appendChild(input);
+        input.select();
+        // @ts-ignore - execCommand deprecated; fallback when Clipboard API is unavailable or rejected
+        document.execCommand('copy');
+        document.body.removeChild(input);
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
+        navigator.clipboard.writeText(text).catch(function() {
+            legacyCopy(text);
+        });
         return;
     }
-    const input = document.createElement('input');
-    input.style.position = 'fixed';
-    input.style.left = '-9999px';
-    input.setAttribute('value', text);
-    document.body.appendChild(input);
-    input.select();
-    // @ts-ignore - execCommand deprecated; fallback when Clipboard API unavailable
-    document.execCommand('copy');
-    document.body.removeChild(input);
+    legacyCopy(text);
+};
+
+/**
+ * Percent-encode the path of a URL, keeping scheme, authority and separators intact.
+ *
+ * @param {string} url
+ * @returns {string}
+ */
+MODx.util.encodeUrlPath = function(url) {
+    const str = String(url);
+    if (/^(data|blob):/i.test(str)) {
+        return str;
+    }
+    const match = str.match(/^([a-z][a-z0-9+.-]*:\/\/[^\/]*|\/\/[^\/]*)(.*)$/i);
+    const origin = match ? match[1] : '';
+    const path = match ? match[2] : str;
+
+    return origin + path.split('/').map(encodeURIComponent).join('/');
 };
 
 /**
  * Build a pasteable public file URL from media-source list/tree attributes.
  * Prefers urlExternal (S3/CDN or filesystem object URL), then site-absolute paths,
- * and prefixes MODx.config.site_url when the value is not already absolute.
+ * and resolves relative values against MODx.config.site_url.
  *
  * @param {Object} data File record or tree node attributes
  * @returns {string}
@@ -104,28 +127,16 @@ MODx.util.getFilePublicUrl = function(data = {}) {
         return '';
     }
     url = String(url);
-    if (url.indexOf('%2F') !== -1 || url.indexOf('%2f') !== -1) {
-        try {
-            url = decodeURIComponent(url);
-        } catch (e) {
-            // keep original url if encoding is invalid
-        }
-    }
-    if (/^(https?:)?\/\//i.test(url) || /^data:/i.test(url) || /^blob:/i.test(url)) {
-        return url;
-    }
-    const site = (typeof MODx !== 'undefined' && MODx.config && MODx.config.site_url)
-        ? MODx.config.site_url
-        : '';
-    if (!site) {
-        return url;
-    }
-    if (url.charAt(0) === '/') {
+    if (!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) {
+        const site = (typeof MODx !== 'undefined' && MODx.config && MODx.config.site_url)
+            ? MODx.config.site_url
+            : '/';
         const anchor = document.createElement('a');
-        anchor.href = site;
-        return anchor.protocol + '//' + anchor.host + url;
+        anchor.href = url.charAt(0) === '/' ? url : site.replace(/\/?$/, '/') + url;
+        url = `${anchor.protocol}//${anchor.host}${anchor.pathname}`;
     }
-    return site.replace(/\/?$/, '/') + url.replace(/^\//, '');
+
+    return MODx.util.encodeUrlPath(url);
 };
 
 /** Adds a lock mask to an element */

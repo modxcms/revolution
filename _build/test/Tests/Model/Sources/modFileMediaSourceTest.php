@@ -161,4 +161,34 @@ class modFileMediaSourceTest extends MODxTestCase {
         $this->assertNull($processor->readSvg('../../../../../../etc/passwd.svg'));
         $this->assertNull($processor->readSvg('http://127.0.0.1:2082/x.svg'));
     }
+
+    /**
+     * getObjectUrl() prefixes the configured baseUrl and caches it for the request
+     */
+    public function testGetObjectUrl()
+    {
+        $this->source->set('properties', [
+            'baseUrl' => ['name' => 'baseUrl', 'value' => 'assets/', 'xtype' => 'textfield'],
+        ]);
+        $this->source->initialize();
+
+        $this->assertSame('/assets/file.png', $this->source->getObjectUrl('file.png'));
+
+        $this->source->set('properties', []);
+        $this->assertSame(
+            '/assets/file.png',
+            $this->source->getObjectUrl('file.png'),
+            'The base URL is cached for the request.'
+        );
+    }
+
+    /**
+     * getObjectUrl() uses the site root when the source has no configured baseUrl
+     */
+    public function testGetObjectUrlWithoutBaseUrl()
+    {
+        $this->source->initialize();
+
+        $this->assertSame('/file.png', $this->source->getObjectUrl('file.png'));
+    }
 }

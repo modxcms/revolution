@@ -388,8 +388,8 @@ Ext.extend(MODx.tree.Directory,MODx.tree.Tree,{
     ,openFile: function(itm, e) {
         const node = this.cm.activeNode,
               url = node ? MODx.util.getFilePublicUrl(node.attributes) : '';
-        if (url) {
-            window.open(url);
+        if (/^https?:\/\//i.test(url)) {
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
     }
 
@@ -706,13 +706,7 @@ Ext.extend(MODx.tree.Directory,MODx.tree.Tree,{
         if (!node || !node.attributes.pathRelative) {
             return;
         }
-        let path = node.attributes.pathRelative;
-        try {
-            path = decodeURIComponent(path);
-        } catch (err) {
-            // keep original path if encoding is invalid
-        }
-        MODx.util.copyToClipboard(path);
+        MODx.util.copyToClipboard(node.attributes.pathRelative);
     }
 
     ,copyUrl: function(item,e) {

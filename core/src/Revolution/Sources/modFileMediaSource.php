@@ -252,6 +252,10 @@ class modFileMediaSource extends modMediaSource
      */
     public function getObjectUrl($object = '')
     {
-        return $this->getBaseUrl() . $object;
+        if ($this->objectUrlBase === null) {
+            $this->objectUrlBase = $this->getBaseUrl();
+        }
+
+        return $this->objectUrlBase . $object;
     }
 }
