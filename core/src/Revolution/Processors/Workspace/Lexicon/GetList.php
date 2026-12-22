@@ -83,7 +83,13 @@ class GetList extends Processor
             'language' => $this->getProperty('language'),
         ];
 
+        // Normalize query to one trimmed string; array input (query[]) keeps the last value.
         $query = $this->getProperty('query');
+        if (is_array($query)) {
+            $query = end($query);
+        }
+        $query = is_scalar($query) ? trim((string)$query) : '';
+
         if (!empty($query)) {
             $where[] = [
                 'name:LIKE' => '%' . $query . '%',
@@ -112,21 +118,7 @@ class GetList extends Processor
 
         /* if searching */
         if (!empty($query)) {
-            function parseArray($needle, array $haystack = [])
-            {
-                if (!is_array($haystack)) {
-                    return false;
-                }
-                $results = [];
-                foreach ($haystack as $key => $value) {
-                    if (strpos($key, $needle) !== false || strpos($value, $needle) !== false) {
-                        $results[$key] = $value;
-                    }
-                }
-                return $results;
-            }
-
-            $entries = parseArray($query, $entries);
+            $entries = $this->parseArray($query, $entries);
         }
 
         /* add in unique entries */
@@ -171,5 +163,23 @@ class GetList extends Processor
         }
 
         return $this->outputArray($list, $count);
+    }
+
+    /**
+     * Filters lexicon entries whose name or value contains the search needle.
+     *
+     * @param string $needle
+     * @param array $haystack
+     * @return array
+     */
+    private function parseArray($needle, array $haystack = [])
+    {
+        $results = [];
+        foreach ($haystack as $key => $value) {
+            if (strpos($key, $needle) !== false || strpos($value, $needle) !== false) {
+                $results[$key] = $value;
+            }
+        }
+        return $results;
     }
 }
