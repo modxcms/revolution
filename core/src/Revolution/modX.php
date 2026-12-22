@@ -119,6 +119,10 @@ class modX extends xPDO {
      */
     public $event= null;
     /**
+     * @var int Nesting level of invokeEvent() calls, used to restore the invoking plugin's event.
+     */
+    protected $eventInvocationDepth = 0;
+    /**
      * @var array A map of elements registered to specific events.
      */
     public $eventMap= null;
@@ -1723,58 +1727,83 @@ class modX extends xPDO {
      * @param array $params Optional params provided to the elements registered with an event.
      * @return bool|array
      */
-    public function invokeEvent($eventName, array $params= []) {
-        if (!$eventName)
+    public function invokeEvent($eventName, array $params = [])
+    {
+        if (!$eventName) {
             return false;
-        if ($this->eventMap === null && $this->context instanceof modContext)
+        }
+        if ($this->eventMap === null && $this->context instanceof modContext) {
             $this->_initEventMap($this->context->get('key'));
-        if (!isset ($this->eventMap[$eventName])) {
+        }
+        if (!isset($this->eventMap[$eventName])) {
             //$this->log(modX::LOG_LEVEL_DEBUG,'System event '.$eventName.' was executed but does not exist.');
             return false;
         }
-        $results= [];
-        if (count($this->eventMap[$eventName])) {
-            $this->event= new modSystemEvent();
+        $results = [];
+        $previousEvent = $this->event;
+        $this->eventInvocationDepth++;
+        $this->event = new modSystemEvent();
+        $this->event->resetEventObject();
+        $this->event->name = $eventName;
+        try {
             foreach ($this->eventMap[$eventName] as $pluginId => $pluginPropset) {
                 /** @var modPlugin $plugin */
-                $plugin= null;
+                $plugin = null;
                 $this->Event = clone $this->event;
+                /* Reset between plugins, but keep the returnedValues set by previous plugins (#15056). */
+                $returnedValues = $this->event->returnedValues;
                 $this->event->resetEventObject();
-                $this->event->name= $eventName;
-                if (isset ($this->pluginCache[$pluginId])) {
-                    $plugin= $this->newObject(modPlugin::class);
+                $this->event->returnedValues = $returnedValues;
+                $this->event->name = $eventName;
+                if (isset($this->pluginCache[$pluginId])) {
+                    $plugin = $this->newObject(modPlugin::class);
                     $plugin->fromArray($this->pluginCache[$pluginId], '', true, true);
                     $plugin->_processed = false;
                     if ($plugin->get('disabled')) {
-                        $plugin= null;
+                        $plugin = null;
                     }
                 } else {
-                    $plugin= $this->getObject(modPlugin::class, ['id' => intval($pluginId), 'disabled' => '0'], true);
+                    $plugin = $this->getObject(
+                        modPlugin::class,
+                        ['id' => intval($pluginId), 'disabled' => '0'],
+                        true
+                    );
                 }
                 if ($plugin && !$plugin->get('disabled')) {
                     $this->event->plugin =& $plugin;
-                    $this->event->activated= true;
-                    $this->event->activePlugin= $plugin->get('name');
-                    $this->event->propertySet= (($pspos = strpos($pluginPropset, ':')) >= 1) ? substr($pluginPropset, $pspos + 1) : '';
+                    $this->event->activated = true;
+                    $this->event->activePlugin = $plugin->get('name');
+                    $pspos = strpos($pluginPropset, ':');
+                    $this->event->propertySet = ($pspos >= 1) ? substr($pluginPropset, $pspos + 1) : '';
 
                     /* merge in plugin properties */
-                    $eventParams = array_merge($plugin->getProperties(),$params);
+                    $eventParams = array_merge($plugin->getProperties(), $params);
 
-                    $msg= $plugin->process($eventParams);
-                    $results[]= $this->event->_output;
+                    $msg = $plugin->process($eventParams);
+                    $results[] = $this->event->_output;
                     if ($msg && is_string($msg)) {
                         $this->log(modX::LOG_LEVEL_ERROR, '[' . $this->event->name . ']' . $msg);
                     } elseif ($msg === false) {
-                        $this->log(modX::LOG_LEVEL_ERROR, '[' . $this->event->name . '] Plugin ' . $plugin->name . ' failed!');
+                        $this->log(
+                            modX::LOG_LEVEL_ERROR,
+                            '[' . $this->event->name . '] Plugin ' . $plugin->name . ' failed!'
+                        );
                     }
                     $this->event->plugin = null;
-                    $this->event->activePlugin= '';
-                    $this->event->propertySet= '';
+                    $this->event->activePlugin = '';
+                    $this->event->propertySet = '';
                     if (!$this->event->isPropagatable()) {
                         break;
                     }
                 }
             }
+        } finally {
+            $this->eventInvocationDepth--;
+            if ($this->eventInvocationDepth > 0) {
+                /* Nested invocation: give the invoking plugin its own event back (#14063). */
+                $this->event = $previousEvent;
+            }
+            /* Outermost invocation: keep the event so callers can read returnedValues (#15056). */
         }
         return $results;
     }
