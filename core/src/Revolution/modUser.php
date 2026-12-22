@@ -205,7 +205,7 @@ class modUser extends modPrincipal
 
         $removed = parent:: remove($ancestors);
 
-        if ($this->xpdo instanceof modX) {
+        if ($removed && $this->xpdo instanceof modX) {
             $this->xpdo->invokeEvent('OnUserRemove', [
                 'user' => &$this,
                 'ancestors' => $ancestors,
