@@ -14,6 +14,7 @@ namespace MODX\Revolution\Tests\Processors\Resource;
 
 use MODX\Revolution\Processors\ProcessorResponse;
 use MODX\Revolution\modResource;
+use MODX\Revolution\modTemplate;
 use MODX\Revolution\modX;
 use MODX\Revolution\MODxTestCase;
 use MODX\Revolution\Processors\Resource\Create;
@@ -45,6 +46,7 @@ class ResourceCreateProcessorTest extends MODxTestCase {
             foreach ($resources as $resource) {
                 $resource->remove();
             }
+            $this->modx->removeCollection(modTemplate::class, ['templatename:LIKE' => 'Unit Test ChildTemplate%']);
         }
     }
 
@@ -63,6 +65,7 @@ class ResourceCreateProcessorTest extends MODxTestCase {
             foreach ($resources as $resource) {
                 $resource->remove();
             }
+            $this->modx->removeCollection(modTemplate::class, ['templatename:LIKE' => 'Unit Test ChildTemplate%']);
         }
     }
 
@@ -220,5 +223,54 @@ class ResourceCreateProcessorTest extends MODxTestCase {
                 ],
             ],
         ];
+    }
+
+    /**
+     * A child resource uses the childTemplate property of the parent template.
+     */
+    public function testCreateChildUsesParentChildTemplate()
+    {
+        $childTemplate = $this->modx->newObject(modTemplate::class);
+        $childTemplate->fromArray(
+            ['templatename' => 'Unit Test ChildTemplate Child', 'content' => '<p>child</p>'],
+            '',
+            true
+        );
+        $this->assertTrue($childTemplate->save(), 'Could not create the child template.');
+
+        $parentTemplate = $this->modx->newObject(modTemplate::class);
+        $parentTemplate->fromArray(
+            ['templatename' => 'Unit Test ChildTemplate Parent', 'content' => '<p>parent</p>'],
+            '',
+            true
+        );
+        $parentTemplate->set('properties', [
+            'childTemplate' => [
+                'name' => 'childTemplate',
+                'desc' => 'Default template for child resources',
+                'xtype' => 'textfield',
+                'value' => $childTemplate->get('id'),
+            ],
+        ]);
+        $this->assertTrue($parentTemplate->save(), 'Could not create the parent template.');
+
+        $parent = $this->modx->newObject(modResource::class);
+        $parent->fromArray([
+            'pagetitle' => 'Unit Test Resource ChildTemplate Parent',
+            'template' => $parentTemplate->get('id'),
+            'published' => 1,
+            'context_key' => 'web',
+        ], '', true);
+        $this->assertTrue($parent->save(), 'Could not create the parent resource.');
+
+        $result = $this->modx->runProcessor(Create::class, [
+            'pagetitle' => 'Unit Test Resource ChildTemplate Child',
+            'parent' => $parent->get('id'),
+        ]);
+        $this->assertFalse($result->isError(), 'Could not create the child resource: ' . $result->getMessage());
+
+        $child = $this->modx->getObject(modResource::class, ['pagetitle' => 'Unit Test Resource ChildTemplate Child']);
+        $this->assertNotNull($child, 'The child resource was not created.');
+        $this->assertSame((int) $childTemplate->get('id'), (int) $child->get('template'));
     }
 }

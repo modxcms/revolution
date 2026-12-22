@@ -13,6 +13,7 @@ use MODX\Revolution\modFormCustomizationProfile;
 use MODX\Revolution\modFormCustomizationProfileUserGroup;
 use MODX\Revolution\modFormCustomizationSet;
 use MODX\Revolution\modResource;
+use MODX\Revolution\modTemplate;
 use xPDO\Om\xPDOQuery;
 
 require_once __DIR__ . '/resource.class.php';
@@ -224,31 +225,45 @@ class ResourceCreateManagerController extends ResourceManagerController
         if (isset($this->scriptProperties['template'])) {
             $defaultTemplate = $this->scriptProperties['template'];
         } else {
-            switch ($this->context->getOption('automatic_template_assignment', 'parent', $this->modx->_userConfig)) {
-                case 'parent':
-                    if (!empty($this->parent->id))
-                        $defaultTemplate = $this->parent->get('template');
-                    break;
-                case 'sibling':
-                    if (!empty($this->parent->id)) {
-                        $c = $this->modx->newQuery(modResource::class);
-                        $c->where(['parent' => $this->parent->id, 'context_key' => $this->ctx]);
-                        $c->sortby('id', 'DESC');
-                        $c->limit(1);
-                        if ($siblings = $this->modx->getCollection(modResource::class, $c)) {
-                            /** @var modResource $sibling */
-                            foreach ($siblings as $sibling) {
-                                $defaultTemplate = $sibling->get('template');
-                            }
-                        } else {
-                            if (!empty($this->parent->id))
-                                $defaultTemplate = $this->parent->get('template');
+            $childTemplateId = $this->parent instanceof modResource
+                ? modTemplate::getChildTemplateId($this->parent)
+                : 0;
+            if ($childTemplateId > 0) {
+                $defaultTemplate = $childTemplateId;
+            } else {
+                $templateAssignment = $this->context->getOption(
+                    'automatic_template_assignment',
+                    'parent',
+                    $this->modx->_userConfig
+                );
+                switch ($templateAssignment) {
+                    case 'parent':
+                        if (!empty($this->parent->id)) {
+                            $defaultTemplate = $this->parent->get('template');
                         }
-                    }
-                    break;
-                case 'system':
-                    // already established
-                    break;
+                        break;
+                    case 'sibling':
+                        if (!empty($this->parent->id)) {
+                            $c = $this->modx->newQuery(modResource::class);
+                            $c->where(['parent' => $this->parent->id, 'context_key' => $this->ctx]);
+                            $c->sortby('id', 'DESC');
+                            $c->limit(1);
+                            if ($siblings = $this->modx->getCollection(modResource::class, $c)) {
+                                /** @var modResource $sibling */
+                                foreach ($siblings as $sibling) {
+                                    $defaultTemplate = $sibling->get('template');
+                                }
+                            } else {
+                                if (!empty($this->parent->id)) {
+                                    $defaultTemplate = $this->parent->get('template');
+                                }
+                            }
+                        }
+                        break;
+                    case 'system':
+                        // already established
+                        break;
+                }
             }
         }
         $userGroups = $this->modx->user->getUserGroups();
