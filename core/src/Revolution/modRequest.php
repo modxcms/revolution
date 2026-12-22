@@ -444,10 +444,15 @@ class modRequest
      */
     public function loadErrorHandler($class = modError::class)
     {
-        if (class_exists($class)) {
-            $this->modx->error = new $class($this->modx);
-        } else {
+        if (!class_exists($class)) {
             $this->modx->log(modX::LOG_LEVEL_FATAL, 'Error handling class could not be loaded: ' . $class);
+            return;
+        }
+        if (!($this->modx->error instanceof $class)) {
+            $this->modx->error = new $class($this->modx);
+        }
+        if ($this->modx->services !== null) {
+            $this->modx->services->add('error', $this->modx->error);
         }
     }
 
