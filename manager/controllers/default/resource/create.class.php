@@ -163,11 +163,8 @@ class ResourceCreateManagerController extends ResourceManagerController
             $this->resourceArray = array_merge($this->resourceArray, $reloadData);
             $this->resourceArray['resourceGroups'] = [];
             $this->resourceArray['parents'] = $this->getParents();
-            $this->resourceArray['resource_groups'] = $this->modx->getOption(
-                'resource_groups',
-                $this->resourceArray,
-                []
-            );
+            $this->resourceArray['resource_groups'] = $this->modx->getOption('resource_groups',
+                $this->resourceArray, []);
             $this->resourceArray['resource_groups'] = is_array($this->resourceArray['resource_groups'])
                 ? $this->resourceArray['resource_groups']
                 : json_decode($this->resourceArray['resource_groups'], true);
@@ -228,13 +225,18 @@ class ResourceCreateManagerController extends ResourceManagerController
         if (isset($this->scriptProperties['template'])) {
             $defaultTemplate = $this->scriptProperties['template'];
         } else {
-            $childTemplateId = $this->parent !== null
+            $childTemplateId = $this->parent instanceof modResource
                 ? modTemplate::getChildTemplateId($this->parent)
                 : 0;
             if ($childTemplateId > 0) {
                 $defaultTemplate = $childTemplateId;
             } else {
-                switch ($this->context->getOption('automatic_template_assignment', 'parent', $this->modx->_userConfig)) {
+                $templateAssignment = $this->context->getOption(
+                    'automatic_template_assignment',
+                    'parent',
+                    $this->modx->_userConfig
+                );
+                switch ($templateAssignment) {
                     case 'parent':
                         if (!empty($this->parent->id)) {
                             $defaultTemplate = $this->parent->get('template');

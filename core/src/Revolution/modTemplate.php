@@ -234,7 +234,7 @@ class modTemplate extends modElement
     public static function getChildTemplateId(modResource $parent): int
     {
         $xpdo = $parent->xpdo;
-        if (!$xpdo instanceof modX) {
+        if (!$xpdo instanceof modX || (int)$parent->get('id') <= 0) {
             return 0;
         }
 
@@ -244,18 +244,14 @@ class modTemplate extends modElement
         }
 
         $parentTemplate = $xpdo->getObject(modTemplate::class, $parentTemplateId);
-        if ($parentTemplate === null) {
+        if (!$parentTemplate instanceof modTemplate) {
             return 0;
         }
 
-        $properties = $parentTemplate->get('properties');
-        if (empty($properties) || !is_array($properties)) {
-            return 0;
-        }
-
+        $properties = $parentTemplate->getProperties();
         $childTemplateProp = $properties['childTemplate'] ?? null;
         $value = is_array($childTemplateProp) ? ($childTemplateProp['value'] ?? null) : $childTemplateProp;
-        if ($value === null || $value === '') {
+        if (!is_scalar($value) || !is_numeric($value)) {
             return 0;
         }
 
