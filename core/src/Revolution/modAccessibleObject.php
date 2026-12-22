@@ -249,7 +249,15 @@ class modAccessibleObject extends xPDOObject
      */
     public function checkPolicy($criteria, $targets = null, ?modUser $user = null)
     {
-        if ($criteria && $this->xpdo instanceof modX && $this->xpdo->getSessionState() == modX::SESSION_STATE_INITIALIZED) {
+        /*
+         * An explicitly provided user means the caller has a user available even when no session
+         * was started (e.g. anonymous_sessions is disabled), so ACLs can be evaluated without one.
+         */
+        if (
+            $criteria
+            && $this->xpdo instanceof modX
+            && ($this->xpdo->getSessionState() == modX::SESSION_STATE_INITIALIZED || $user !== null)
+        ) {
             if (!$user) {
                 $user = $this->xpdo->user;
             }

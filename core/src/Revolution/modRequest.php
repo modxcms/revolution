@@ -73,11 +73,6 @@ class modRequest
     {
         $this->loadErrorHandler();
 
-        if (!$this->modx->context || !$this->modx->context->checkPolicy('load')) {
-            $this->modx->sendErrorPage();
-            return;
-        }
-
         // If enabled, send the X-Powered-By header to identify this site as running MODX, per discussion in #12882
         if ($this->modx->getOption('send_poweredby_header', null, true)) {
             $version = $this->modx->getVersionData();
@@ -85,6 +80,26 @@ class modRequest
         }
 
         $this->sanitizeRequest();
+
+        if (!($this->modx->context instanceof modContext)) {
+            // Without a Context there is no resource map or error page to forward to, so send a plain 404.
+            $this->modx->sendError('404', [
+                'error_header' => ($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1') . ' 404 Not Found',
+                'error_pagetitle' => $this->modx->getOption('error_page_pagetitle', null, 'Error 404: Page not found'),
+                'error_message' => $this->modx->getOption(
+                    'error_page_message',
+                    null,
+                    '<h1>Page not found</h1><p>The page you requested was not found.</p>'
+                ),
+            ]);
+            return; // defensive; sendError() exits
+        }
+        if (!$this->canLoadContext()) {
+            $this->modx->log(modX::LOG_LEVEL_WARN, 'Context load denied: ' . $this->modx->context->get('key'));
+            $this->modx->sendErrorPage();
+            return; // defensive; sendErrorPage() exits
+        }
+
         $this->modx->invokeEvent('OnHandleRequest');
         if (!$this->modx->checkSiteStatus()) {
             header($_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable');
@@ -141,6 +156,60 @@ class modRequest
         }
 
         $this->prepareResponse();
+    }
+
+    /**
+     * Checks whether the active Context may be loaded by the current request.
+     *
+     * modX::initialize() initializes the Context before the session and user are
+     * available, so the Context load policy checked there cannot evaluate ACLs
+     * yet (modAccessibleObject::checkPolicy() short-circuits until the session is
+     * initialized). Re-check it here, after initialization, so that a denied load
+     * policy results in a 404 instead of serving the Context.
+     *
+     * A Context that is publicly loadable (the Anonymous principal has load)
+     * stays available to authenticated users who have no Context policy of their
+     * own; otherwise logging in would lock users out of the public site on a
+     * default install, where only Anonymous and the Administrator group are
+     * granted access to the web Context.
+     *
+     * @return bool True if the active Context may be loaded.
+     */
+    public function canLoadContext()
+    {
+        if (!($this->modx->context instanceof modContext)) {
+            return false;
+        }
+        $context = $this->modx->context;
+        $contextKey = $context->get('key');
+        if ($this->modx->user instanceof modUser) {
+            if ($context->checkPolicy('load', [modAccessContext::class], $this->modx->user)) {
+                return true;
+            }
+            $attributes = $this->modx->user->getAttributes([modAccessContext::class], $contextKey);
+            if (!empty($attributes[modAccessContext::class][$contextKey])) {
+                // The user has an explicit Context ACL that does not grant load: honor it.
+                return false;
+            }
+        }
+        // No Context ACL for this user: keep the public (Anonymous) access.
+        $anonymous = $this->getAnonymousUser();
+        return $anonymous !== null && $context->checkPolicy('load', [modAccessContext::class], $anonymous);
+    }
+
+    /**
+     * Returns a user object representing the Anonymous principal (id 0).
+     *
+     * @return modUser
+     */
+    protected function getAnonymousUser()
+    {
+        $anonymous = $this->modx->newObject(modUser::class);
+        $anonymous->fromArray([
+            'id' => 0,
+            'username' => $this->modx->getOption('default_username', null, '(anonymous)', true),
+        ], '', true);
+        return $anonymous;
     }
 
     /**
