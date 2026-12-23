@@ -11,9 +11,15 @@
  * @subpackage setup
  */
 
+use MODX\Revolution\modAccessCategory;
 use MODX\Revolution\modAccessContext;
+use MODX\Revolution\modAccessElement;
+use MODX\Revolution\modAccessNamespace;
 use MODX\Revolution\modAccessPolicy;
+use MODX\Revolution\modAccessResource;
+use MODX\Revolution\modAccessResourceGroup;
 use MODX\Revolution\modContext;
+use MODX\Revolution\modContextResource;
 use MODX\Revolution\modContextSetting;
 use MODX\Revolution\modDocument;
 use MODX\Revolution\modResource;
@@ -23,32 +29,79 @@ use MODX\Revolution\modUser;
 use MODX\Revolution\modUserGroup;
 use MODX\Revolution\modUserGroupMember;
 use MODX\Revolution\modUserProfile;
+use MODX\Revolution\Sources\modAccessMediaSource;
+use MODX\Revolution\Sources\modMediaSourceContext;
+use MODX\Revolution\Sources\modMediaSourceElement;
+
+require_once dirname(__DIR__) . '/modinstallcontextkey.class.php';
 
 $contextWebKey = $install->settings->get('context_web_key', 'web');
-if (!preg_match('/^[a-zA-Z0-9_]+$/', $contextWebKey) || in_array(strtolower($contextWebKey), ['mgr', 'root'], true)) {
+if (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
     $contextWebKey = 'web';
-}
-
-$defaultContextSetting = $modx->getObject(modSystemSetting::class, ['key' => 'default_context']);
-if ($defaultContextSetting) {
-    $defaultContextSetting->set('value', $contextWebKey);
-    $defaultContextSetting->save();
 }
 
 if ($contextWebKey !== 'web') {
     $context = $modx->getObject(modContext::class, ['key' => 'web']);
     if ($context) {
-        $context->set('key', $contextWebKey);
-        $context->save();
-        $quotedKey = $modx->quote($contextWebKey);
-        $ctxSettingTbl = $modx->getTableName(modContextSetting::class);
-        $modx->exec("UPDATE {$ctxSettingTbl} SET context_key = {$quotedKey} WHERE context_key = 'web'");
-        $ctxResourceTbl = $modx->getTableName(\MODX\Revolution\modContextResource::class);
-        $modx->exec("UPDATE {$ctxResourceTbl} SET context_key = {$quotedKey} WHERE context_key = 'web'");
-        $accessCtxTbl = $modx->getTableName(modAccessContext::class);
-        $modx->exec("UPDATE {$accessCtxTbl} SET target = {$quotedKey} WHERE target = 'web'");
-        $resourceTbl = $modx->getTableName(modResource::class);
-        $modx->exec("UPDATE {$resourceTbl} SET context_key = {$quotedKey} WHERE context_key = 'web'");
+        /* Every table storing a context key, see the modx and sources schemas. */
+        $contextTables = [
+            modContextSetting::class => 'context_key',
+            modContextResource::class => 'context_key',
+            modAccessContext::class => 'target',
+            modAccessCategory::class => 'context_key',
+            modAccessNamespace::class => 'context_key',
+            modAccessElement::class => 'context_key',
+            modAccessResource::class => 'context_key',
+            modAccessResourceGroup::class => 'context_key',
+            modAccessMediaSource::class => 'context_key',
+            modMediaSourceContext::class => 'context_key',
+            modMediaSourceElement::class => 'context_key',
+            modResource::class => 'context_key',
+        ];
+        $contextRenamed = false;
+        $modx->beginTransaction();
+        try {
+            $contextRenamed = true;
+            foreach ($contextTables as $class => $field) {
+                $table = $modx->getTableName($class);
+                if (empty($table)) {
+                    continue;
+                }
+                $sql = "UPDATE {$table} SET " . $modx->escape($field) . ' = ' . $modx->quote($contextWebKey)
+                    . ' WHERE ' . $modx->escape($field) . ' = ' . $modx->quote('web');
+                if ($modx->exec($sql) === false) {
+                    $contextRenamed = false;
+                    break;
+                }
+            }
+            if ($contextRenamed) {
+                /* The context row goes last: xPDO cannot update a primary key through save(). */
+                $contextTable = $modx->getTableName(modContext::class);
+                $sql = "UPDATE {$contextTable} SET " . $modx->escape('key') . ' = ' . $modx->quote($contextWebKey)
+                    . ' WHERE ' . $modx->escape('key') . ' = ' . $modx->quote('web');
+                $contextRenamed = $modx->exec($sql) !== false;
+            }
+            if ($contextRenamed) {
+                $modx->commit();
+            } else {
+                $modx->rollBack();
+            }
+        } catch (\Throwable $e) {
+            $modx->rollBack();
+            $contextRenamed = false;
+            $modx->log(\xPDO\xPDO::LOG_LEVEL_ERROR, 'Could not rename the web context: ' . $e->getMessage());
+        }
+        if ($contextRenamed) {
+            unset($modx->contexts['web']);
+            if ($modx->context instanceof modContext && $modx->context->get('key') === 'web') {
+                $modx->context = $modx->getObject(modContext::class, ['key' => $contextWebKey], true);
+            }
+            $defaultContextSetting = $modx->getObject(modSystemSetting::class, ['key' => 'default_context']);
+            if ($defaultContextSetting && $defaultContextSetting->get('value') === 'web') {
+                $defaultContextSetting->set('value', $contextWebKey);
+                $defaultContextSetting->save();
+            }
+        }
     }
 }
 

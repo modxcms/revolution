@@ -12,6 +12,8 @@ use MODX\Revolution\modWorkspace;
 use xPDO\Transport\xPDOTransport;
 use xPDO\xPDO;
 
+require_once dirname(__DIR__) . '/modinstallcontextkey.class.php';
+
 /**
  * @package modx
  * @subpackage setup
@@ -234,44 +236,36 @@ abstract class modInstallRunner {
     }
 
     /**
-     * Read the web context key from an existing config.context.php when present.
+     * Writes config.context.php with the front-end context key.
      *
-     * @param string $webPath
-     * @return string
-     */
-    public static function getExistingContextWebKey($webPath)
-    {
-        $contextConfigFile = rtrim($webPath, '/') . '/config.context.php';
-        if (is_readable($contextConfigFile)) {
-            $loaded = include $contextConfigFile;
-            if (is_string($loaded) && preg_match('/^[a-zA-Z0-9_]+$/', $loaded)) {
-                return $loaded;
-            }
-        }
-
-        return 'web';
-    }
-
-    /**
-     * Writes config.context.php with the web context key.
+     * On upgrades an existing file is never rewritten: the key it contains is the
+     * one the site already uses. A default "web" install does not need the file.
      *
-     * @return bool
+     * @return bool True when the file is (already) in place.
      */
     public function writeContextConfig()
     {
         $webPath = $this->install->settings->get('context_web_path');
-        $contextWebKey = $this->install->settings->get('context_web_key');
-        if ($contextWebKey === null || $contextWebKey === '') {
-            $contextWebKey = self::getExistingContextWebKey($webPath);
-            $this->install->settings->store(['context_web_key' => $contextWebKey]);
+        if (!is_string($webPath) || $webPath === '') {
+            $webPath = defined('MODX_BASE_PATH') ? MODX_BASE_PATH : MODX_INSTALL_PATH;
         }
         $contextConfigFile = rtrim($webPath, '/') . '/config.context.php';
         $mode = $this->install->settings->get('installmode');
-        if (
-            in_array($mode, [modInstall::MODE_UPGRADE_REVO, modInstall::MODE_UPGRADE_REVO_ADVANCED], true)
-            && is_readable($contextConfigFile)
-            && self::getExistingContextWebKey($webPath) === $contextWebKey
-        ) {
+        $isUpgrade = in_array($mode, [modInstall::MODE_UPGRADE_REVO, modInstall::MODE_UPGRADE_REVO_ADVANCED], true);
+        if ($isUpgrade && is_readable($contextConfigFile)) {
+            /* keep the existing key of the installation */
+            return true;
+        }
+        $contextWebKey = $this->install->settings->get('context_web_key');
+        if (!is_string($contextWebKey) || $contextWebKey === '') {
+            $contextWebKey = \MODX\Setup\modInstallContextKey::getExisting($webPath) ?? 'web';
+            $this->install->settings->store(['context_web_key' => $contextWebKey]);
+        }
+        if (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
+            $contextWebKey = 'web';
+        }
+        if ($contextWebKey === 'web' && !is_readable($contextConfigFile)) {
+            /* index.php already defaults to the web context */
             return true;
         }
 

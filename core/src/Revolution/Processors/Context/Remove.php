@@ -33,8 +33,9 @@ class Remove extends RemoveProcessor
 
     public function beforeRemove()
     {
-        /* prevent removing of mgr/web contexts */
-        if ($this->object->get('key') == 'web' || $this->object->get('key') == 'mgr') {
+        /* prevent removing of the manager and front-end contexts */
+        $frontEndKey = $this->modx->getOption('default_context', null, modContext::CONTEXT_DEFAULT);
+        if (in_array($this->object->get('key'), [modContext::CONTEXT_MANAGER, $frontEndKey], true)) {
             return $this->modx->lexicon('permission_denied');
         }
 

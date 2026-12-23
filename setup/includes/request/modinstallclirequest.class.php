@@ -7,7 +7,8 @@
  * For complete copyright and license information, see the COPYRIGHT and LICENSE
  * files found in the top-level directory of this distribution.
  */
-require_once strtr(realpath(MODX_SETUP_PATH.'includes/request/modinstallrequest.class.php'),'\\','/');
+require_once strtr(realpath(MODX_SETUP_PATH . 'includes/request/modinstallrequest.class.php'), '\\', '/');
+require_once strtr(realpath(MODX_SETUP_PATH . 'includes/modinstallcontextkey.class.php'), '\\', '/');
 
 use xPDO\xPDO;
 
@@ -225,7 +226,11 @@ class modInstallCLIRequest extends modInstallRequest {
         $this->setDefaultSetting('mgr_url',$this->install->settings->get('context_mgr_url'));
         $this->setDefaultSetting('web_path',$this->install->settings->get('context_web_path'));
         $this->setDefaultSetting('web_url',$this->install->settings->get('context_web_url'));
-        $this->setDefaultSetting('context_web_key', $this->install->settings->get('context_web_key', 'web'));
+        $existingContextKey = \MODX\Setup\modInstallContextKey::getExisting(MODX_INSTALL_PATH) ?? 'web';
+        $this->setDefaultSetting(
+            'context_web_key',
+            $this->install->settings->get('context_web_key', $existingContextKey)
+        );
         $this->setDefaultSetting('assets_path',$this->install->settings->get('context_assets_path',$this->install->settings->get('context_web_path').'assets/'));
         $this->setDefaultSetting('assets_url',$this->install->settings->get('context_assets_url',$this->install->settings->get('context_web_url').'assets/'));
     }

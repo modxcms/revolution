@@ -185,13 +185,16 @@ foreach ($dirs as $key => $value) {
 }
 unset($rmdir);
 
-$contextWebKey = isset($data['context_web_key']) ? trim($data['context_web_key']) : '';
-$isInvalidKey = $contextWebKey === ''
-    || !preg_match('/^[a-zA-Z0-9_]+$/', $contextWebKey)
-    || in_array(strtolower($contextWebKey), ['mgr', 'root'], true);
-if ($isInvalidKey) {
-    $data['context_web_key'] = 'web';
+require($path . 'includes/modinstallcontextkey.class.php');
+
+$contextWebKey = is_string($data['context_web_key'] ?? null) ? trim($data['context_web_key']) : '';
+if ($contextWebKey === '') {
+    $contextWebKey = 'web';
+} elseif (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
+    echo "Invalid context key '{$contextWebKey}', using 'web'.\n";
+    $contextWebKey = 'web';
 }
+$data['context_web_key'] = $contextWebKey;
 
 // Generate config file
 $xml = new SimpleXMLElement('<modx/>');

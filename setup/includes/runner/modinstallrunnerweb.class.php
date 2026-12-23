@@ -33,7 +33,13 @@ class modInstallRunnerWeb extends modInstallRunner {
     public function execute($mode) {
         /* write config file */
         $this->writeConfig();
-        $this->writeContextConfig();
+        if (!$this->writeContextConfig()) {
+            $this->addResult(
+                modInstallRunner::RESULT_FAILURE,
+                '<p class="notok">' . $this->install->lexicon('context_config_file_err_write') . '</p>'
+            );
+            return $this->getResults();
+        }
 
         /* get connection */
         $this->install->getConnection($mode);
