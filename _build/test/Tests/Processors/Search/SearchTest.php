@@ -88,7 +88,7 @@ class SearchTest extends MODxTestCase
 
     private function removeFixtures()
     {
-        foreach ($this->modx->getCollection(modResource::class, ['pagetitle:LIKE' => 'Unit Test Search%']) as $resource) {
+        foreach ($this->modx->getCollection(modResource::class, ['pagetitle:LIKE' => '%Unit Test Search%']) as $resource) {
             $resource->remove();
         }
         foreach ($this->modx->getCollection(modTemplateVar::class, ['name' => 'unit_test_search_tv']) as $tv) {
