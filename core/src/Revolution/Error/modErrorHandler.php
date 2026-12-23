@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of the MODX Revolution package.
  *
@@ -9,7 +10,6 @@
  */
 
 namespace MODX\Revolution\Error;
-
 
 use MODX\Revolution\modX;
 
@@ -72,6 +72,14 @@ class modErrorHandler
             case E_USER_ERROR:
                 $handled = true;
                 $errmsg = 'User error: ' . $errstr;
+                if (modUncaughtErrorHandler::isWebRequest() && modUncaughtErrorHandler::isEnabled($this->modx)) {
+                    if (headers_sent()) {
+                        $this->modx->log(modX::LOG_LEVEL_ERROR, $errmsg, '', '', $errfile, $errline);
+                    } else {
+                        $this->modx->log(modX::LOG_LEVEL_FATAL, $errmsg, '', '', $errfile, $errline);
+                    }
+                    break;
+                }
                 $this->modx->log(modX::LOG_LEVEL_ERROR, $errmsg, '', '', $errfile, $errline);
                 break;
             case E_WARNING:
