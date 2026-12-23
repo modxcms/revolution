@@ -22,11 +22,13 @@ Ext.onReady(function() {literal}{{/literal}
             <label for="context_web_key">{$_lang.context_web_key}:</label>
         </div>
         <div class="context-property_value">
-            <input type="text" id="context_web_key" name="context_web_key" value="{$context_web_key|default:'web'|escape:'html'}" maxlength="100"{if $context_web_key_readonly|default:false} readonly="readonly"{/if} />
-            <p class="field_note">{$_lang.context_web_key_desc}</p>
-            {if $context_web_key_error|default:''}
-            <p class="field_error">{$context_web_key_error|escape:'html'}</p>
-            {/if}
+            <div class="context-property_value_field">
+                <input type="text" id="context_web_key" name="context_web_key" value="{$context_web_key|default:'web'|escape:'html'}" maxlength="100"{if $context_web_key_readonly|default:false} readonly="readonly"{/if} />
+                <p class="field_note">{$_lang.context_web_key_desc}</p>
+                {if $context_web_key_error|default:''}
+                <p class="field_error">{$context_web_key_error|escape:'html'}</p>
+                {/if}
+            </div>
         </div>
     </div>
 </div>
