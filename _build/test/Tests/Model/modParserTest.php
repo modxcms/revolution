@@ -14,6 +14,7 @@ namespace MODX\Revolution\Tests\Model;
 use MODX\Revolution\modElementPropertySet;
 use MODX\Revolution\modPropertySet;
 use MODX\Revolution\modSnippet;
+use MODX\Revolution\modUser;
 use MODX\Revolution\modX;
 use MODX\Revolution\MODxTestCase;
 use MODX\Revolution\MODxTestHarness;
@@ -1236,7 +1237,229 @@ ddd
                 " &property=`value with nested backticks```",
                 true
             ],
+            [
+                ['prop' => 'value', 'prop2' => 100],
+                '{"prop":"value","prop2":100}',
+                true
+            ],
+            [
+                [
+                    'prop' => [
+                        'name' => 'prop',
+                        'desc' => '',
+                        'type' => 'textfield',
+                        'options' => [],
+                        'value' => 'value'
+                    ],
+                    'prop2' => [
+                        'name' => 'prop2',
+                        'desc' => '',
+                        'type' => 'textfield',
+                        'options' => [],
+                        'value' => 100
+                    ],
+                ],
+                '{"prop":"value","prop2":100}',
+                false
+            ],
         ];
+    }
+
+    /**
+     * Test modParser->parseProperties() with JSON string.
+     */
+    public function testParsePropertiesJson()
+    {
+        $parser = $this->modx->parser;
+        $props = $parser->parseProperties('{"a":1,"b":"two"}');
+        $this->assertIsArray($props);
+        $this->assertSame(1, $props['a']);
+        $this->assertSame('two', $props['b']);
+    }
+
+    /**
+     * Test [[@if]]...[[@else]]...[[@endif]] conditional blocks.
+     */
+    public function testConditionalBlocks()
+    {
+        $this->withUser(1, function () {
+            $this->assertSame(
+                'yes',
+                trim($this->parseParserContent('[[@if ($modx->user->id == 1)]]yes[[@else]]no[[@endif]]'))
+            );
+            $this->assertSame(
+                'no',
+                trim($this->parseParserContent('[[@if ($modx->user->id != 1)]]yes[[@else]]no[[@endif]]'))
+            );
+        });
+    }
+
+    /**
+     * Test [[@if]] without [[@else]] - empty when false.
+     */
+    public function testConditionalBlocksNoElse()
+    {
+        $this->withUser(1, function () {
+            $this->assertSame('', trim($this->parseParserContent('[[@if ($modx->user->id == 99999)]]show[[@endif]]')));
+        });
+    }
+
+    /**
+     * Test nested [[@if]] blocks.
+     */
+    public function testNestedConditionalBlocks()
+    {
+        $this->withUser(1, function () {
+            $content = '[[@if ($modx->user->id == 1)]]A'
+                . '[[@if ($modx->user->id == 2)]]B[[@else]]C[[@endif]]D[[@endif]]';
+            $this->assertSame('ACD', trim($this->parseParserContent($content)));
+        });
+    }
+
+    /**
+     * Quoted comparison values stay strings.
+     */
+    public function testConditionalQuotedComparison()
+    {
+        $this->withUser(1, function () {
+            $this->assertSame(
+                'no',
+                trim($this->parseParserContent('[[@if ($modx->user->id === "1")]]yes[[@else]]no[[@endif]]'))
+            );
+            $this->assertSame(
+                'yes',
+                trim($this->parseParserContent('[[@if ($modx->user->id == "1")]]yes[[@else]]no[[@endif]]'))
+            );
+        });
+    }
+
+    /**
+     * A malformed block does not stop the following blocks from being processed.
+     */
+    public function testMalformedConditionalDoesNotStopLaterBlocks()
+    {
+        $this->withUser(1, function () {
+            $content = 'Code [[@if no parens]] text [[@if ($modx->user->id == 1)]]yes[[@endif]]';
+            $this->assertSame('Code [[@if no parens]] text yes', trim($this->parseParserContent($content)));
+        });
+    }
+
+    /**
+     * An unclosed block keeps its markers visible instead of leaking the hidden branch.
+     */
+    public function testUnclosedConditionalKeepsMarkers()
+    {
+        $content = $this->parseParserContent('A[[@if (false)]]B');
+
+        $this->assertStringContainsString('[[@if', $content);
+        $this->assertStringContainsString('B', $content);
+    }
+
+    /**
+     * [[@if]] is not evaluated on the cacheable pass.
+     */
+    public function testConditionalBlocksNotEvaluatedOnCacheablePass()
+    {
+        $content = '[[@if ($modx->user->id == 1)]]yes[[@endif]]';
+        $this->modx->parser->processElementTags('', $content, false, true, '[[', ']]', [], 10);
+        $this->assertStringContainsString('[[@if', $content);
+    }
+
+    /**
+     * Test [[~contextKey]] link tag resolves to the context site_start URL.
+     */
+    public function testLinkTagContextKey()
+    {
+        $siteStart = (int) $this->modx->getContext('web')->getOption('site_start');
+        $this->assertSame($this->modx->makeUrl($siteStart, 'web'), $this->parseParserContent('[[~web]]'));
+    }
+
+    /**
+     * [[~alias? &context=`ctx`]] still resolves the alias through the context.
+     */
+    public function testLinkTagAliasWithContextIsPreserved()
+    {
+        $alias = 'unit-test-parser-alias';
+        $previousScheme = $this->modx->getOption('link_tag_scheme', null, null);
+        $this->modx->setOption('friendly_urls', true);
+        $this->modx->setOption('cache_alias_map', true);
+        $this->modx->setOption('link_tag_scheme', -1);
+        $this->modx->aliasMap[$alias] = 1;
+        try {
+            /* Without the fix the alias is taken for an unknown context and the link becomes empty. */
+            $this->assertSame(
+                $this->modx->makeUrl(1, 'web', '', -1),
+                $this->parseParserContent('[[~' . $alias . '? &context=`web`]]')
+            );
+        } finally {
+            unset($this->modx->aliasMap[$alias]);
+            $this->modx->setOption('cache_alias_map', false);
+            $this->modx->setOption('friendly_urls', false);
+            if ($previousScheme === null) {
+                unset($this->modx->config['link_tag_scheme']);
+            } else {
+                $this->modx->setOption('link_tag_scheme', $previousScheme);
+            }
+        }
+    }
+
+    /**
+     * The `:modifier` part of a link tag is not part of the context target.
+     */
+    public function testLinkTagContextModifierIsNotPartOfTarget()
+    {
+        $siteStart = (int) $this->modx->getContext('web')->getOption('site_start');
+        $this->assertSame($this->modx->makeUrl($siteStart, 'web'), $this->parseParserContent('[[~web:1]]'));
+    }
+
+    /**
+     * Nested JSON values are kept as arrays.
+     */
+    public function testParsePropertiesJsonNestedValues()
+    {
+        $props = $this->modx->parser->parsePropertyString('{"nested":{"a":1},"ok":2}', true);
+        $this->assertSame(['a' => 1], $props['nested']);
+        $this->assertSame(2, $props['ok']);
+    }
+
+    /**
+     * Runs the parser over content and returns the result.
+     *
+     * @param string $content
+     * @param bool $processUncacheable
+     * @return string
+     */
+    private function parseParserContent($content, $processUncacheable = true)
+    {
+        $this->modx->parser->processElementTags(
+            '',
+            $content,
+            $processUncacheable,
+            !$processUncacheable,
+            '[[',
+            ']]',
+            [],
+            10
+        );
+        return $content;
+    }
+
+    /**
+     * Runs a callback with a specific user loaded.
+     *
+     * @param int $userId
+     * @param callable $callback
+     * @return mixed
+     */
+    private function withUser($userId, callable $callback)
+    {
+        $previousUser = $this->modx->user;
+        $this->modx->user = $this->modx->getObject(modUser::class, $userId);
+        try {
+            return $callback();
+        } finally {
+            $this->modx->user = $previousUser;
+        }
     }
 
     /**
