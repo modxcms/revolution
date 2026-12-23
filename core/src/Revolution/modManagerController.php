@@ -155,7 +155,24 @@ abstract class modManagerController
             $this->failure($this->modx->lexicon('access_denied'));
         }
 
-        $this->modx->invokeEvent('OnBeforeManagerPageInit', $this->config);
+        /* Manager page init events fire once per request: the error page rendered
+         * after a failed render must not fire them a second time. */
+        if (!$this->modx->getOption('_managerPageInitEventsFired', null, false)) {
+            $this->modx->setOption('_managerPageInitEventsFired', true);
+
+            $this->modx->invokeEvent('OnBeforeManagerPageInit', $this->config);
+
+            /* The request values keep the payload of the event's old call site in
+             * modManagerRequest, even when the resolved action differs. */
+            $request = $this->modx->request;
+            $isManagerRequest = $request instanceof modManagerRequest;
+            $action = $isManagerRequest ? $request->action : ($this->config['action'] ?? null);
+            $namespace = $isManagerRequest ? $request->namespace : ($this->config['namespace'] ?? null);
+            $this->modx->invokeEvent('OnManagerPageInit', array_merge($this->config, [
+                'action' => $action,
+                'namespace' => $namespace,
+            ]));
+        }
 
         $this->theme = $this->modx->getOption('manager_theme', null, 'default', true);
 
