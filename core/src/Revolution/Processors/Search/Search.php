@@ -20,8 +20,11 @@ use MODX\Revolution\modResource;
 use MODX\Revolution\modSnippet;
 use MODX\Revolution\modTemplate;
 use MODX\Revolution\modTemplateVar;
+use MODX\Revolution\modTemplateVarResource;
+use MODX\Revolution\modTemplateVarTemplate;
 use MODX\Revolution\modUser;
 use MODX\Revolution\modUserProfile;
+use xPDO\Om\xPDOQuery;
 
 /**
  * Searches for elements, resources and users
@@ -100,55 +103,155 @@ class Search extends Processor
     }
 
     /**
-     * Search in resources
+     * Returns context keys for resource search (excluding mgr).
+     *
+     * @return array<int, string>
      */
-    protected function searchResources()
+    protected function getResourceContextKeys(): array
     {
         $contextKeys = [];
         $contexts = $this->modx->getIterator(modContext::class, ['key:!=' => 'mgr']);
         foreach ($contexts as $context) {
             $contextKeys[] = $context->get('key');
         }
+        return $contextKeys;
+    }
+
+    /**
+     * Returns the search query as a LIKE pattern with wildcard characters escaped.
+     */
+    protected function getEscapedQueryLike(): string
+    {
+        return '%' . addcslashes($this->query, '%_\\') . '%';
+    }
+
+    /**
+     * Fields of a resource that are matched against the search query.
+     * Also drives the relevance sort tiers in applyResourceSearchSortBy().
+     *
+     * @return string[]
+     */
+    protected function getSearchableResourceFields(): array
+    {
+        return ['pagetitle', 'longtitle', 'alias', 'description', 'introtext'];
+    }
+
+    /**
+     * SQL condition matching resources whose effective TV value contains the query.
+     *
+     * The effective value is the stored value or, when none is stored, the TV default text.
+     * A correlated EXISTS keeps the outer query at one row per resource (no joins/DISTINCT).
+     */
+    protected function getTvValueMatchCondition(): string
+    {
+        $tvTemplateTable = $this->modx->getTableName(modTemplateVarTemplate::class);
+        $tvTable = $this->modx->getTableName(modTemplateVar::class);
+        $tvResourceTable = $this->modx->getTableName(modTemplateVarResource::class);
+
+        return 'EXISTS (SELECT 1 FROM ' . $tvTemplateTable . ' `TvTemplate`'
+            . ' INNER JOIN ' . $tvTable . ' `Tv` ON `Tv`.`id` = `TvTemplate`.`tmplvarid`'
+            . ' LEFT JOIN ' . $tvResourceTable . ' `TvResource` ON `TvResource`.`tmplvarid` = `Tv`.`id`'
+            . ' AND `TvResource`.`contentid` = `modResource`.`id`'
+            . ' WHERE `TvTemplate`.`templateid` = `modResource`.`template`'
+            . ' AND COALESCE(`TvResource`.`value`, `Tv`.`default_text`) LIKE '
+            . $this->modx->quote($this->getEscapedQueryLike()) . ')';
+    }
+
+    /**
+     * Builds the complete WHERE condition for the resource search.
+     *
+     * TV values are always searched; resource content is gated by quick_search_in_content.
+     *
+     * @param array<int, string> $contextKeys
+     * @return string
+     */
+    protected function getResourceSearchWhere(array $contextKeys): string
+    {
+        $like = $this->modx->quote($this->getEscapedQueryLike());
+        $fieldConditions = [];
+        foreach ($this->getSearchableResourceFields() as $field) {
+            $fieldConditions[] = '`modResource`.`' . $field . '` LIKE ' . $like;
+        }
+        if ($this->searchInContent()) {
+            $fieldConditions[] = '`modResource`.`content` LIKE ' . $like;
+        }
+        $fieldConditions[] = '`modResource`.`id` = ' . $this->modx->quote($this->query);
+
+        $conditions = '((' . implode(' OR ', $fieldConditions) . ') OR ' . $this->getTvValueMatchCondition() . ')';
+        if (!empty($contextKeys)) {
+            $conditions .= ' AND `modResource`.`context_key` IN ('
+                . implode(',', array_map([$this->modx, 'quote'], $contextKeys)) . ')';
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * Applies relevance-based sort order to the resource search query.
+     *
+     * @param xPDOQuery $c
+     */
+    protected function applyResourceSearchSortBy(xPDOQuery $c): void
+    {
+        $exact = $this->modx->quote($this->query);
+        $startsWith = $this->modx->quote(addcslashes($this->query, '%_\\') . '%');
+        $contains = $this->modx->quote($this->getEscapedQueryLike());
+
+        if (ctype_digit($this->query)) {
+            $c->sortby('(`modResource`.`id` = ' . (int) $this->query . ')', 'DESC');
+        }
+        $c->sortby('(`modResource`.`pagetitle` = ' . $exact . ')', 'DESC');
+        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $startsWith . ')', 'DESC');
+        $c->sortby('(`modResource`.`pagetitle` LIKE ' . $contains . ')', 'DESC');
+        $otherFieldConditions = [];
+        foreach (array_diff($this->getSearchableResourceFields(), ['pagetitle']) as $field) {
+            $otherFieldConditions[] = '`modResource`.`' . $field . '` LIKE ' . $contains;
+        }
+        $c->sortby('(' . implode(' OR ', $otherFieldConditions) . ')', 'DESC');
+        if ($this->searchInContent()) {
+            $c->sortby('(`modResource`.`content` LIKE ' . $contains . ')', 'DESC');
+        }
+        $c->sortby('(' . $this->getTvValueMatchCondition() . ')', 'DESC');
+        $c->sortby('modResource.createdon', 'DESC');
+    }
+
+    /**
+     * Formats a resource record for the search results array.
+     *
+     * @param modResource $record
+     * @return array<string, mixed>
+     */
+    protected function formatResourceSearchResult(modResource $record): array
+    {
+        return [
+            'name' => $this->modx->hasPermission('tree_show_resource_ids')
+                ? $record->get('pagetitle') . ' (' . $record->get('id') . ')'
+                : $record->get('pagetitle'),
+            '_action' => 'resource/update&id=' . $record->get('id'),
+            'description' => $record->get('description'),
+            'type' => static::TYPE_RESOURCE . 's',
+            'class' => $record->get('class_key'),
+            'icon' => str_replace('icon-', '', $record->get('icon')),
+        ];
+    }
+
+    /**
+     * Search in resources
+     */
+    protected function searchResources()
+    {
+        $contextKeys = $this->getResourceContextKeys();
 
         $c = $this->modx->newQuery(modResource::class);
         $c->leftJoin(modTemplate::class, 'modTemplate', 'modResource.template = modTemplate.id');
         $c->select($this->modx->getSelectColumns(modResource::class, 'modResource'));
         $c->select('modTemplate.icon as icon');
-
-        $querySearch = [
-            'modResource.pagetitle:LIKE' => '%' . $this->query .'%',
-            'OR:modResource.longtitle:LIKE' => '%' . $this->query .'%',
-            'OR:modResource.alias:LIKE' => '%' . $this->query .'%',
-            'OR:modResource.description:LIKE' => '%' . $this->query .'%',
-            'OR:modResource.introtext:LIKE' => '%' . $this->query .'%',
-        ];
-        if ($this->searchInContent()) {
-            $querySearch['OR:modResource.content:LIKE'] = '%' . $this->query .'%';
-        }
-        $querySearch['OR:modResource.id:='] = $this->query;
-        $queryContext = [
-            'modResource.context_key:IN' => $contextKeys,
-        ];
-        $c->where($querySearch, $queryContext);
-
-        $c->sortby('IF(`modResource`.`pagetitle` = ' . $this->modx->quote($this->query) . ', 0, 1)');
-        $c->sortby('modResource.createdon', 'DESC');
-
+        $c->where($this->getResourceSearchWhere($contextKeys));
+        $this->applyResourceSearchSortBy($c);
         $c->limit($this->getMaxResults());
 
-        $collection = $this->modx->getIterator(modResource::class, $c);
-        /** @var modResource $record */
-        foreach ($collection as $record) {
-            $this->results[] = [
-                'name' => $this->modx->hasPermission('tree_show_resource_ids')
-                    ? $record->get('pagetitle') . ' (' . $record->get('id') . ')'
-                    : $record->get('pagetitle'),
-                '_action' => 'resource/update&id=' . $record->get('id'),
-                'description' => $record->get('description'),
-                'type' => static::TYPE_RESOURCE . 's',
-                'class' => $record->get('class_key'),
-                'icon' => str_replace('icon-', '', $record->get('icon'))
-            ];
+        foreach ($this->modx->getIterator(modResource::class, $c) as $record) {
+            $this->results[] = $this->formatResourceSearchResult($record);
         }
     }
 
