@@ -122,7 +122,8 @@ class modLinkTag extends modTag
 
     /**
      * Resolves [[~contextKey]] to site_start resource id and returns the context key.
-     * If link target is numeric or empty, leaves _output unchanged and returns ''.
+     * If link target is numeric, empty or not a context key, leaves _output unchanged
+     * and returns '' so the regular alias/id resolution still runs.
      *
      * @return string Context key or empty string
      */
@@ -134,15 +135,10 @@ class modLinkTag extends modTag
         }
         $ctx = $this->modx->getContext($linkTarget);
         if (!$ctx instanceof modContext) {
-            $this->modx->log(
-                modX::LOG_LEVEL_WARN,
-                'Link tag unknown context: `' . $this->_tag . '`'
-            );
-            $this->_output = '';
             return '';
         }
         $siteStart = $ctx->getOption('site_start');
-        if ($siteStart !== null && $siteStart !== '') {
+        if (!empty($siteStart)) {
             $this->_output = (string) $siteStart;
             return $linkTarget;
         }

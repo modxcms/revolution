@@ -265,32 +265,35 @@ class modParser
      */
     protected function processConditionalBlocks(&$content)
     {
-        $prefix = '[[';
-        $suffix = ']]';
         $ifOpen = '[[@if';
         $elseTag = '[[@else]]';
         $endifTag = '[[@endif]]';
+        $offset = 0;
 
-        while (($ifPos = strpos($content, $ifOpen)) !== false) {
-            $exprStart = $ifPos + strlen($ifOpen);
-            $parenOpen = strpos($content, '(', $exprStart);
-            if ($parenOpen === false || $parenOpen > $exprStart + 2) {
-                break;
+        while (($ifPos = strpos($content, $ifOpen, $offset)) !== false) {
+            $afterOpen = $ifPos + strlen($ifOpen);
+            $nextChar = substr($content, $afterOpen, 1);
+            if ($nextChar !== '' && $nextChar !== '(' && !ctype_space($nextChar)) {
+                /* Not an @if marker, e.g. [[@ifx ...]] */
+                $offset = $afterOpen;
+                continue;
             }
-            $parenClose = $this->findMatchingParen($content, $parenOpen);
-            if ($parenClose === false) {
-                break;
-            }
-            $expr = trim(substr($content, $parenOpen + 1, $parenClose - $parenOpen - 1));
-            $tagEnd = strpos($content, $suffix, $parenClose);
+            $parenOpen = strpos($content, '(', $afterOpen);
+            $isWellFormed = $parenOpen !== false
+                && trim(substr($content, $afterOpen, $parenOpen - $afterOpen)) === '';
+            $parenClose = $isWellFormed ? $this->findMatchingParen($content, $parenOpen) : false;
+            $tagEnd = $parenClose !== false ? strpos($content, ']]', $parenClose) : false;
             if ($tagEnd === false) {
-                break;
+                $this->logMalformedConditional($content, $ifPos);
+                $offset = $afterOpen;
+                continue;
             }
-            $blockStart = $tagEnd + strlen($suffix);
+
+            $blockStart = $tagEnd + strlen(']]');
             $depth = 1;
             $elsePos = false;
-            $searchStart = $blockStart;
             $endifPos = false;
+            $searchStart = $blockStart;
 
             while ($depth > 0) {
                 $nextIf = strpos($content, $ifOpen, $searchStart);
@@ -298,12 +301,18 @@ class modParser
                 $nextEndif = strpos($content, $endifTag, $searchStart);
                 $nearestIf = $nextIf !== false ? $nextIf : PHP_INT_MAX;
                 $nearestEndif = $nextEndif !== false ? $nextEndif : PHP_INT_MAX;
-                if ($nextElse !== false && $nextElse < $nearestIf && $nextElse < $nearestEndif && $depth === 1) {
+                if (
+                    $depth === 1
+                    && $elsePos === false
+                    && $nextElse !== false
+                    && $nextElse < $nearestIf
+                    && $nextElse < $nearestEndif
+                ) {
                     $elsePos = $nextElse;
                     $searchStart = $nextElse + strlen($elseTag);
                     continue;
                 }
-                if ($nextIf !== false && ($nextEndif === false || $nextIf < $nextEndif)) {
+                if ($nextIf !== false && $nextIf < $nearestEndif) {
                     $depth++;
                     $searchStart = $nextIf + strlen($ifOpen);
                     continue;
@@ -320,25 +329,43 @@ class modParser
             }
 
             if ($endifPos === false) {
-                break;
+                $this->logMalformedConditional($content, $ifPos);
+                $offset = $afterOpen;
+                continue;
             }
 
+            $expr = trim(substr($content, $parenOpen + 1, $parenClose - $parenOpen - 1));
             $condition = $this->evaluateConditionalExpression($expr);
             if ($elsePos !== false) {
                 $contentBlock = substr($content, $blockStart, $elsePos - $blockStart);
                 $elseBlock = substr($content, $elsePos + strlen($elseTag), $endifPos - ($elsePos + strlen($elseTag)));
                 $replacement = $condition ? $contentBlock : $elseBlock;
             } else {
-                $contentBlock = substr($content, $blockStart, $endifPos - $blockStart);
-                $replacement = $condition ? $contentBlock : '';
+                $replacement = $condition ? substr($content, $blockStart, $endifPos - $blockStart) : '';
             }
-            $fullBlock = substr($content, $ifPos, $endifPos - $ifPos + strlen($endifTag));
-            $content = str_replace($fullBlock, $replacement, $content);
+            $content = substr_replace($content, $replacement, $ifPos, $endifPos + strlen($endifTag) - $ifPos);
+            /* Rescan from the start of the replacement so nested blocks are processed. */
+            $offset = $ifPos;
         }
     }
 
     /**
+     * Logs a malformed conditional block once and returns.
+     *
+     * @param string $content
+     * @param int $ifPos
+     */
+    protected function logMalformedConditional($content, $ifPos)
+    {
+        $this->modx->log(
+            modX::LOG_LEVEL_ERROR,
+            'Malformed [[@if]] block: `' . substr($content, $ifPos, 60) . '`'
+        );
+    }
+
+    /**
      * Finds the position of the closing parenthesis matching the open paren at $openPos.
+     * Parentheses inside single or double quoted strings are ignored.
      *
      * @param string $content
      * @param int $openPos
@@ -348,9 +375,18 @@ class modParser
     {
         $depth = 1;
         $len = strlen($content);
+        $quote = '';
         for ($i = $openPos + 1; $i < $len; $i++) {
             $c = $content[$i];
-            if ($c === '(') {
+            if ($quote !== '') {
+                if ($c === $quote) {
+                    $quote = '';
+                }
+                continue;
+            }
+            if ($c === "'" || $c === '"') {
+                $quote = $c;
+            } elseif ($c === '(') {
                 $depth++;
             } elseif ($c === ')') {
                 $depth--;
@@ -376,15 +412,15 @@ class modParser
             return false;
         }
         if (preg_match('/^empty\s*\(\s*(\$modx->(?:user|resource)(?:->\w+)*)\s*\)$/u', $expr, $m)) {
-            $val = $this->getWhitelistedValue(trim($m[1]));
+            $val = $this->getWhitelistedValueFromExpression(trim($m[1]));
             return empty($val);
         }
         if (preg_match('/^isset\s*\(\s*(\$modx->(?:user|resource)(?:->\w+)*)\s*\)$/u', $expr, $m)) {
-            $val = $this->getWhitelistedValue(trim($m[1]));
+            $val = $this->getWhitelistedValueFromExpression(trim($m[1]));
             return isset($val);
         }
         if (preg_match('/^(\$modx->(?:user|resource)(?:->\w+)*)\s*(===|!==|==|!=|>=|<=|>|<)\s*(.+)$/us', $expr, $m)) {
-            $left = $this->getWhitelistedValue(trim($m[1]));
+            $left = $this->getWhitelistedValueFromExpression(trim($m[1]));
             $right = $this->parseConditionalComparisonValue(trim($m[3]));
             $op = $m[2];
             switch ($op) {
@@ -408,15 +444,16 @@ class modParser
                     return false;
             }
         }
-        $val = $this->getWhitelistedValueFromExpression($expr);
-        if ($val !== null) {
-            return (bool) $val;
+        if (preg_match('/^\$modx->(?:user|resource)(?:->\w+)*$/u', $expr)) {
+            return (bool) $this->getWhitelistedValueFromExpression($expr);
         }
+        $this->modx->log(modX::LOG_LEVEL_WARN, 'Unsupported [[@if]] expression: `' . $expr . '`');
         return false;
     }
 
     /**
-     * Parses the right-hand side of a conditional comparison (number, quoted string, true/false/null).
+     * Parses the right-hand side of a conditional comparison.
+     * Quoted values stay strings; numbers, true, false and null are converted when unquoted.
      *
      * @param string $right Raw string from expression
      * @return mixed
@@ -427,7 +464,7 @@ class modParser
         $isQuoted = $len >= 2
             && (($right[0] === "'" && $right[$len - 1] === "'") || ($right[0] === '"' && $right[$len - 1] === '"'));
         if ($isQuoted) {
-            $right = substr($right, 1, -1);
+            return substr($right, 1, -1);
         }
         if (is_numeric($right)) {
             return strpos($right, '.') !== false ? (float) $right : (int) $right;
@@ -446,18 +483,7 @@ class modParser
     }
 
     /**
-     * Returns the value of a whitelisted path like $modx->user->id or $modx->resource->pagetitle.
-     *
-     * @param string $path
-     * @return mixed
-     */
-    protected function getWhitelistedValue($path)
-    {
-        return $this->getWhitelistedValueFromExpression($path);
-    }
-
-    /**
-     * Resolves whitelisted variable path to value. Only $modx->user->* and $modx->resource->* allowed.
+     * Resolves a whitelisted variable path ($modx->user->..., $modx->resource->...) to its value.
      *
      * @param string $expr
      * @return mixed|null
@@ -468,7 +494,12 @@ class modParser
         if (!preg_match('/^\$modx->(user|resource)(->\w+)*$/u', $expr)) {
             return null;
         }
-        $parts = array_filter(explode('->', str_replace('$modx->', '', $expr)));
+        $parts = [];
+        foreach (explode('->', str_replace('$modx->', '', $expr)) as $part) {
+            if ($part !== '') {
+                $parts[] = $part;
+            }
+        }
         if (empty($parts)) {
             return null;
         }
@@ -477,7 +508,9 @@ class modParser
             if ($obj === null) {
                 return null;
             }
-            if (is_object($obj) && isset($obj->$part)) {
+            if ($obj instanceof \xPDO\Om\xPDOObject) {
+                $obj = $obj->get($part);
+            } elseif (is_object($obj) && isset($obj->$part)) {
                 $obj = $obj->$part;
             } elseif (is_array($obj) && array_key_exists($part, $obj)) {
                 $obj = $obj[$part];
@@ -545,12 +578,12 @@ class modParser
             $decoded = json_decode(trim($string), true);
             if (is_array($decoded)) {
                 foreach ($decoded as $k => $v) {
-                    if (is_scalar($v) || $v === null) {
+                    if (is_scalar($v) || $v === null || is_array($v)) {
                         if ($valuesOnly) {
                             $properties[$k] = $v;
                         } else {
                             $properties[$k] = [
-                                'name' => $k,
+                                'name' => (string) $k,
                                 'desc' => '',
                                 'type' => 'textfield',
                                 'options' => [],
@@ -709,6 +742,10 @@ class modParser
             switch ($token) {
                 case '-':
                     $elementOutput = '';
+                    break;
+                case '@':
+                    /* Conditional markers are evaluated by processConditionalBlocks(); keep them otherwise. */
+                    $elementOutput = $outerTag;
                     break;
                 case '+':
                     $tagName= substr($tagName, 1 + $tokenOffset);
