@@ -79,6 +79,15 @@ class modManagerResponse extends modResponse
             // Support single sign on solutions
             $alternateLogin = $this->modx->getOption('manager_login_url_alternate', null, '');
             if (!empty($alternateLogin)) {
+                /* No controller renders on this redirect, so fire the event here to keep
+                 * it firing on every manager request (the payload it had before #9461). */
+                if (!$this->modx->getOption('_managerPageInitEventsFired', null, false)) {
+                    $this->modx->setOption('_managerPageInitEventsFired', true);
+                    $this->modx->invokeEvent('OnManagerPageInit', [
+                        'action' => $this->route,
+                        'namespace' => $this->namespace,
+                    ]);
+                }
                 $this->modx->sendRedirect($alternateLogin);
                 return '';
             }
