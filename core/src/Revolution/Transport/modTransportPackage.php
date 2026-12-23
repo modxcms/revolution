@@ -725,7 +725,8 @@ class modTransportPackage extends xPDOObject
                 break;
         }
 
-        return $resolution;
+        /* latest() can return an error string; callers expect an array or false. */
+        return is_array($resolution) ? $resolution : false;
     }
 
     /**
