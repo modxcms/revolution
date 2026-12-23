@@ -1562,6 +1562,15 @@ $settings['search_default']->fromArray([
   'area' => 'site',
   'editedon' => null,
 ], '', true, true);
+$settings['send_http_500_on_error'] = $xpdo->newObject(modSystemSetting::class);
+$settings['send_http_500_on_error']->fromArray([
+  'key' => 'send_http_500_on_error',
+  'value' => true,
+  'xtype' => 'combo-boolean',
+  'namespace' => 'core',
+  'area' => 'system',
+  'editedon' => null,
+], '', true, true);
 $settings['server_offset_time'] = $xpdo->newObject(modSystemSetting::class);
 $settings['server_offset_time']->fromArray([
   'key' => 'server_offset_time',

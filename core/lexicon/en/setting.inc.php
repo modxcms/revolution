@@ -638,6 +638,8 @@ $_lang['setting_richtext_default_desc'] = 'Select \'Yes\' to make all new Resour
 $_lang['setting_search_default'] = 'Searchable Default';
 $_lang['setting_search_default_desc'] = 'Select \'Yes\' to make all new resources searchable by default.';
 $_lang['setting_search_default_err'] = 'Please specify whether or not you want documents to be searchable by default.';
+$_lang['setting_send_http_500_on_error'] = 'Send HTTP 500 on Error';
+$_lang['setting_send_http_500_on_error_desc'] = 'When enabled, uncaught exceptions and fatal errors on web requests return an HTTP 500 error page instead of a blank 200 response. Disable to keep the legacy behaviour.';
 
 $_lang['setting_server_offset_time'] = 'Server offset time';
 $_lang['setting_server_offset_time_desc'] = 'Select the number of hours time difference between where you are and where the server is.';

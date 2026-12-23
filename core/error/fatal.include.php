@@ -1,5 +1,11 @@
 <?php
-header($_SERVER['SERVER_PROTOCOL'] . ' 500 Internal Server Error');
+if (!headers_sent()) {
+    $protocol = isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.1';
+    header($protocol . ' 500 Internal Server Error');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
+    header('X-Accel-Expires: 0');
+}
 ?>
 <html>
 <head>

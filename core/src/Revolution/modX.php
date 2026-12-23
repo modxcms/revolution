@@ -17,6 +17,7 @@ use MODX\Revolution\Formatter\modManagerDateFormatter;
 use MODX\Revolution\Services\Container;
 use MODX\Revolution\Error\modError;
 use MODX\Revolution\Error\modErrorHandler;
+use MODX\Revolution\Error\modUncaughtErrorHandler;
 use MODX\Revolution\Mail\modMail;
 use MODX\Revolution\Processors\Processor;
 use MODX\Revolution\Processors\ProcessorResponse;
@@ -1179,9 +1180,15 @@ class modX extends xPDO {
         if (!is_string($type) || empty($type)) $type = $this->getOption('error_type', $options, 'unavailable');
         while (ob_get_level() && @ob_end_clean()) {}
         if (!XPDO_CLI_MODE) {
-            $errorPageTitle = $this->getOption('error_pagetitle', $options, 'Error 503: Service temporarily unavailable');
+            $defaultTitle = $type === 'fatal'
+                ? 'Error 500: Internal Server Error'
+                : 'Error 503: Service temporarily unavailable';
+            $defaultHeader = $type === 'fatal'
+                ? $_SERVER['SERVER_PROTOCOL'] . ' 500 Internal Server Error'
+                : $_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable';
+            $errorPageTitle = $this->getOption('error_pagetitle', $options, $defaultTitle);
             $errorMessage = $this->getOption('error_message', $options, '<p>Site temporarily unavailable.</p>');
-            $errorHeader = $this->getOption('error_header', $options, $_SERVER['SERVER_PROTOCOL'] . ' 503 Service Unavailable');
+            $errorHeader = $this->getOption('error_header', $options, $defaultHeader);
             if (file_exists(MODX_CORE_PATH . "error/{$type}.include.php")) {
                 @include(MODX_CORE_PATH . "error/{$type}.include.php");
             }
@@ -2799,6 +2806,8 @@ class modX extends xPDO {
         } catch (\Exception $exception) {
             $this->log(modX::LOG_LEVEL_ERROR, 'Error handler not found: ' . $exception->getMessage());
         }
+
+        modUncaughtErrorHandler::register($this);
     }
 
     protected function _initHttpClient()
