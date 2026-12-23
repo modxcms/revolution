@@ -324,4 +324,49 @@ class ContextProcessorsTest extends MODxTestCase {
             ['unittestdupe'],
         ];
     }
+
+    /**
+     * The context configured as the front-end context cannot be removed.
+     */
+    public function testContextRemoveProtectsDefaultContext()
+    {
+        $previousDefaultContext = $this->modx->getOption('default_context', null, null);
+        $this->modx->setOption('default_context', 'unittest');
+        try {
+            $result = $this->modx->runProcessor(Remove::class, ['key' => 'unittest']);
+            $this->assertTrue($result->isError(), 'Removing the front-end context must be denied.');
+
+            $result = $this->modx->runProcessor(Remove::class, ['key' => 'unittest13']);
+            $this->assertFalse($result->isError(), 'Could not remove a normal context: ' . $result->getMessage());
+        } finally {
+            if ($previousDefaultContext === null) {
+                unset($this->modx->config['default_context']);
+            } else {
+                $this->modx->setOption('default_context', $previousDefaultContext);
+            }
+        }
+    }
+
+    /**
+     * isCoreContext() follows the default_context setting.
+     */
+    public function testIsCoreContextFollowsDefaultContext()
+    {
+        /** @var modContext $context */
+        $context = $this->modx->getObject(modContext::class, ['key' => 'unittest']);
+        $previousDefaultContext = $this->modx->getOption('default_context', null, null);
+
+        $this->assertTrue($context->isCoreContext('mgr'), 'The manager context is always a core context.');
+        $this->modx->setOption('default_context', 'unittest');
+        try {
+            $this->assertTrue($context->isCoreContext('unittest'), 'The configured front-end context is a core context.');
+            $this->assertFalse($context->isCoreContext('web'), 'web is not protected when default_context points elsewhere.');
+        } finally {
+            if ($previousDefaultContext === null) {
+                unset($this->modx->config['default_context']);
+            } else {
+                $this->modx->setOption('default_context', $previousDefaultContext);
+            }
+        }
+    }
 }

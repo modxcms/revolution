@@ -1,4 +1,5 @@
 <?php
+
 /*
  * This file is part of MODX Revolution.
  *
@@ -70,6 +71,10 @@ $variables = [
     ],
     'context_web_path' => dirname($path) . '/',
     'context_web_url' => '/',
+    'context_web_key' => [
+        'prompt' => 'context_web_key',
+        'default' => 'web',
+    ],
     'core_path' => dirname($path) . '/core/',
     'context_mgr_path' => [
         'prompt' => 'context_manager_path',
@@ -179,6 +184,17 @@ foreach ($dirs as $key => $value) {
     }
 }
 unset($rmdir);
+
+require($path . 'includes/modinstallcontextkey.class.php');
+
+$contextWebKey = is_string($data['context_web_key'] ?? null) ? trim($data['context_web_key']) : '';
+if ($contextWebKey === '') {
+    $contextWebKey = 'web';
+} elseif (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
+    echo "Invalid context key '{$contextWebKey}', using 'web'.\n";
+    $contextWebKey = 'web';
+}
+$data['context_web_key'] = $contextWebKey;
 
 // Generate config file
 $xml = new SimpleXMLElement('<modx/>');

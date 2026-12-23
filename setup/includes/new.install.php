@@ -11,8 +11,16 @@
  * @subpackage setup
  */
 
+use MODX\Revolution\modAccessCategory;
 use MODX\Revolution\modAccessContext;
+use MODX\Revolution\modAccessElement;
+use MODX\Revolution\modAccessNamespace;
 use MODX\Revolution\modAccessPolicy;
+use MODX\Revolution\modAccessResource;
+use MODX\Revolution\modAccessResourceGroup;
+use MODX\Revolution\modContext;
+use MODX\Revolution\modContextResource;
+use MODX\Revolution\modContextSetting;
 use MODX\Revolution\modDocument;
 use MODX\Revolution\modResource;
 use MODX\Revolution\modSystemSetting;
@@ -21,6 +29,81 @@ use MODX\Revolution\modUser;
 use MODX\Revolution\modUserGroup;
 use MODX\Revolution\modUserGroupMember;
 use MODX\Revolution\modUserProfile;
+use MODX\Revolution\Sources\modAccessMediaSource;
+use MODX\Revolution\Sources\modMediaSourceContext;
+use MODX\Revolution\Sources\modMediaSourceElement;
+
+require_once __DIR__ . '/modinstallcontextkey.class.php';
+
+$contextWebKey = $install->settings->get('context_web_key', 'web');
+if (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
+    $contextWebKey = 'web';
+}
+
+if ($contextWebKey !== 'web') {
+    $context = $modx->getObject(modContext::class, ['key' => 'web']);
+    if ($context) {
+        /* Every table storing a context key, see the modx and sources schemas. */
+        $contextTables = [
+            modContextSetting::class => 'context_key',
+            modContextResource::class => 'context_key',
+            modAccessContext::class => 'target',
+            modAccessCategory::class => 'context_key',
+            modAccessNamespace::class => 'context_key',
+            modAccessElement::class => 'context_key',
+            modAccessResource::class => 'context_key',
+            modAccessResourceGroup::class => 'context_key',
+            modAccessMediaSource::class => 'context_key',
+            modMediaSourceContext::class => 'context_key',
+            modMediaSourceElement::class => 'context_key',
+            modResource::class => 'context_key',
+        ];
+        $contextRenamed = false;
+        $modx->beginTransaction();
+        try {
+            $contextRenamed = true;
+            foreach ($contextTables as $class => $field) {
+                $table = $modx->getTableName($class);
+                if (empty($table)) {
+                    continue;
+                }
+                $sql = "UPDATE {$table} SET " . $modx->escape($field) . ' = ' . $modx->quote($contextWebKey)
+                    . ' WHERE ' . $modx->escape($field) . ' = ' . $modx->quote('web');
+                if ($modx->exec($sql) === false) {
+                    $contextRenamed = false;
+                    break;
+                }
+            }
+            if ($contextRenamed) {
+                /* The context row goes last: xPDO cannot update a primary key through save(). */
+                $contextTable = $modx->getTableName(modContext::class);
+                $sql = "UPDATE {$contextTable} SET " . $modx->escape('key') . ' = ' . $modx->quote($contextWebKey)
+                    . ' WHERE ' . $modx->escape('key') . ' = ' . $modx->quote('web');
+                $contextRenamed = $modx->exec($sql) !== false;
+            }
+            if ($contextRenamed) {
+                $modx->commit();
+            } else {
+                $modx->rollBack();
+            }
+        } catch (\Throwable $e) {
+            $modx->rollBack();
+            $contextRenamed = false;
+            $modx->log(\xPDO\xPDO::LOG_LEVEL_ERROR, 'Could not rename the web context: ' . $e->getMessage());
+        }
+        if ($contextRenamed) {
+            unset($modx->contexts['web']);
+            if ($modx->context instanceof modContext && $modx->context->get('key') === 'web') {
+                $modx->context = $modx->getObject(modContext::class, ['key' => $contextWebKey], true);
+            }
+            $defaultContextSetting = $modx->getObject(modSystemSetting::class, ['key' => 'default_context']);
+            if ($defaultContextSetting && $defaultContextSetting->get('value') === 'web') {
+                $defaultContextSetting->set('value', $contextWebKey);
+                $defaultContextSetting->save();
+            }
+        }
+    }
+}
 
 /* add settings_version */
 $currentVersion = include MODX_CORE_PATH . 'docs/version.inc.php';
@@ -109,11 +192,11 @@ if ($loadOnly) {
     /** @var modAccessContext $access */
     $access= $modx->newObject(modAccessContext::class);
     $access->fromArray([
-      'target' => 'web',
-      'principal_class' => modUserGroup::class,
-      'principal' => 0,
-      'authority' => 9999,
-      'policy' => $loadOnly->get('id'),
+        'target' => $contextWebKey,
+        'principal_class' => modUserGroup::class,
+        'principal' => 0,
+        'authority' => 9999,
+        'policy' => $loadOnly->get('id'),
     ]);
     $access->save();
     unset($access);
@@ -146,7 +229,7 @@ if ($adminPolicy && $adminGroup) {
 
     $access= $modx->newObject(modAccessContext::class);
     $access->fromArray([
-      'target' => 'web',
+      'target' => $contextWebKey,
       'principal_class' => modUserGroup::class,
       'principal' => $adminGroup->get('id'),
       'authority' => 0,
@@ -199,7 +282,7 @@ if ($template->save()) {
         'createdby' => 1,
         'hidemenu' => false,
         'class_key' => modDocument::class,
-        'context_key' => 'web',
+        'context_key' => $contextWebKey,
         'content_type' => 1,
     ]);
 

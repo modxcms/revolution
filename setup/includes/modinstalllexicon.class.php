@@ -198,15 +198,18 @@ class modInstallLexicon
             if (count($parts) > 1) {
                 list($currentLanguage, $topic) = $parts;
             }
-            $topicFile = $this->config[self::OPTION_LEXICON_PATH] . $currentLanguage . '/' . $topic . '.inc.php';
-            if (file_exists($topicFile)) {
+            /* load English first so untranslated keys are not empty, the selected language wins */
+            $languages = $currentLanguage === 'en' ? [$currentLanguage] : ['en', $currentLanguage];
+            foreach ($languages as $language) {
+                $topicFile = $this->config[self::OPTION_LEXICON_PATH] . $language . '/' . $topic . '.inc.php';
+                if (!file_exists($topicFile)) {
+                    continue;
+                }
                 $_lang = [];
                 include $topicFile;
                 if (is_array($_lang) && !empty($_lang)) {
                     $this->lexicon = array_merge($this->lexicon, $_lang);
                     $loaded = true;
-                } else {
-                    $loaded = false;
                 }
             }
         }

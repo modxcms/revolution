@@ -64,7 +64,10 @@ class GetList extends GetListProcessor
         $this->canEdit = $this->modx->hasPermission('edit_context');
         $this->canRemove = $this->modx->hasPermission('delete_context');
         $this->isGridFilter = $this->getProperty('isGridFilter', false);
-        $this->coreContexts = $this->classKey::getCoreContexts();
+        $this->coreContexts = array_values(array_unique(array_merge(
+            $this->classKey::getCoreContexts(),
+            [$this->modx->getOption('default_context', null, modContext::CONTEXT_DEFAULT)]
+        )));
 
         return $initialized;
     }

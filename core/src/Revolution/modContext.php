@@ -516,6 +516,10 @@ class modContext extends modAccessibleObject
      */
     public function isCoreContext($key)
     {
-        return in_array($key, static::getCoreContexts(), true);
+        $frontEndKey = $this->xpdo instanceof modX
+            ? $this->xpdo->getOption('default_context', null, self::CONTEXT_DEFAULT)
+            : self::CONTEXT_DEFAULT;
+
+        return in_array($key, [self::CONTEXT_MANAGER, $frontEndKey], true);
     }
 }

@@ -13301,6 +13301,23 @@ header .wrapper_version {
     margin: 0 0 0 4px;
     text-align: center;
 }
+#install .context-property_value_field {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+#install .context-property_value_field .field_note {
+    color: #606060;
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 5px 0 0;
+}
+#install .context-property_value_field .field_error {
+    color: #cf1124;
+    font-size: 13px;
+    margin: 5px 0 0;
+}
 #install #modx-db-step1-msg,
 #install #modx-db-step2-msg {
     margin-bottom: 10px;

@@ -12,6 +12,8 @@ use MODX\Revolution\modWorkspace;
 use xPDO\Transport\xPDOTransport;
 use xPDO\xPDO;
 
+require_once dirname(__DIR__) . '/modinstallcontextkey.class.php';
+
 /**
  * @package modx
  * @subpackage setup
@@ -202,7 +204,10 @@ abstract class modInstallRunner {
         }
         $perms = $this->install->settings->get('new_file_permissions', sprintf("%04o", 0666 & (0777 - umask())));
         if (is_string($perms)) $perms = octdec($perms);
-        $chmodSuccess = @ chmod($configFile, $perms);
+        $chmodSuccess = false;
+        if ($written) {
+            $chmodSuccess = @ chmod($configFile, $perms);
+        }
         if ($written) {
             $this->addResult(modInstallRunner::RESULT_SUCCESS,'<p class="ok">'.$this->install->lexicon('config_file_written').'</p>');
         } else {
@@ -230,6 +235,55 @@ abstract class modInstallRunner {
         return str_replace(['\\', "'"], ['\\\\', "\\'"], (string) $value);
     }
 
+    /**
+     * Writes config.context.php with the front-end context key.
+     *
+     * On upgrades an existing file is never rewritten: the key it contains is the
+     * one the site already uses. A default "web" install does not need the file.
+     *
+     * @return bool True when the file is (already) in place.
+     */
+    public function writeContextConfig()
+    {
+        $webPath = $this->install->settings->get('context_web_path');
+        if (!is_string($webPath) || $webPath === '') {
+            $webPath = defined('MODX_BASE_PATH') ? MODX_BASE_PATH : MODX_INSTALL_PATH;
+        }
+        $contextConfigFile = rtrim($webPath, '/') . '/config.context.php';
+        $mode = $this->install->settings->get('installmode');
+        $isUpgrade = in_array($mode, [modInstall::MODE_UPGRADE_REVO, modInstall::MODE_UPGRADE_REVO_ADVANCED], true);
+        if ($isUpgrade && is_readable($contextConfigFile)) {
+            /* keep the existing key of the installation */
+            return true;
+        }
+        $contextWebKey = $this->install->settings->get('context_web_key');
+        if (!is_string($contextWebKey) || $contextWebKey === '') {
+            $contextWebKey = \MODX\Setup\modInstallContextKey::getExisting($webPath) ?? 'web';
+            $this->install->settings->store(['context_web_key' => $contextWebKey]);
+        }
+        if (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
+            $contextWebKey = 'web';
+        }
+        if ($contextWebKey === 'web' && !is_readable($contextConfigFile)) {
+            /* index.php already defaults to the web context */
+            return true;
+        }
+
+        $content = '<?php' . "\n" . 'return ' . var_export($contextWebKey, true) . ';' . "\n";
+        $written = false;
+        if ($configHandle = @ fopen($contextConfigFile, 'wb')) {
+            $written = @ fwrite($configHandle, $content);
+            @ fclose($configHandle);
+        }
+        if ($written) {
+            $perms = $this->install->settings->get('new_file_permissions', sprintf("%04o", 0666 & (0777 - umask())));
+            if (is_string($perms)) {
+                $perms = octdec($perms);
+            }
+            @ chmod($contextConfigFile, $perms);
+        }
+        return (bool) $written;
+    }
 
     abstract public function execute($mode);
     abstract public function initialize();
