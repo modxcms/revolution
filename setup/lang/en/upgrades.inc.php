@@ -6,6 +6,8 @@
  * @subpackage lexicon
  */
 $_lang['add_column'] = 'Added new `[[+column]]` column to [[+table]].';
+$_lang['add_column_failed'] = 'Could not add the `[[+column]]` column to [[+table]]. The database may need to be repaired manually.';
+$_lang['column_check_failed'] = 'Could not check the `[[+column]]` column of [[+table]]. The database may need to be repaired manually.';
 $_lang['add_index'] = 'Added new index on `[[+index]]` for table [[+table]].';
 $_lang['alter_column'] = 'Modified column `[[+column]]` in table [[+table]].';
 $_lang['add_moduser_classkey'] = 'Added class_key field to support modUser derivatives.';

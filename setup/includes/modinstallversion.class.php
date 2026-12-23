@@ -81,9 +81,45 @@ class modInstallVersion {
                     include_once $script;
                 }
             }
+
+            /* Repair columns a broken or partial 3.0.0 migration may have skipped. It
+             * is idempotent and runs on every upgrade, so a repair that failed once is
+             * retried on the next upgrade instead of being lost once settings_version
+             * has advanced. See #15504. */
+            if ($this->install->settings->get('database_type', 'mysql') === 'mysql') {
+                include_once dirname(__FILE__) . '/upgrades/common/repair-missing-columns.php';
+            }
         }
 
         return $this->results;
+    }
+
+    /**
+     * Checks whether the table of an xPDO class already has a specific column.
+     *
+     * Uses the MySQL metadata query the upgrade scripts run on.
+     *
+     * @param \xPDO\xPDO $xpdo
+     * @param string $class
+     * @param string $column
+     * @return bool|null True when the column exists, false when it is missing,
+     * null when the table could not be inspected
+     */
+    public static function columnExists($xpdo, $class, $column)
+    {
+        $table = $xpdo->getTableName($class);
+        if (empty($table)) {
+            $xpdo->log(\xPDO\xPDO::LOG_LEVEL_ERROR, 'Could not resolve the table of ' . $class . ' for column ' . $column);
+            return null;
+        }
+        $pattern = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $column);
+        $stmt = $xpdo->query('SHOW COLUMNS FROM ' . $xpdo->escape($table) . ' LIKE ' . $xpdo->quote($pattern));
+        if ($stmt === false) {
+            $xpdo->log(\xPDO\xPDO::LOG_LEVEL_ERROR, 'Could not inspect table ' . $table . ' for column ' . $column);
+            return null;
+        }
+
+        return $stmt->fetch() !== false;
     }
 
     /**
@@ -135,6 +171,9 @@ class modInstallVersion {
                     $scripts[] = $path.$sc.'.php';
                 }
             }
+            /* dir->read() order depends on the filesystem; alphabetical order matches
+             * the version prefixes in the script names and makes upgrades repeatable. */
+            sort($scripts);
         }
         return $scripts;
     }
