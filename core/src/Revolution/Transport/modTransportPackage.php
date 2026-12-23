@@ -240,9 +240,11 @@ class modTransportPackage extends xPDOObject
                     }
                     if ($transferred) {
                         if ($state < 0) {
-                            /* if directory is missing but zip exists, and DB state value is incorrect, fix here */
+                            /* if directory is missing or empty but zip exists, fix DB state */
                             $targetDir = basename($sourceFile, '.transport.zip');
-                            $state = is_dir($packageDir . $targetDir) ? $this->get('state') : xPDOTransport::STATE_PACKED;
+                            $state = $this->isUnpackedPackageDirUsable($packageDir . $targetDir)
+                                ? $this->get('state')
+                                : xPDOTransport::STATE_PACKED;
                         }
                         /* retrieve the package */
                         $this->package = xPDOTransport::retrieve($this->xpdo, $packageDir . $sourceFile, $packageDir, $state);
@@ -263,6 +265,105 @@ class modTransportPackage extends xPDOObject
         }
 
         return $this->package;
+    }
+
+    /**
+     * Get metadata for a package in a more usable format.
+     *
+     * Associative metadata (as stored by modTransportProvider::info()) and flat lists
+     * are returned unchanged. List-shaped metadata (numeric keys with name fields) is
+     * converted into a keyed array, with one level of children keyed as well.
+     *
+     * @return array An array of metadata accessible by metadata name field.
+     */
+    public function getMetadata()
+    {
+        $raw = $this->get('metadata');
+        if (empty($raw) || !is_array($raw)) {
+            return [];
+        }
+        /* Associative metadata (from the provider XML parser) or a flat list */
+        if (!isset($raw[0]) || !is_array($raw[0])) {
+            return $raw;
+        }
+        $metadata = array_reduce($raw, function ($result, $item) {
+            if (!is_array($item) || empty($item['name'])) {
+                return $result;
+            }
+            $key = $item['name'];
+            unset($item['name']);
+            $result[$key] = $item;
+            /* Key the direct children as well */
+            if (!empty($item['children']) && is_array($item['children'])) {
+                $children = array_reduce($item['children'], function ($childResult, $childItem) {
+                    if (is_array($childItem) && !empty($childItem['name'])) {
+                        $childKey = $childItem['name'];
+                        unset($childItem['name']);
+                        $childResult[$childKey] = $childItem;
+                    }
+                    return $childResult;
+                }, []);
+                $result[$key]['children'] = $children;
+            }
+            return $result;
+        }, []);
+
+        return $metadata;
+    }
+
+    /**
+     * Resolve the package download location from metadata.
+     *
+     * Supports associative metadata (location / file.location as string or array)
+     * and the legacy list-shaped metadata (file.children.location.text).
+     *
+     * @return string|null The location URL or null when unknown.
+     */
+    protected function getMetadataLocation()
+    {
+        $metadata = $this->getMetadata();
+        if (empty($metadata)) {
+            return null;
+        }
+        $candidates = [
+            $metadata['location'] ?? null,
+            $metadata['file']['location'] ?? null,
+            $metadata['file']['children']['location']['text'] ?? null,
+        ];
+        foreach ($candidates as $candidate) {
+            if (is_array($candidate)) {
+                $candidate = $candidate['text'] ?? $candidate['url'] ?? null;
+            }
+            if (is_string($candidate) && $candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Check that a download location uses http(s) with a host.
+     *
+     * @param string $url
+     * @return bool
+     */
+    protected function isValidDownloadUrl($url)
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true)
+            && !empty(parse_url($url, PHP_URL_HOST));
+    }
+
+    /**
+     * Whether an unpacked package directory exists and contains files.
+     *
+     * @param string $dir
+     * @return bool
+     */
+    protected function isUnpackedPackageDirUsable($dir)
+    {
+        return is_dir($dir) && count((array) glob($dir . '/*')) !== 0;
     }
 
     /**
@@ -423,8 +524,28 @@ class modTransportPackage extends xPDOObject
             }
             $productVersion = $this->xpdo->version['code_name'] . '-' . $this->xpdo->version['full_version'];
 
-            $source = $this->get('service_url') . $sourceFile . (
-                strpos($sourceFile, '?') !== false ? '&' : '?') . 'revolution_version=' . $productVersion;
+            /* make sure the package is downloaded, if not attempt re-download */
+            if (strpos($sourceFile, '//') === false && !file_exists($targetDir . $sourceFile)) {
+                $locationUrl = $this->getMetadataLocation();
+                if ($locationUrl !== null && !$this->isValidDownloadUrl($locationUrl)) {
+                    $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, 'Invalid package download location: ' . $locationUrl);
+                    $locationUrl = null;
+                }
+                $serviceUrl = $this->get('service_url');
+                if ($locationUrl !== null) {
+                    $source = $locationUrl;
+                } elseif (!empty($serviceUrl)) {
+                    $source = $serviceUrl . $sourceFile . (
+                        strpos($sourceFile, '?') !== false ? '&' : '?') . 'revolution_version=' . $productVersion;
+                } else {
+                    $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, $this->xpdo->lexicon('package_err_source_nf'));
+
+                    return false;
+                }
+            } else {
+                $source = $this->get('service_url') . $sourceFile . (
+                    strpos($sourceFile, '?') !== false ? '&' : '?') . 'revolution_version=' . $productVersion;
+            }
 
             /* see if user has allow_url_fopen on and is not behind a proxy */
             $proxyHost = $this->xpdo->getOption('proxy_host', null, '');
@@ -479,7 +600,12 @@ class modTransportPackage extends xPDOObject
                     }
                 }
                 $content = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);
+                /* do not save 4xx/5xx error responses as zip */
+                if ($httpCode >= 400) {
+                    $content = '';
+                }
             }
 
             /* and as last-ditch resort, try fsockopen */
@@ -487,6 +613,14 @@ class modTransportPackage extends xPDOObject
                 $content = $this->_getByFsockopen($source);
             }
 
+            if ($content && strncmp($content, "PK\x03\x04", 4) !== 0 && strncmp($content, "PK\x05\x06", 4) !== 0) {
+                /* not a transport zip (error page, redirect body, ...) */
+                $this->xpdo->log(
+                    xPDO::LOG_LEVEL_ERROR,
+                    'MODX downloaded an invalid transport package from ' . $source
+                );
+                $content = '';
+            }
             if ($content) {
                 if ($cacheManager = $this->xpdo->getCacheManager()) {
                     $filename = $this->signature . '.transport.zip';
@@ -762,21 +896,30 @@ class modTransportPackage extends xPDOObject
     protected function _getByFsockopen($url)
     {
         $purl = parse_url($url);
+        if (empty($purl['host'])) {
+            $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, 'Could not retrieve from ' . $url);
+
+            return '';
+        }
         $host = $purl['host'];
+        $isHttps = strtolower($purl['scheme'] ?? 'http') === 'https';
         $path = !empty($purl['path']) ? $purl['path'] : '/';
         if (!empty($purl['query'])) {
             $path .= '?' . $purl['query'];
         }
-        $port = !empty($purl['port']) ? $purl['port'] : '80';
+        $port = !empty($purl['port']) ? $purl['port'] : ($isHttps ? 443 : 80);
 
         $timeout = 10;
         $response = '';
-        $fp = @fsockopen($host, $port, $errno, $errstr, $timeout);
+        $fp = @fsockopen(($isHttps ? 'ssl://' : '') . $host, $port, $errno, $errstr, $timeout);
 
         if (!$fp) {
             $this->xpdo->log(xPDO::LOG_LEVEL_ERROR, 'Could not retrieve from ' . $url);
         } else {
-            fwrite($fp, "GET $path " . $_SERVER['SERVER_PROTOCOL'] . "\r\n" .
+            $protocol = isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0';
+            $referer = $this->xpdo->getOption('url_scheme', null, 'http://') . $host;
+
+            fwrite($fp, "GET $path $protocol\r\n" .
                 "Host: $host\r\n" .
                 "User-Agent: Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.0.3) Gecko/20060426 Firefox/1.5.0.3\r\n" .
                 "Accept: */*\r\n" .
@@ -784,7 +927,20 @@ class modTransportPackage extends xPDOObject
                 "Accept-Charset: ISO-8859-1,utf-8;q=0.7,*;q=0.7\r\n" .
                 "Keep-Alive: 300\r\n" .
                 "Connection: keep-alive\r\n" .
-                "Referer: http://$host\r\n\r\n");
+                "Referer: $referer\r\n\r\n");
+
+            $statusLine = fgets($fp, 32);
+            $statusParts = explode(' ', trim($statusLine), 3);
+            $statusCode = isset($statusParts[1]) ? (int) $statusParts[1] : 0;
+            if ($statusCode < 200 || $statusCode >= 300) {
+                $this->xpdo->log(
+                    xPDO::LOG_LEVEL_ERROR,
+                    'Could not retrieve from ' . $url . ' (HTTP ' . $statusCode . ')'
+                );
+                fclose($fp);
+
+                return '';
+            }
 
             while ($line = fread($fp, 4096)) {
                 $response .= $line;
