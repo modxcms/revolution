@@ -33,7 +33,7 @@ use MODX\Revolution\Sources\modAccessMediaSource;
 use MODX\Revolution\Sources\modMediaSourceContext;
 use MODX\Revolution\Sources\modMediaSourceElement;
 
-require_once dirname(__DIR__) . '/modinstallcontextkey.class.php';
+require_once __DIR__ . '/modinstallcontextkey.class.php';
 
 $contextWebKey = $install->settings->get('context_web_key', 'web');
 if (!\MODX\Setup\modInstallContextKey::isValid($contextWebKey)) {
