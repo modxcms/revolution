@@ -12,6 +12,10 @@
 namespace MODX\Revolution\Tests\Model\Element;
 
 
+use MODX\Revolution\modAccessCategory;
+use MODX\Revolution\modAccessPolicy;
+use MODX\Revolution\modCategory;
+use MODX\Revolution\modUserGroup;
 use MODX\Revolution\modTemplateVar;
 use MODX\Revolution\MODxTestCase;
 
@@ -104,5 +108,46 @@ class modTemplateVarTest extends MODxTestCase {
             //array('<p>Having fun.</p>',array(),'<p>Having fun.</p>'),
             //array('<p>Test 1</p>',array('number' => 1),'<p>Test [[+number]]</p>'),
         ];
+    }
+
+    /**
+     * Category policies must use the same class key as principal attributes.
+     */
+    public function testCategoryPolicyUsesNamespacedClassKey() {
+        $objects = [];
+        $previous = $this->modx->getOption('access_category_enabled', null, true);
+        $this->modx->setOption('access_category_enabled', true);
+        $create = function ($class, array $fields) use (&$objects) {
+            $object = $this->modx->newObject($class);
+            $object->fromArray($fields);
+            $this->assertTrue($object->save());
+            $objects[] = $object;
+            return $object;
+        };
+        try {
+            $name = 'TV category ACL test ' . uniqid();
+            $category = $create(modCategory::class, ['category' => $name]);
+            $policy = $create(modAccessPolicy::class, [
+                'name' => $name,
+                'data' => ['load' => true, 'view' => true],
+            ]);
+            $create(modAccessCategory::class, [
+                'target' => $category->get('id'),
+                'principal_class' => modUserGroup::class,
+                'principal' => 0,
+                'authority' => 9999,
+                'policy' => $policy->get('id'),
+                'context_key' => $this->modx->context->get('key'),
+            ]);
+            $this->tv->set('category', $category->get('id'));
+            $policies = $this->tv->findPolicy();
+            $this->assertArrayHasKey(modAccessCategory::class, $policies);
+            $this->assertArrayHasKey($category->get('id'), $policies[modAccessCategory::class]);
+        } finally {
+            foreach (array_reverse($objects) as $object) {
+                $object->remove();
+            }
+            $this->modx->setOption('access_category_enabled', $previous);
+        }
     }
 }
