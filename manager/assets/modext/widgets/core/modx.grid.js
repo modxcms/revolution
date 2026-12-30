@@ -1182,20 +1182,24 @@ Ext.extend(MODx.grid.GridBase, Ext.grid.EditorGridPanel, {
      * @param {String} textKeyOverride Overrides the postfix for the button's text Lexicon key. Use when alternate
      * terminology for a create action is desired (e.g., when you want a button to read "Add Namespace" versus the
      * default of "Create Namespace."
+     * @param {Object} handlerOverrides Optional overrides for the button handler (e.g., for extending classes
+     * that need to pass custom window config options). Note that window config overrides must be passed via
+     * a "windowConfig" object, i.e., { windowConfig: { someProp: 'someValue', ... } }.
      * @returns {Object} An Ext button config object
      */
-    getCreateButton: function(objectType, createHandler = 'create', createPermission = 'userCanCreate', textKeyOverride = '') {
+    getCreateButton: function(objectType, createHandler = 'create', createPermission = 'userCanCreate', textKeyOverride = '', handlerOverrides = {}) {
         const
             handler = typeof createHandler === 'string'
                 ? this[createHandler]
                 : createHandler,
             keyOverride = !Ext.isEmpty(textKeyOverride) ? textKeyOverride : 'create',
+            hasHandlerOverrides = Object.keys(handlerOverrides).length > 0,
             text = _(`${objectType.toLowerCase()}_${keyOverride}`) || _('create')
         ;
         return {
             text: text,
             cls: 'primary-button',
-            handler: handler,
+            handler: hasHandlerOverrides && typeof handler === 'function' ? handler.bind(this, handlerOverrides) : handler,
             scope: this,
             listeners: {
                 /*

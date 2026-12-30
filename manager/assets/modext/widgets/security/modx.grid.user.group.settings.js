@@ -24,7 +24,22 @@ MODx.grid.GroupSettings = function(config = {}) {
         }
         ,save_action: 'Security/Group/Setting/UpdateFromGrid'
         ,fk: config.group
-        ,tbar: [this.getCreateButton('setting', 'createSetting')]
+        ,tbar: [
+            this.getCreateButton(
+                'setting',
+                'createSetting',
+                'userCanCreate',
+                '',
+                {
+                    windowConfig: {
+                        baseParams: {
+                            action: 'Security/Group/Setting/Create'
+                        },
+                        fk: config.group || 0
+                    }
+                }
+            )
+        ]
     });
     MODx.grid.GroupSettings.superclass.constructor.call(this,config);
 
@@ -68,26 +83,6 @@ Ext.extend(MODx.grid.GroupSettings,MODx.grid.SettingsGrid, {
             this.addContextMenuItem(menu);
             this.menu.showAt(e.xy);
         }
-    }
-
-    ,createSetting: function(btn, e) {
-        this.windows.createSetting = MODx.load({
-            xtype: 'modx-window-setting-create',
-            action: 'Security/Group/Setting/Create',
-            fk: this.config?.fk || 0,
-            url: this.config?.url,
-            grid: this,
-            listeners: {
-                success: {
-                    fn: function(response) {
-                        this.refresh();
-                        this.fireEvent('createSetting', response);
-                    },
-                    scope: this
-                }
-            }
-        });
-        this.windows.createSetting.show(e.target);
     }
 
     ,updateSetting: function(btn, e) {

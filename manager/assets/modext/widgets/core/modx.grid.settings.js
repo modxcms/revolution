@@ -23,25 +23,13 @@ MODx.grid.SettingsGrid = function(config = {}) {
         : MODx.util.url.getParamValue('ns')
     ;
     if (!config.tbar) {
-        config.tbar = [{
-            text: _('create')
-            ,scope: this
-            ,cls: 'primary-button'
-            ,handler: {
-                xtype: 'modx-window-setting-create'
-                ,url: config.url || MODx.config.connector_url
-                ,blankValues: true
-                ,listeners: {
-                    success: {
-                        fn: function(response) {
-                            this.refresh();
-                            this.fireEvent('createSetting', response);
-                        },
-                        scope: this
-                    }
-                }
-            }
-        }];
+        config.tbar = [
+            this.getCreateButton(
+                'setting',
+                'createSetting',
+                'userCanCreate'
+            )
+        ];
     }
     config.tbar.push(
         '->',
@@ -360,6 +348,43 @@ Ext.extend(MODx.grid.SettingsGrid,MODx.grid.Grid,{
     ,removeSetting: function() {
         return this.remove('setting_remove_confirm', 'System/Settings/Remove');
     }
+
+    /**
+     * Window that provides a form for creating settings
+     *
+     * @param {...any} args Arguments passed to the method, which will always include the button object
+     * and the Ext event object. Optionally, an overrides object can be passed as the first argument.
+     * For example: createSetting({ windowConfig: { url: 'custom/connector/url/' } }, btn, e)
+     */
+    ,createSetting: function(...args) {
+        const
+            countArgs = args.length,
+            hasOverrides = countArgs === 3,
+            e = args[countArgs - 1],
+            baseWindowConfig = {
+                xtype: 'modx-window-setting-create',
+                grid: this,
+                url: this.config?.url || MODx.config.connector_url,
+                blankValues: true,
+                listeners: {
+                    success: {
+                        fn: function(response) {
+                            this.refresh();
+                            this.fireEvent('createSetting', response);
+                        },
+                        scope: this
+                    }
+                }
+            },
+            extendedWindowConfig = hasOverrides && args[0]?.windowConfig ? args[0].windowConfig : {}
+        ;
+        if (this.windows.createSetting) {
+            this.windows.createSetting.destroy();
+        }
+        this.windows.createSetting = MODx.load(Ext.apply(baseWindowConfig, extendedWindowConfig));
+        this.windows.createSetting.show(e.target);
+    }
+
     /*
         TBD: Remove child settings grids' update methods and adjust this base one to accommodate those grids; only difference is the child window configs include and action property. Maybe use createDelegate to pass additional var.
      */
