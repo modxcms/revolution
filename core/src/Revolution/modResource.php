@@ -1682,7 +1682,7 @@ class modResource extends modAccessibleSimpleObject implements modResourceInterf
      */
     public function canPreviewResource($targetId, $sourceId = null): bool
     {
-        if (strpos($targetId, 0) === 0) {
+        if (!is_scalar($targetId) || (string)$targetId === '0' || strpos((string)$targetId, '0') === 0) {
             $msg = $this->xpdo->lexicon(
                 'resource_err_preview_no_zero_id',
                 ['source_id' => $sourceId, 'target_id' => $targetId]
