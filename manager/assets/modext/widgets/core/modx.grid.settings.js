@@ -23,25 +23,13 @@ MODx.grid.SettingsGrid = function(config = {}) {
         : MODx.util.url.getParamValue('ns')
     ;
     if (!config.tbar) {
-        config.tbar = [{
-            text: _('create')
-            ,scope: this
-            ,cls: 'primary-button'
-            ,handler: {
-                xtype: 'modx-window-setting-create'
-                ,url: config.url || MODx.config.connector_url
-                ,blankValues: true
-                ,listeners: {
-                    success: {
-                        fn: function(response) {
-                            this.refresh();
-                            this.fireEvent('createSetting', response);
-                        },
-                        scope: this
-                    }
-                }
-            }
-        }];
+        config.tbar = [
+            this.getCreateButton(
+                'setting',
+                'createSetting',
+                'userCanCreate'
+            )
+        ];
     }
     config.tbar.push(
         '->',
@@ -216,6 +204,11 @@ MODx.grid.SettingsGrid = function(config = {}) {
                     }
                 }
                 var o = MODx.load(xt);
+
+                // Editor types with remote stores may be restricted due to insufficient permissions
+                if (o.disabled) {
+                    return false;
+                }
                 return new Ext.grid.GridEditor(o);
             }
             return Ext.grid.ColumnModel.prototype.getCellEditor.call(this, colIndex, rowIndex);
@@ -281,6 +274,12 @@ MODx.grid.SettingsGrid = function(config = {}) {
         ,scrollOffset: 0
     });
     MODx.grid.SettingsGrid.superclass.constructor.call(this,config);
+
+    this.setUserCanCreate(['settings']);
+    // Settings only have one universal permissions specification: 'settings'
+    this.userCanEdit = this.userCanCreate;
+    this.userCanDelete = this.userCanCreate;
+
     this.addEvents('createSetting', 'updateSetting');
 
     const gridFilterData = [
@@ -349,6 +348,43 @@ Ext.extend(MODx.grid.SettingsGrid,MODx.grid.Grid,{
     ,removeSetting: function() {
         return this.remove('setting_remove_confirm', 'System/Settings/Remove');
     }
+
+    /**
+     * Window that provides a form for creating settings
+     *
+     * @param {...any} args Arguments passed to the method, which will always include the button object
+     * and the Ext event object. Optionally, an overrides object can be passed as the first argument.
+     * For example: createSetting({ windowConfig: { url: 'custom/connector/url/' } }, btn, e)
+     */
+    ,createSetting: function(...args) {
+        const
+            countArgs = args.length,
+            hasOverrides = countArgs === 3,
+            e = args[countArgs - 1],
+            baseWindowConfig = {
+                xtype: 'modx-window-setting-create',
+                grid: this,
+                url: this.config?.url || MODx.config.connector_url,
+                blankValues: true,
+                listeners: {
+                    success: {
+                        fn: function(response) {
+                            this.refresh();
+                            this.fireEvent('createSetting', response);
+                        },
+                        scope: this
+                    }
+                }
+            },
+            extendedWindowConfig = hasOverrides && args[0]?.windowConfig ? args[0].windowConfig : {}
+        ;
+        if (this.windows.createSetting) {
+            this.windows.createSetting.destroy();
+        }
+        this.windows.createSetting = MODx.load(Ext.apply(baseWindowConfig, extendedWindowConfig));
+        this.windows.createSetting.show(e.target);
+    }
+
     /*
         TBD: Remove child settings grids' update methods and adjust this base one to accommodate those grids; only difference is the child window configs include and action property. Maybe use createDelegate to pass additional var.
      */
@@ -391,6 +427,13 @@ Ext.extend(MODx.grid.SettingsGrid,MODx.grid.Grid,{
         } else if (r.xtype.substr(0,5) == 'combo' || r.xtype.substr(0,10) == 'modx-combo') {
             var cm = g.getColumnModel();
             var ed = cm.getCellEditor(ci,ri);
+
+            // A combo may be explicitly disabled, usually due to insufficient permissions
+            if (ed === false) {
+                md.css = this.editorCssClasses.disabled;
+                return v;
+            }
+            /** @todo What would cause this condition? Can this block be removed? */
             if (!ed) {
                 var o = Ext.ComponentMgr.create({xtype: r.xtype || 'textfield'});
                 ed = new Ext.grid.GridEditor(o);

@@ -88,6 +88,9 @@ MODx.panel.Context = function(config = {}) {
             title: _('access_permissions'),
             autoHeight: true,
             items: [{
+                html: `<p>${_('access_context_intro')}</p>`,
+                xtype: 'modx-description'
+            }, {
                 xtype: 'modx-grid-access-context',
                 cls: 'main-wrapper',
                 title: '',

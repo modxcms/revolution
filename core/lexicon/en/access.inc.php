@@ -21,6 +21,7 @@ $_lang['access_context_err_ae'] = 'An ACL for that Context already exists!';
 $_lang['access_context_err_nf'] = 'Context ACL not found.';
 $_lang['access_context_err_ns'] = 'Context ACL not specified.';
 $_lang['access_context_err_remove'] = 'An error occurred while trying to delete the Context ACL.';
+$_lang['access_context_intro'] = 'Here you can manage access to this Context by adding one or more User Groups and assigning each a Policy and a minimum Role. Depending on configuration,  entries may affect both back end manager and front end user access.';
 $_lang['access_context_remove'] = 'Delete Context Access';
 $_lang['access_context_update'] = 'Edit Context Access';
 $_lang['access_err_ae'] = 'ACL already exists!';
@@ -175,6 +176,9 @@ $_lang['user_group_namespace_access_desc'] = 'Set the Namespaces this User Group
 $_lang['user_group_namespace_namespace_desc'] = 'The Namespace to grant access to.';
 $_lang['user_group_namespace_authority_desc'] = 'The minimum Role that will have access to the Permissions in the selected Policy. Roles with stronger Authority (lower numbers) will inherit this access as well. Most situations can leave this at "Member".';
 $_lang['user_group_namespace_policy_desc'] = 'The Policy to apply to this Namespace for this User Group. This will grant all Users in this User Group with the selected minimum Role all the Permissions in the Policy.';
+
+// Aliases
+$_lang['context_access_add'] = $_lang['access_context_create'];
 
 // Renamed, deprecated as of 3.0.4, remove in 3.2.0
 $_lang['access_rgroup_remove'] = $_lang['access_resourcegroup_remove'];
