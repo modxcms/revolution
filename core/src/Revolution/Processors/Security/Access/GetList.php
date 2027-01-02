@@ -63,8 +63,8 @@ class GetList extends GetListProcessor
         $this->canCreate = $canManage;
         $this->canEdit = $canManage;
         $this->canRemove = $canManage;
-        $this->canEditGroups = $this->modx->hasPermission('usergroup_edit');
-        $this->canEditPolicies = $this->modx->hasPermission('policy_edit');
+        $this->canEditGroups = $this->modx->hasPermission('usergroup_edit') && $this->modx->hasPermission('usergroup_save');
+        $this->canEditPolicies = $this->modx->hasPermission('policy_edit') && $this->modx->hasPermission('policy_save');
 
         return parent::initialize();
     }
