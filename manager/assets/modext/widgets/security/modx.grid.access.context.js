@@ -28,10 +28,6 @@ MODx.grid.AccessContext = function(config = {}) {
         type: 'modAccessContext',
         paging: true,
         columns: [{
-            header: _('context'),
-            dataIndex: 'target_name',
-            width: 100
-        }, {
             header: _('user_group'),
             dataIndex: 'principal_name',
             width: 120,
@@ -57,7 +53,7 @@ MODx.grid.AccessContext = function(config = {}) {
             width: 175,
             renderer: {
                 fn: function(value, metaData, record) {
-                    return record.json.canEditGroups
+                    return record.json.canEditPolicies
                         ? this.renderLink(value, {
                             href: `?a=security/access/policy/update&id=${record.data.policy}`,
                             target: '_blank'
@@ -68,21 +64,26 @@ MODx.grid.AccessContext = function(config = {}) {
                 scope: this
             }
         }],
-        tbar: [{
-            text: _('create'),
-            cls: 'primary-button',
-            scope: this,
-            handler: this.createAcl
-        }]
+        tbar: [this.getCreateButton('context', 'createAcl', 'userCanCreate', 'access_add')]
     });
     MODx.grid.AccessContext.superclass.constructor.call(this, config);
 
     this.gridMenuActions = ['edit', 'delete'];
-
-    // Note there are currently no action-specific permissions for Access Permissions
-    this.setUserCanEdit(['access_permissions']);
-    this.setUserCanCreate(['access_permissions']);
-    this.setUserCanDelete(['access_permissions']);
+    this.setUserCanCreate(
+        [
+            'usergroup_edit',
+            'usergroup_save',
+            'view_context',
+            'policy_view'
+        ]
+    );
+    this.userCanEdit = this.userCanCreate;
+    this.setUserCanDelete(
+        [
+            'usergroup_edit',
+            'usergroup_save'
+        ]
+    );
     this.setShowActionsMenu();
 
     this.on({
@@ -96,23 +97,20 @@ Ext.extend(MODx.grid.AccessContext, MODx.grid.Grid, {
     windows: {},
 
     getMenu: function() {
-        const
-            record = this.getSelectionModel().getSelected(),
-            menu = []
-        ;
+        const menu = [];
         if (this.getSelectionModel().getCount() === 1) {
-            if (this.userCanEdit && this.userCanEditRecord(record)) {
+            if (this.userCanEdit) {
                 menu.push({
-                    text: _('edit'),
+                    text: _('access_context_update'),
                     handler: this.editAcl
                 });
             }
-            if (this.userCanDelete && this.userCanDeleteRecord(record)) {
+            if (this.userCanDelete) {
                 if (menu.length > 0) {
                     menu.push('-');
                 }
                 menu.push({
-                    text: _('delete'),
+                    text: _('access_context_remove'),
                     handler: this.removeAcl
                 });
             }

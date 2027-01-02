@@ -12,17 +12,22 @@ MODx.grid.MediaSourceAccess = function(config) {
         id: 'modx-grid-source-access'
         ,fields: ['id','target','target_name','principal_class','principal','principal_name','authority','authority_name','policy','policy_name','context_key']
         ,type: 'MODX\\Revolution\\Sources\\modAccessMediaSource'
-        ,paging: true
         ,columns: [{
             header: _('user_group')
             ,dataIndex: 'principal_name'
             ,width: 120
-            ,renderer: { fn: function(v,md,record) {
-                return this.renderLink(v, {
-                    href: '?a=security/usergroup/update&id=' + record.data.principal
-                    ,target: '_blank'
-                });
-            }, scope: this }
+            ,renderer: {
+                fn: function(value, metaData, record) {
+                    return this.userCanEdit
+                        ? this.renderLink(value, {
+                            href: `?a=security/usergroup/update&id=${record.data.principal}`,
+                            target: '_blank'
+                        })
+                        : value
+                    ;
+                },
+                scope: this
+            }
         },{
             header: _('minimum_role')
             ,dataIndex: 'authority_name'
@@ -44,44 +49,72 @@ MODx.grid.MediaSourceAccess = function(config) {
             header: _('policy')
             ,dataIndex: 'policy_name'
             ,width: 175
-            ,renderer: { fn: function(v,md,record) {
-                return this.renderLink(v, {
-                    href: '?a=security/access/policy/update&id=' + record.data.policy
-                    ,target: '_blank'
-                });
-            }, scope: this }
+            ,renderer: {
+                fn: function(value, metaData, record) {
+                    return this.userCanEditPolicies
+                        ? this.renderLink(value, {
+                            href: `?a=security/access/policy/update&id=${record.data.policy}`,
+                            target: '_blank'
+                        })
+                        : value
+                    ;
+                },
+                scope: this
+            }
         }]
-        ,tbar: [{
-            text: _('source_access_add')
-            ,cls: 'primary-button'
-            ,scope: this
-            ,handler: this.createAcl
-        }]
+        ,tbar: [this.getCreateButton('source', 'createAcl', 'userCanCreate', 'access_add')]
     });
     MODx.grid.MediaSourceAccess.superclass.constructor.call(this,config);
     this.propRecord = Ext.data.Record.create(config.fields);
+
+    this.setUserHasPermissions(
+        'editPolicies',
+        [
+            'policy_view',
+            'policy_edit',
+            'policy_save'
+        ]
+    );
+    this.gridMenuActions = ['edit', 'delete'];
+    this.setUserCanCreate([
+        'usergroup_edit',
+        'usergroup_save',
+        'source_view',
+        'view_role',
+        'policy_view'
+    ]);
+    this.userCanEdit = this.userCanCreate;
+    this.setUserCanDelete([
+        'usergroup_edit',
+        'usergroup_save'
+    ]);
+    this.setShowActionsMenu();
 };
 Ext.extend(MODx.grid.MediaSourceAccess,MODx.grid.LocalGrid,{
     combos: {}
     ,windows: {}
 
     ,getMenu: function() {
-        var menu = [];
-        if (this.menu.record.id) {
+        const menu = [];
+        if (this.menu.record.id && this.userCanEdit) {
             menu.push({
-                text: _('source_access_update')
-                ,handler: this.editAcl
+                text: _('source_access_update'),
+                handler: this.editAcl
             });
         }
-        menu.push({
-            text: _('source_access_remove')
-            ,handler: this.remove.createDelegate(this,[{
-                title: _('source_access_remove')
-                ,text: _('source_access_remove_confirm')
-            }])
-        });
+        if (this.userCanDelete) {
+            menu.push({
+                text: _('source_access_remove'),
+                handler: this.remove.createDelegate(this,[{
+                    title: _('source_access_remove'),
+                    text: _('source_access_remove_confirm')
+                }])
+            });
+        }
 
-        return menu;
+        if (menu.length > 0) {
+            this.addContextMenuItem(menu);
+        }
     }
 
     ,createAcl: function(itm,e) {
