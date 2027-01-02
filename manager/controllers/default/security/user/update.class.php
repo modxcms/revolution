@@ -51,7 +51,7 @@ class SecurityUserUpdateManagerController extends modManagerController
 // <![CDATA[
 MODx.onUserFormRender = "' . $this->onUserFormRender . '";
 MODx.perm.set_sudo = ' . ($this->modx->hasPermission('set_sudo') ? 1 : 0) . ';
-MODx.perm.user_settings = ' . (($this->modx->hasPermission('settings') && $this->modx->hasPermission('namespace')) ? 1 : 0) . ';
+MODx.perm.user_settings = ' . (($this->modx->hasPermission('settings') && $this->modx->hasPermission('namespaces')) ? 1 : 0) . ';
 // ]]>
 </script>');
 
@@ -98,7 +98,7 @@ Ext.onReady(function() {
         $this->remoteFields = [];
         $remoteData = $this->user->get('remote_data');
         if (!empty($remoteData)) {
-            $this->remoteFields = $this->_parseCustomData($remoteData);
+            $this->remoteFields = $this->parseCustomData($remoteData);
         }
 
         /* parse extended data, if existent */
@@ -107,7 +107,7 @@ Ext.onReady(function() {
             $this->extendedFields = [];
             $extendedData = $this->user->Profile->get('extended');
             if (!empty($extendedData)) {
-                $this->extendedFields = $this->_parseCustomData($extendedData);
+                $this->extendedFields = $this->parseCustomData($extendedData);
             }
         }
 
@@ -137,7 +137,7 @@ Ext.onReady(function() {
         return $placeholders;
     }
 
-    private function _parseCustomData(array $remoteData = [], $path = '')
+    private function parseCustomData(array $remoteData = [], $path = '')
     {
         $usemb = function_exists('mb_strlen') && (bool)$this->modx->getOption('use_multibyte', null, false);
         $encoding = $this->modx->getOption('modx_charset', null, 'UTF-8');
@@ -151,7 +151,7 @@ Ext.onReady(function() {
                 $field['iconCls'] = 'icon-folder';
                 $field['text'] = htmlentities($key, ENT_QUOTES, $encoding);
                 $field['leaf'] = false;
-                $field['children'] = $this->_parseCustomData($value, $key);
+                $field['children'] = $this->parseCustomData($value, $key);
             } else {
                 $v = $value;
                 if ($usemb) {
