@@ -623,17 +623,63 @@ class modCacheManager extends xPDOCacheManager
                     }
                     break;
                 case 'resource':
-                    $clearPartial = $this->getOption('cache_resource_clear_partial', null, false);
-                    $cacheHandler = $this->getOption('cache_handler', null, 'xPDOFileCache');
+                    $clearPartial = (bool) $this->getOption('cache_resource_clear_partial', null, false);
+                    // Use the handler resolved for this partition (cache_resource_handler
+                    // overrides cache_handler), not the global setting string.
+                    $cacheHandler = $partHandler;
 
-                    if (!$clearPartial || $cacheHandler !== 'xPDOFileCache') {
+                    // Accept any spelling/subclass of the file cache handler rather than
+                    // comparing against one exact string. class_exists with autoloading
+                    // so a handler class that has not been loaded yet is still recognized.
+                    $isFileHandler = false;
+                    if (is_string($cacheHandler)) {
+                        $normalized = ltrim($cacheHandler, '\\');
+                        // Avoid autoloading arbitrary classes from a user-controlled setting.
+                        if (in_array($normalized, ['xPDOFileCache', 'xPDO\\Cache\\xPDOFileCache'], true)) {
+                            $isFileHandler = true;
+                        } elseif (class_exists($cacheHandler, false)) {
+                            $isFileHandler = is_a($cacheHandler, 'xPDO\\Cache\\xPDOFileCache', true);
+                        }
+                    }
+
+                    if (!$clearPartial || !$isFileHandler) {
                         $results[$partition] = $this->clean($partOptions);
                     } else {
                         /* Only clear resource cache for the provided contexts. */
                         $successful = true;
-                        foreach ($partOptions['contexts'] as $ctx) {
-                            if (!$this->deleteTree($this->getCachePath() . $partKey . DIRECTORY_SEPARATOR . $ctx)) {
-                                $successful = false;
+                        $rawContexts = (isset($partOptions['contexts']) && is_array($partOptions['contexts']))
+                            ? $partOptions['contexts']
+                            : [];
+                        // Normalize: trim and drop blank entries so an empty key cannot
+                        // collapse the target path to the partition root.
+                        $contexts = [];
+                        foreach ($rawContexts as $rawCtx) {
+                            if (!is_string($rawCtx)) {
+                                continue;
+                            }
+                            $trimmed = trim($rawCtx);
+                            if (
+                                $trimmed === ''
+                                || $trimmed === '.'
+                                || $trimmed === '..'
+                                || strpos($trimmed, '/') !== false
+                                || strpos($trimmed, '\\') !== false
+                            ) {
+                                continue;
+                            }
+                            $contexts[] = $trimmed;
+                        }
+                        $contexts = array_values(array_unique($contexts));
+                        if (empty($contexts)) {
+                            $results[$partition] = $this->clean($partOptions);
+                        } else {
+                            foreach ($contexts as $ctx) {
+                                // deleteTree() returns an array of deleted paths, or false
+                                // on failure/missing directory; an empty array means success.
+                                $targetPath = $this->getCachePath() . $partKey . DIRECTORY_SEPARATOR . $ctx;
+                                if ($this->deleteTree($targetPath) === false) {
+                                    $successful = false;
+                                }
                             }
                         }
                         $results[$partition] = $successful;
