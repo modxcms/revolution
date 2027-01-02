@@ -370,8 +370,12 @@ class modUser extends modPrincipal
                 }
             }
             if ($activated === false) {
+                $cachedPwd = $this->get('cachepwd');
                 $this->_setRaw('cachepwd', '');
-                $this->save();
+                if (!$this->save()) {
+                    $this->_setRaw('cachepwd', $cachedPwd);
+                    $this->setDirty('cachepwd');
+                }
             }
         }
 
@@ -466,9 +470,15 @@ class modUser extends modPrincipal
             $this->getOne('Profile');
             if ($this->Profile && $this->Profile instanceof modUserProfile) {
                 $ua = &$this->Profile;
-                if ($ua && !isset ($this->sessionContexts[$context]) || $this->sessionContexts[$context] != $this->get('id')) {
+                if (
+                    $ua
+                    && (
+                        !isset($this->sessionContexts[$context])
+                        || $this->sessionContexts[$context] != $this->get('id')
+                    )
+                ) {
                     $ua->set('failedlogincount', 0);
-                    $ua->set('logincount', $ua->logincount + 1);
+                    $ua->set('logincount', (int) $ua->logincount + 1);
                     $ua->set('lastlogin', $ua->thislogin);
                     $ua->set('thislogin', time());
                     $ua->save();
@@ -622,14 +632,21 @@ class modUser extends modPrincipal
      */
     public function countMessages($read = '')
     {
-        if ($read == 'read') {
-            $read = 1;
-        } elseif ($read == 'unread') {
-            $read = 0;
+        $filterRead = false;
+        $readValue = null;
+        if ($read === 'read') {
+            $filterRead = true;
+            $readValue = 1;
+        } elseif ($read === 'unread') {
+            $filterRead = true;
+            $readValue = 0;
+        } elseif (is_int($read) || (is_string($read) && $read !== '')) {
+            $filterRead = true;
+            $readValue = (int) $read;
         }
         $criteria = ['recipient' => $this->get('id')];
-        if ($read) {
-            $criteria['messageread'] = $read;
+        if ($filterRead) {
+            $criteria['messageread'] = $readValue;
         }
 
         return $this->xpdo->getCount(modUserMessage::class, $criteria);
@@ -1080,7 +1097,9 @@ class modUser extends modPrincipal
     {
         $img = $default;
 
-        if ($this->Profile->photo) {
+        $this->getOne('Profile');
+
+        if ($this->Profile && $this->Profile->photo) {
             $img = $this->getProfilePhoto($width, $height);
         } elseif ($this->xpdo->getOption('enable_gravatar')) {
             $img = $this->getGravatar($width);
@@ -1099,11 +1118,14 @@ class modUser extends modPrincipal
      */
     public function getProfilePhoto($width = 128, $height = 128)
     {
-        if (empty($this->Profile->photo)) {
+        if (empty($this->Profile) || empty($this->Profile->photo)) {
             return '';
         }
         /** @var modMediaSource $source */
         $source = modMediaSource::getDefaultSource($this->xpdo, $this->xpdo->getOption('photo_profile_source'));
+        if (!$source) {
+            return '';
+        }
 
         $thumb_param = [
             "zc" => 1,
@@ -1127,9 +1149,11 @@ class modUser extends modPrincipal
      */
     public function getGravatar($size = 128, $default = 'retro')
     {
+        $this->getOne('Profile');
+        $email = $this->Profile ? $this->Profile->email : '';
         $gravemail = md5(
             strtolower(
-                trim($this->Profile->email)
+                trim($email)
             )
         );
 
