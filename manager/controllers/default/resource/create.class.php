@@ -233,12 +233,37 @@ class ResourceCreateManagerController extends ResourceManagerController
                     if (!empty($this->parent->id)) {
                         $c = $this->modx->newQuery(modResource::class);
                         $c->where(['parent' => $this->parent->id, 'context_key' => $this->ctx]);
-                        $c->sortby('id', 'DESC');
-                        $c->limit(1);
                         if ($siblings = $this->modx->getCollection(modResource::class, $c)) {
+                            // Inherit the most frequently used sibling template.
+                            // On a tie, prefer the sibling with the highest id.
+                            $counts = [];
                             /** @var modResource $sibling */
                             foreach ($siblings as $sibling) {
-                                $defaultTemplate = $sibling->get('template');
+                                $template = (int)$sibling->get('template');
+                                if (!isset($counts[$template])) {
+                                    $counts[$template] = ['count' => 0, 'maxId' => 0];
+                                }
+                                $counts[$template]['count']++;
+                                $counts[$template]['maxId'] = max(
+                                    $counts[$template]['maxId'],
+                                    (int)$sibling->get('id')
+                                );
+                            }
+                            $bestTemplate = null;
+                            $bestCount = -1;
+                            $bestId = -1;
+                            foreach ($counts as $template => $info) {
+                                if (
+                                    $info['count'] > $bestCount
+                                    || ($info['count'] === $bestCount && $info['maxId'] > $bestId)
+                                ) {
+                                    $bestCount = $info['count'];
+                                    $bestId = $info['maxId'];
+                                    $bestTemplate = $template;
+                                }
+                            }
+                            if ($bestTemplate !== null) {
+                                $defaultTemplate = $bestTemplate;
                             }
                         } else {
                             if (!empty($this->parent->id))
